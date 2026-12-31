@@ -6,19 +6,44 @@
   "use strict";
 
   var CONFIG_KEY = "withlis.supabase.v1";
+  var DEFAULTS = (typeof window !== "undefined" && window.WITHLIS_SUPABASE) || null;
+  function defaultConfig() {
+    if (DEFAULTS && DEFAULTS.url && DEFAULTS.key) return { url: normUrl(DEFAULTS.url), anonKey: DEFAULTS.key, table: "withlis_space" };
+    return null;
+  }
+
+  function normUrl(u) {
+    u = String(u || "").trim().replace(/\/+$/, "");
+    u = u.replace(/\/rest\/v1$/, "");
+    return u;
+  }
+
+  function isJwt(k) { return /^eyJ/.test(k || ""); }
 
   function config() {
-    try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || "null"); } catch (e) { return null; }
+    try {
+      var c = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
+      if (!c || !c.url || !c.anonKey) {
+        var d = defaultConfig();
+        return d || c || null;
+      }
+      c.url = normUrl(c.url);
+      return c;
+    } catch (e) { return null; }
   }
-  function setConfig(c) { localStorage.setItem(CONFIG_KEY, JSON.stringify(c)); }
+  function setConfig(c) {
+    c.url = normUrl(c.url);
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(c));
+  }
 
   function headers(c) {
-    return {
+    var h = {
       "apikey": c.anonKey,
-      "Authorization": "Bearer " + c.anonKey,
       "Content-Type": "application/json",
       "Prefer": "resolution=merge-duplicates,return=minimal"
     };
+    if (isJwt(c.anonKey)) h["Authorization"] = "Bearer " + c.anonKey;
+    return h;
   }
 
   function base(c) { return c.url.replace(/\/+$/, "") + "/rest/v1"; }
@@ -53,6 +78,17 @@
       .catch(function (e) { console.warn("[sync] push failed", e); return false; });
   }
 
+  var CODES_KEY = "withlis.codes.v1";
+  function rememberCode(code) {
+    if (!code) return;
+    try {
+      var arr = JSON.parse(localStorage.getItem(CODES_KEY) || "[]");
+      if (arr.indexOf(code) < 0) { arr.unshift(code); localStorage.setItem(CODES_KEY, JSON.stringify(arr.slice(0, 6))); }
+      window.SyncCodes = arr;
+    } catch (e) {}
+  }
+  try { window.SyncCodes = JSON.parse(localStorage.getItem(CODES_KEY) || "[]"); } catch (e) { window.SyncCodes = []; }
+
   var pushTimer = null;
   function schedulePush() {
     var c = config();
@@ -73,16 +109,21 @@
         var local = Store.get();
         if (remote.savedAt && local.savedAt && remote.savedAt > local.savedAt) {
           // adopt remote (partner changed something)
-          localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
-          location.reload();
+          saveStateRemote(remote);
         }
       });
     }, 8000);
   }
 
+  function saveStateRemote(remote) {
+    localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
+    location.reload();
+  }
+
   function init() {
     var c = config();
     if (c) {
+      rememberCode(Store.get().profile.pairingCode);
       // pull once on load, then poll
       var code = Store.get().profile.pairingCode;
       pull(code).then(function (remote) {
@@ -104,6 +145,8 @@
     config: config,
     setConfig: setConfig,
     pull: pull,
-    push: push
+    push: push,
+    rememberCode: rememberCode,
+    saveStateRemote: saveStateRemote
   };
 })();

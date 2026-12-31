@@ -725,6 +725,14 @@
 
   function syncModal() {
     var c = (window.Sync && Sync.config && Sync.config()) || {};
+    var code = Store.get().profile.pairingCode;
+    var rows = '';
+    (window.SyncCodes || []).forEach(function (x) {
+      rows += '<div class="flex items-center justify-between gap-2 bg-muted border border-line rounded-xl px-3 py-2">' +
+        '<div class="flex flex-col"><span class="font-title font-bold text-[14px] ink tracking-widest">' + esc(x) + '</span>' +
+        '<span class="text-[11px] ink-muted">tap untuk pakai kode ini</span></div>' +
+        '<button type="button" data-action="use-code" data-code="' + esc(x) + '" class="text-[12px] font-bold ink-accent">Pakai</button></div>';
+    });
     return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true">' +
       '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
       '<section class="relative z-20 w-full max-w-[390px] max-h-[92vh] overflow-y-auto no-scrollbar surface rounded-t-3xl border-t border-line px-4 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
@@ -732,34 +740,26 @@
       '<div class="w-10"></div><div class="w-12 h-1.5 rounded-full bg-muted-3"></div>' +
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
       '<div class="flex flex-col gap-1"><h1 class="font-headline font-semibold text-[24px] leading-[30px] ink">Sync Online Berdua</h1>' +
-      '<p class="text-[14px] ink-muted">Wishlist &amp; tabungan tersimpan di database online, jadi dua HP lihat data yang sama.</p></div>' +
+      '<p class="text-[14px] ink-muted">Wishlist &amp; tabungan tersimpan di database online. Dua HP pakai <b>kode space yang sama</b> → datanya sama.</p></div>' +
 
-      '<div class="surface card-paper p-4 flex flex-col gap-2 text-[12px] ink-muted">' +
-      '<span class="font-title font-bold text-[14px] ink">Cara 1 menit (gratis)</span>' +
-      '<ol class="list-decimal pl-4 flex flex-col gap-1">' +
-      '<li>Buat project di supabase.com → menu <b>SQL Editor</b></li>' +
-      "<li>Jalankan <code class='px-1 rounded bg-muted-3'>supabase/schema.sql</code> (ada di repo ini)</li>" +
-      '<li>Copy <b>Project URL</b> + <b>anon public key</b> dari Settings → API</li>' +
-      '<li>Tempel di form ini → Simpan &amp; Test</li>' +
-      "</ol></div>" +
+      '<div class="surface card-paper p-4 flex flex-col gap-3">' +
+      '<div class="flex items-center justify-between gap-3">' +
+      '<div class="flex flex-col"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Kode Space kamu</span>' +
+      '<span class="font-title font-bold text-[22px] ink tracking-widest tabular-nums">' + esc(code) + '</span></div>' +
+      '<button type="button" data-action="share-code" class="btn-ghost px-3 py-2 text-[12px]">' + ms("share", "text-[16px]", false) + "<span>Bagikan</span></button></div>" +
+      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Pakai kode pasangan</span>' +
+      '<div class="flex gap-2"><input id="sync-code" type="text" placeholder="mis. DUA-849" class="ifield font-title font-bold tracking-widest uppercase">' +
+      '<button type="button" data-action="join-code" class="btn-primary px-4 py-2 text-[13px] shrink-0">Gabung</button></div></label></div>' +
 
-      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Project URL</span>' +
-      '<input id="sync-url" type="url" placeholder="https://xxxx.supabase.co" value="' + esc(c.url || "") + '" class="ifield"></label>' +
-      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Anon public key</span>' +
-      '<input id="sync-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIs..." value="' + esc(c.anonKey || "") + '" class="ifield font-mono text-[11px]"></label>' +
+      (rows ? '<div class="flex flex-col gap-2"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Kode yang pernah aktif di HP ini</span>' + rows + '</div>' : '') +
 
-      '<div class="flex items-center justify-between gap-3 bg-muted border border-line rounded-xl px-3 py-2">' +
-      '<div class="flex flex-col"><span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Kode Space</span>' +
-      '<span class="font-title font-bold text-[18px] ink tracking-widest tabular-nums">' + esc(Store.get().profile.pairingCode) + "</span></div>" +
-      '<span class="text-[12px] ink-muted">ID device: ' + deviceId() + '</span></div>' +
+      '<div class="flex items-center gap-2 surface card-paper px-4 py-3">' + ms("cloud_done", "text-[18px] ink-success", true) +
+      '<span class="text-[12px] ink-muted">Database Supabase sudah tersambung otomatis. ID device: ' + deviceId() + '</span></div>' +
 
-      '<div class="flex flex-col gap-2">' +
-      '<button type="button" data-action="save-sync" class="btn-primary w-full px-5 py-3 text-[14px]">' + ms("cloud_upload", "text-[18px]", false) + "<span>Simpan &amp; Test Koneksi</span></button>" +
       '<div class="grid grid-cols-2 gap-2">' +
-      '<button type="button" data-action="pull-invite" class="btn-ghost px-4 py-3 text-[13px]">' + ms("download", "text-[16px]", false) + "<span>Ambil Data</span></button>" +
+      '<button type="button" data-action="pull-invite" class="btn-ghost px-4 py-3 text-[13px]">' + ms("download", "text-[16px]", false) + "<span>Tarik Data</span></button>" +
       '<button type="button" data-action="push-now" class="btn-ghost px-4 py-3 text-[13px]">' + ms("cloud_upload", "text-[16px]", false) + "<span>Kirim Data</span></button>" +
-      "</div></div>" +
-      '<p class="text-[12px] ink-muted text-center">Data ngikutin kode space (DUA-849). Ganti di form ini biar pasanganmu pakai kode sama.</p>' +
+      "</div>" +
       "</section></div>";
   }
 

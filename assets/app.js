@@ -167,28 +167,46 @@
       openModal(Screens.addModal());
     } else if (act === "open-sync") {
       openModal(Screens.syncModal());
-    } else if (act === "save-sync") {
-      var u = (document.getElementById("sync-url").value || "").trim();
-      var k = (document.getElementById("sync-key").value || "").trim();
-      if (!u || !k) { toast("URL dan anon key wajib diisi"); return; }
-      Sync.setConfig({ url: u, anonKey: k, table: "withlis_space" });
-      Sync.pull(Store.get().profile.pairingCode).then(function (remote) {
+    } else if (act === "join-code") {
+      var codeIn = (document.getElementById("sync-code").value || "").trim().toUpperCase();
+      if (!codeIn) { toast("Isi kode pasangan dulu"); return; }
+      Sync.pull(codeIn).then(function (remote) {
         if (remote && remote.savedAt) {
-          localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
-          location.reload();
+          remote.profile = remote.profile || {};
+          remote.profile.pairingCode = codeIn;
+          Sync.rememberCode(codeIn);
+          Sync.saveStateRemote(remote);
           return;
         }
-        return Sync.push(Store.get()).then(function (ok) {
+        // belum ada data di cloud untuk kode ini → jadikan kode ini dan kirim data kita
+        var st = Store.get();
+        st.profile.pairingCode = codeIn;
+        Store.save();
+        Sync.rememberCode(codeIn);
+        Sync.push(st).then(function (ok) {
           closeModal(); render();
-          toast(ok ? "Tersambung! Data terkirim ke cloud ☁️" : "Konfigurasi disimpan, tapi koneksi gagal");
+          toast(ok ? "Kode " + codeIn + " aktif — data terkirim ☁️" : "Gagal kirim — coba lagi");
         });
       });
+    } else if (act === "use-code") {
+      var c2 = el.getAttribute("data-code");
+      Sync.pull(c2).then(function (remote) {
+        if (!remote) { toast("Belum ada data untuk kode " + c2); return; }
+        remote.profile = remote.profile || {};
+        remote.profile.pairingCode = c2;
+        Sync.saveStateRemote(remote);
+      });
+    } else if (act === "share-code") {
+      var codeVal = Store.get().profile.pairingCode;
+      var txt = "Gabung Withlis pakai kode: " + codeVal + " — buka app Withlis → tab Kita → Sync Online Berdua → tempel kode ini.";
+      if (navigator.share) { navigator.share({ title: "Withlis", text: txt }).catch(function () {}); }
+      else if (navigator.clipboard) { navigator.clipboard.writeText(txt).then(function () { toast("Kode disalin 📋"); }); }
+      else { toast("Kode: " + codeVal); }
     } else if (act === "pull-invite") {
       var code = Store.get().profile.pairingCode;
       Sync.pull(code).then(function (remote) {
         if (!remote) { toast("Belum ada data di cloud untuk kode " + code); return; }
-        localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
-        location.reload();
+        Sync.saveStateRemote(remote);
       });
     } else if (act === "push-now") {
       Sync.push(Store.get()).then(function (ok) {

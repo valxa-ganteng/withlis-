@@ -40,3 +40,11 @@ drop trigger if exists withlis_touch on public.withlis_space;
 create trigger withlis_touch
   before update on public.withlis_space
   for each row execute function public.withlis_touch();
+
+-- ============================================================
+-- Akses untuk publishable key (sb_publishable_...) →
+-- Supabase memakai role `anon` juga, jadi policy di atas berlaku.
+-- Pastikan role anon punya privilege tabel:
+GRANT USAGE ON SCHEMA public TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.withlis_space TO anon;
+-- ============================================================
