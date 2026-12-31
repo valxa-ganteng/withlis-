@@ -485,7 +485,8 @@
       "</section>" +
 
       '<section class="flex flex-col gap-3 pt-1">' +
-      '<h2 class="font-headline font-semibold text-[20px] ink">Obrolan Berdua</h2>' +
+      '<div class="flex items-center justify-between"><h2 class="font-headline font-semibold text-[20px] ink">Obrolan Berdua</h2>' +
+      '<button type="button" data-call="voice" aria-label="Telepon suara" class="btn-ghost w-10 h-10 rounded-full flex items-center justify-center">' + ms("call", "text-[18px]", false) + "</button></div>" +
       '<div class="flex flex-col gap-2" id="notes-list">' +
       (it.notes.length ? it.notes.map(noteRow).join("") : '<p class="text-[12px] ink-muted">Belum ada obrolan. Sapa duluan, yuk.</p>') +
       "</div>" +
