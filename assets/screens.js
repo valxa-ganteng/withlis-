@@ -193,17 +193,21 @@
       ms("chevron_right", "text-[20px] ink-muted", false) + "</button>";
   }
 
-  function avatar(size) {
+  function avatar(size, partner) {
     var p = Store.get().profile;
     var s = size || 40;
-    var photo = p.photo || "";
+    var name = partner ? p.partner : p.name;
+    var photo = (partner ? p.partnerPhoto : p.photo) || "";
     var inner = photo
-      ? '<img src="' + esc(photo) + '" alt="' + esc(p.name) + '" class="w-full h-full object-cover">'
-      : esc(p.name.slice(0, 1));
+      ? '<img src="' + esc(photo) + '" alt="' + esc(name) + '" class="w-full h-full object-cover">'
+      : esc(name.slice(0, 1));
     return '<div class="rounded-full bg-secondary-container ink-on-secondary overflow-hidden shrink-0 flex items-center justify-center font-title font-bold" ' +
       'style="width:' + s + 'px;height:' + s + 'px;font-size:' + Math.round(s * 0.32) + 'px">' +
       inner + "</div>";
   }
+
+  /* Catatan milik siapa: dicocokkan dengan id HP/akun ini. */
+  function noteIsMine(n) { return n.uid ? n.uid === Store.myId() : n.by === "me"; }
 
   function pairAvatars(cls) {
     var p = Store.get().profile;
@@ -227,9 +231,9 @@
   /* ---------- helpers ---------- */
 
   function statusPill(it) {
-    if (it.status === "patungan") {
-      var g = goalOfItem(it.id);
-      var pct = g ? Store.goalPct(g) : 0;
+    var g = goalOfItem(it.id);
+    if (g && it.status !== "dibeli") {
+      var pct = Store.goalPct(g);
       return '<span class="self-start inline-flex items-center bg-tertiary-container ink-on-tertiary px-2 py-1 rounded-full font-bold text-[12px] tabular-nums">Patungan ' + pct + "%</span>";
     }
     if (it.status === "dibeli") {
@@ -327,7 +331,7 @@
 
         (last
           ? '<a href="' + href + '" class="mx-4 mb-3 block surface-muted rounded-xl px-3 py-2 text-[13px] ink truncate"><b>' +
-            esc(last.by === "me" ? p.name : p.partner) + "</b> " + esc(last.text) + "</a>"
+            esc(noteIsMine(last) ? p.name : p.partner) + "</b> " + esc(last.text) + "</a>"
           : "") +
 
         '<div class="flex items-center border-t border-line">' +
@@ -364,8 +368,11 @@
       "</header>" +
 
       '<section class="relative z-10 px-5 pt-2 pb-4">' +
-      '<h1 class="font-display font-bold text-[30px] leading-[36px] tracking-[-0.4px] ink">Bucket List Berdua</h1>' +
-      '<p class="text-[14px] ink-muted mt-1.5">Semua link TikTok, Reels &amp; tempat kopi incaran kita minggu ini.</p>' +
+      '<h1 class="font-display font-bold italic text-[32px] leading-[36px] ink">Bucket List Berdua</h1>' +
+      '<svg width="232" height="14" viewBox="0 0 232 14" fill="none" aria-hidden="true" class="mt-0.5">' +
+      '<path d="M3 8 Q 20 1 37 8 T 71 8 T 105 8 T 139 8 T 173 8 T 207 8" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round"/><path d="M222 13c-9-5-9-11-5-12 2-.5 4 .5 5 2.500 1-2 3-3 5-2.500 4 1 4 7-5 12z" fill="var(--primary)"/></svg>' +
+      '<p class="text-[13px] ink-muted mt-1">Tempat &amp; barang incaran kita berdua.</p>' +
+      '<div class="mt-3" style="border-top:2px dashed var(--outline-variant)"></div>' +
       "</section>" +
 
       (s.items.length
@@ -402,13 +409,15 @@
     var hasPlace = !!it.place;
 
     function noteRow(n) {
-      var who = n.by === "me" ? Store.get().profile.name : Store.get().profile.partner;
-      return '<div class="flex items-start gap-2 surface border border-line rounded-xl p-3">' +
-        avatar(32) +
-        '<div class="flex flex-col gap-1"><div class="flex items-center gap-2">' +
-        '<span class="font-bold text-[12px] ink">' + esc(who) + "</span>" +
-        '<span class="text-[12px] ink-muted">' + esc(n.at || "") + "</span></div>" +
-        '<p class="text-[14px] ink">' + esc(n.text) + "</p></div></div>";
+      var mine = noteIsMine(n);
+      var name = mine ? Store.get().profile.name : Store.get().profile.partner;
+      var time = n.ts ? new Date(n.ts).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      return '<div class="flex items-end gap-2 ' + (mine ? "justify-end" : "justify-start") + '">' +
+        (mine ? "" : avatar(28, true)) +
+        '<div class="px-3 py-2 rounded-2xl ' + (mine ? "rounded-br-sm bg-primary-container ink-on-primary-container" : "rounded-bl-sm surface border border-line ink") + '" style="max-width:78%">' +
+        (mine ? "" : '<span class="block font-bold text-[11px] ink-primary">' + esc(name) + "</span>") +
+        '<p class="text-[14px] break-words whitespace-pre-line">' + esc(n.text) + "</p>" +
+        '<span class="block text-right text-[10px] opacity-60">' + esc(time) + "</span></div></div>";
     }
 
     return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
@@ -466,15 +475,18 @@
       '<button type="button" data-action="bought" class="btn-ghost w-full px-3 py-3 text-[12px]">' +
       ms("check_circle", "text-[16px] ink-success", it.status === "dibeli") +
       "<span>" + (it.status === "dibeli" ? "Sudah Dibeli" : "Mark as Bought") + "</span></button>" +
+      (goalOfItem(it.id)
+        ? '<a href="#/patungan" class="btn-ghost w-full px-3 py-3 text-[12px]">' + ms("savings", "text-[16px]", false) + "<span>Lihat Patungan</span></a>"
+        : '<button type="button" data-action="new-goal" data-id="' + esc(it.id) + '" class="btn-ghost w-full px-3 py-3 text-[12px]">' + ms("savings", "text-[16px]", false) + "<span>Jadikan Target Patungan</span></button>") +
       "</section>" +
 
       '<section class="flex flex-col gap-3 pt-1">' +
-      '<h2 class="font-headline font-semibold text-[20px] ink">Catatan Berdua</h2>' +
+      '<h2 class="font-headline font-semibold text-[20px] ink">Obrolan Berdua</h2>' +
       '<div class="flex flex-col gap-2" id="notes-list">' +
-      (it.notes.length ? it.notes.map(noteRow).join("") : '<p class="text-[12px] ink-muted">Belum ada catatan. Yuk tulis rencana kalian!</p>') +
+      (it.notes.length ? it.notes.map(noteRow).join("") : '<p class="text-[12px] ink-muted">Belum ada obrolan. Sapa duluan, yuk.</p>') +
       "</div>" +
       '<div class="flex items-center gap-2">' +
-      '<input id="note-input" type="text" placeholder="Tulis catatan buat ' + esc(Store.get().profile.partner) + '..." aria-label="Tulis catatan" class="ifield flex-1 rounded-full px-4 py-2">' +
+      '<input id="note-input" type="text" placeholder="Kirim pesan ke ' + esc(Store.get().profile.partner) + '..." aria-label="Tulis catatan" class="ifield flex-1 rounded-full px-4 py-2">' +
       '<button type="button" data-action="send-note" aria-label="Kirim catatan" class="w-10 h-10 shrink-0 rounded-full bg-primary ink-on-primary flex items-center justify-center">' + ms("send", "text-[18px]", false) + "</button>" +
       "</div></section>" +
       "</div></main>";
@@ -498,8 +510,8 @@
         '<div class="surface card-paper p-8 flex flex-col items-center text-center gap-3">' +
         '<div class="w-16 h-16 rounded-full bg-tertiary-container ink-on-tertiary flex items-center justify-center">' + ms("savings", "text-[28px]", false) + "</div>" +
         '<h2 class="font-headline font-semibold text-[22px] leading-[28px] ink">Belum ada target patungan</h2>' +
-        '<p class="text-[13px] ink-muted leading-relaxed">Tandai sebuah wishlist sebagai <b>patungan</b> saat menambah item, lalu catat tabungan kalian di sini.</p>' +
-        '<a href="#/tambah" class="btn-primary w-full px-5 py-3 text-[14px] mt-1">' + ms("add", "text-[18px]", false) + "<span>Tambah Wishlist</span></a>" +
+        '<p class="text-[13px] ink-muted leading-relaxed">Bikin target, lalu catat tabungan kalian berdua di sini.</p>' +
+        '<button type="button" data-action="new-goal" class="btn-primary w-full px-5 py-3 text-[14px] mt-1">' + ms("add", "text-[18px]", false) + "<span>Bikin Target Tabungan</span></button>" +
         "</div></section>" +
         bottomNav("patungan") + "</main>";
     }
@@ -507,8 +519,16 @@
     var pct = Store.goalPct(g);
     var circ = 2 * Math.PI * 40;
     var offset = circ * (1 - pct / 100);
-    var mePct = g.saved ? Math.round((g.contributions.me / g.saved) * 100) : 0;
-    var partnerPct = g.saved ? Math.round((g.contributions.partner / g.saved) * 100) : 0;
+    function mineOf(x) {
+      var me = Store.myId();
+      return (x.entries || []).reduce(function (a, e) { return a + (e.uid === me ? e.amount : 0); }, 0);
+    }
+    var mineAmt = mineOf(g), partnerAmt = (g.saved || 0) - mineAmt;
+    var mePct = g.saved ? Math.round((mineAmt / g.saved) * 100) : 0;
+    var partnerPct = g.saved ? 100 - mePct : 0;
+    function delGoal(id) {
+      return '<button type="button" data-action="del-goal" data-id="' + esc(id) + '" class="self-center text-[12px] ink-muted underline">Hapus target</button>';
+    }
 
     var secondary = s.goals.slice(1).map(function (gg) {
       var gp = Store.goalPct(gg);
@@ -519,6 +539,7 @@
         '<span class="font-bold text-[12px] ink-tertiary tabular-nums shrink-0">' + gp + "%</span></div>" +
         '<div class="w-full h-2 rounded-full bg-muted-3 overflow-hidden"><div class="h-full rounded-full bg-tertiary" style="width:' + gp + '%"></div></div>' +
         '<button type="button" data-action="add-saving" data-goal="' + gg.id + '" class="btn-primary w-full px-4 py-3 text-[13px]">' + ms("add_circle", "text-[17px]", false) + "<span>+ Catat Tabungan</span></button>" +
+        delGoal(gg.id) +
         "</article>";
     }).join("");
 
@@ -534,7 +555,7 @@
       '<div class="flex items-center gap-3">' +
       '<div class="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center ink-muted shrink-0">' + ms("savings", "text-[26px]", false) + "</div>" +
       '<div class="flex flex-col gap-1.5">' +
-      '<span class="self-start inline-flex items-center bg-tertiary-container ink-on-tertiary px-2.5 py-1 rounded-full font-bold text-[11px]">Target ' + esc(g.deadline) + "</span>" +
+      (g.deadline ? '<span class="self-start inline-flex items-center bg-tertiary-container ink-on-tertiary px-2.5 py-1 rounded-full font-bold text-[11px]">Target ' + esc(g.deadline) + "</span>" : "") +
       '<h2 class="font-headline font-semibold text-[21px] leading-[27px] ink">' + esc(g.title) + "</h2>" +
       "</div></div>" +
 
@@ -553,23 +574,26 @@
 
       '<div class="flex flex-col gap-3">' +
       '<span class="font-bold text-[12px] ink">Kontribusi Masing-masing</span>' +
-      contribRow(Store.get().profile.name, g.contributions.me, mePct, "var(--primary)") +
-      contribRow(Store.get().profile.partner, g.contributions.partner, partnerPct, "var(--tertiary)") +
+      contribRow(Store.get().profile.name, mineAmt, mePct, "var(--primary)") +
+      contribRow(Store.get().profile.partner, partnerAmt, partnerPct, "var(--tertiary)") +
       "</div>" +
 
       '<button type="button" data-action="add-saving" data-goal="' + g.id + '" class="btn-primary w-full px-5 py-3.5 text-[14px]">' +
       ms("add_circle", "text-[18px]", false) + "<span>+ Catat Tabungan</span></button>" +
+      delGoal(g.id) +
       "</article>" +
       secondary +
+      '<button type="button" data-action="new-goal" class="btn-ghost w-full px-5 py-3 text-[13px]">' + ms("add", "text-[17px]", false) + "<span>Bikin Target Lain</span></button>" +
       "</div>" +
       bottomNav("patungan") +
       "</main>";
   }
 
   function contribRow(name, amount, pct, color) {
+    var isPartner = name === Store.get().profile.partner && name !== Store.get().profile.name;
     return '<div class="flex flex-col gap-1.5">' +
       '<div class="flex items-center justify-between gap-2">' +
-      '<div class="flex items-center gap-2">' + avatar(28) + '<span class="font-bold text-[12px] ink">' + esc(name) + "</span></div>" +
+      '<div class="flex items-center gap-2">' + avatar(28, isPartner) + '<span class="font-bold text-[12px] ink">' + esc(name) + "</span></div>" +
       '<span class="font-bold text-[12px] ink tabular-nums">' + rupiah(amount) + "</span></div>" +
       '<div class="w-full h-2 rounded-full bg-muted-3 overflow-hidden"><div class="h-full rounded-full" style="width:' + Math.max(pct, 4) + "%;background:" + color + '"></div></div></div>';
   }
@@ -968,51 +992,43 @@
       "</section></div>";
   }
 
+  function goalModal(itemId) {
+    var it = itemId ? Store.getItem(itemId) : null;
+    return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true">' +
+      '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
+      '<section class="relative z-20 w-full surface rounded-t-3xl border-t border-line px-5 pt-4 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
+      '<div class="flex items-center justify-between"><h1 class="font-headline font-semibold text-[24px] ink">Target Tabungan</h1>' +
+      '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
+      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nabung buat apa?</span>' +
+      '<input id="gl-title" type="text" value="' + esc(it ? it.title : "") + '" placeholder="Contoh: Liburan ke Bali" class="ifield"></label>' +
+      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Jumlah target</span>' +
+      '<input id="gl-target" type="text" inputmode="numeric" placeholder="500000" class="ifield tabular-nums"></label>' +
+      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Tenggat (opsional)</span>' +
+      '<input id="gl-date" type="date" class="ifield"></label>' +
+      '<button type="button" data-action="save-goal" data-id="' + esc(itemId || "") + '" class="btn-primary w-full px-5 py-3 text-[14px]">' + ms("savings", "text-[18px]", false) + "<span>Simpan Target</span></button>" +
+      "</section></div>";
+  }
+
   /* ======================================================================
-     MODAL: edit profil (nama + foto/GIF)
+     MODAL: edit profil (hanya profil sendiri; pasangan ikut dari HP dia)
      ====================================================================== */
   function profileModal() {
     var p = Store.get().profile;
-    var locked = !!(Store.accountLocked && Store.accountLocked());
-    function picker(key, label, current) {
-      var head = '<div class="w-14 h-14 rounded-full bg-secondary-container ink-on-secondary overflow-hidden shrink-0 flex items-center justify-center font-title font-bold text-[20px]">' +
-        (current ? '<img src="' + esc(current) + '" alt="" class="w-full h-full object-cover">' : esc((key === "photo" ? p.name : p.partner).slice(0, 1))) + "</div>";
-      if (locked && key === "photo") {
-        return '<div class="flex items-center gap-3 surface card-paper p-3">' + head +
-          '<div class="flex flex-col gap-1 min-w-0 flex-1"><span class="font-bold text-[12px] ink">' + label + "</span>" +
-          '<span class="inline-flex items-center gap-1 text-[11px] ink-muted">' + ms("lock", "text-[13px]", false) + "<span>Ikut akun Google — tidak bisa diubah</span></span></div></div>";
-      }
-      return '<div class="flex items-center gap-3 surface card-paper p-3">' + head +
-        '<div class="flex flex-col gap-2 min-w-0 flex-1"><span class="font-bold text-[12px] ink">' + label + "</span>" +
-        '<div class="flex gap-2">' +
-        '<label class="btn-primary px-3 py-2 text-[12px] cursor-pointer">' + ms("photo_camera", "text-[15px]", false) + "<span>Pilih Foto/GIF</span>" +
-        '<input type="file" accept="image/*" data-photo="' + key + '" class="hidden"></label>' +
-        (current ? '<button type="button" data-action="clear-photo" data-photo="' + key + '" class="btn-ghost px-3 py-2 text-[12px]">Hapus</button>' : "") +
-        "</div></div></div>";
-    }
-    var nameField = locked
-      ? '<div class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama kamu</span>' +
-        '<div class="flex items-center gap-2 ifield opacity-70">' + ms("lock", "text-[15px] ink-muted", false) +
-        '<span class="text-[13px] ink truncate">' + esc(p.name) + "</span></div>" +
-        '<span class="text-[11px] ink-muted">Nama mengikuti akun Google kamu.</span></div>'
-      : '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama kamu</span>' +
-        '<input id="pf-name" type="text" value="' + esc(p.name) + '" class="ifield"></label>';
     return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true">' +
       '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
-      '<section class="relative z-20 w-full max-h-[92vh] overflow-y-auto no-scrollbar surface rounded-t-3xl border-t border-line px-5 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
-      '<div class="flex items-center justify-between">' +
-      '<div class="w-10"></div><div class="w-12 h-1.5 rounded-full bg-muted-3"></div>' +
+      '<section class="relative z-20 w-full max-h-[92vh] overflow-y-auto no-scrollbar surface rounded-t-3xl border-t border-line px-5 pt-4 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
+      '<div class="flex items-center justify-between"><h1 class="font-headline font-semibold text-[24px] ink">Profil Kamu</h1>' +
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
-      '<div class="flex flex-col gap-1"><h1 class="font-headline font-semibold text-[24px] leading-[30px] ink">Edit Profil</h1>' +
-      '<p class="text-[14px] ink-muted">' + (locked
-        ? "Nama dan foto kamu ikut akun Google (terkunci). Nama dan foto pasangan bisa kamu atur sendiri di HP ini."
-        : "Nama dan foto profil kalian (foto biasa atau GIF).") + "</p></div>" +
-      nameField +
-      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama pasangan</span>' +
-      '<input id="pf-partner" type="text" value="' + esc(p.partner) + '" class="ifield"></label>' +
-      picker("photo", "Foto profil kamu", p.photo || "") +
-      picker("partnerPhoto", "Foto profil pasangan", p.partnerPhoto || "") +
-      '<p class="text-[11px] ink-muted leading-relaxed">' + ms("smartphone", "text-[13px]", false) + " Nama &amp; foto pasangan disimpan di HP ini saja — tidak ikut pindah ke HP pasangan.</p>" +
+      '<div class="self-center" id="pf-preview">' + avatar(96) + "</div>" +
+      '<div class="flex gap-2 justify-center flex-wrap">' +
+      '<button type="button" data-action="gif-open" class="btn-primary px-4 py-2 text-[12px]">' + ms("gif_box", "text-[17px]", false) + "<span>Cari GIF</span></button>" +
+      '<label class="btn-ghost px-4 py-2 text-[12px] cursor-pointer">' + ms("photo_camera", "text-[16px]", false) + "<span>Galeri</span>" +
+      '<input type="file" accept="image/*" data-photo="photo" class="hidden"></label>' +
+      (p.photo ? '<button type="button" data-action="clear-photo" data-photo="photo" class="btn-ghost px-4 py-2 text-[12px]">Hapus</button>' : "") +
+      "</div>" +
+      '<div id="gif-box" hidden class="flex flex-col gap-2"></div>' +
+      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama kamu</span>' +
+      '<input id="pf-name" type="text" maxlength="30" value="' + esc(p.name) + '" class="ifield"></label>' +
       '<button type="button" data-action="save-profile" class="btn-primary w-full px-5 py-3 text-[14px]">' + ms("save", "text-[18px]", false) + "<span>Simpan Profil</span></button>" +
       "</section></div>";
   }
@@ -1073,10 +1089,7 @@
       '<div class="flex items-center gap-2 surface card-paper px-4 py-3">' + ms("cloud_done", "text-[18px] ink-success", true) +
       '<span class="text-[12px] ink-muted">Database Supabase sudah tersambung otomatis. ID device: ' + deviceId() + '</span></div>' +
 
-      '<div class="grid grid-cols-2 gap-2">' +
-      '<button type="button" data-action="pull-invite" class="btn-ghost px-4 py-3 text-[13px]">' + ms("download", "text-[16px]", false) + "<span>Tarik Data</span></button>" +
-      '<button type="button" data-action="push-now" class="btn-ghost px-4 py-3 text-[13px]">' + ms("cloud_upload", "text-[16px]", false) + "<span>Kirim Data</span></button>" +
-      "</div>" +
+      '<button type="button" data-action="push-now" class="btn-ghost px-4 py-3 text-[13px]">' + ms("sync", "text-[16px]", false) + "<span>Sinkronkan Sekarang</span></button>" +
       "</section></div>";
   }
 
@@ -1091,6 +1104,7 @@
     editModal: editModal,
     addModal: addModal,
     profileModal: profileModal,
+    goalModal: goalModal,
     dateModal: dateModal,
     waitlistModal: waitlistModal,
     syncModal: syncModal,

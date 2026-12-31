@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#FEFCFB" id="theme-color-meta">
+  <meta name="theme-color" content="#F7F3FA" id="theme-color-meta">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Withlis">
@@ -15,7 +15,7 @@
   <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
   <link rel="icon" href="assets/icon-512.png" type="image/png" sizes="512x512">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
-  <link rel="mask-icon" href="assets/icon-maskable-512.png" color="#B0604A">
+  <link rel="mask-icon" href="assets/icon-maskable-512.png" color="#8E5BB5">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,56 +55,56 @@
     /* theme tokens */
     :root {
       /* vintage earth tones — minimalis modern */
-      --app-bg: #F6F2EC;
-      --app-fg: #3E3A34;
-      --card: #FDFBF7;
-      --card-border: #D8D1C4;
-      --muted: #8A8277;
-      --muted-bg: #EFEAE2;
-      --muted-bg-2: #E8E2D8;
-      --muted-bg-3: #DFD8CB;
-      --primary: #B0604A;
-      --on-primary: #FFF8F2;
-      --primary-container: #EBC3B0;
-      --on-primary-container: #5C2E20;
-      --secondary-container: #EAD9C6;
-      --on-secondary-container: #6B4E36;
+      --app-bg: #F7F3FA;
+      --app-fg: #3B3342;
+      --card: #FFFDFF;
+      --card-border: #DDD2E6;
+      --muted: #837890;
+      --muted-bg: #F0E9F5;
+      --muted-bg-2: #E9E0F0;
+      --muted-bg-3: #DFD4E8;
+      --primary: #8E5BB5;
+      --on-primary: #FFF9FF;
+      --primary-container: #E2CCF2;
+      --on-primary-container: #44215F;
+      --secondary-container: #EFDDF0;
+      --on-secondary-container: #6A3A70;
       --tertiary: #5F7A5C;
       --tertiary-container: #D3DECE;
       --on-tertiary-container: #33452F;
-      --outline: #A79D8E;
-      --outline-variant: #D8D1C4;
-      --inverse: #2E2A25;
-      --on-inverse: #F6F2EC;
-      --aurora-blush: #E9D3C5;
-      --aurora-peach: #EFDFC9;
+      --outline: #A99BB6;
+      --outline-variant: #DDD2E6;
+      --inverse: #2D2434;
+      --on-inverse: #F7F3FA;
+      --aurora-blush: #E6CCF0;
+      --aurora-peach: #F6D9E8;
       --success: #556F4F;
-      --scrim: rgba(30,26,22,.48);
+      --scrim: rgba(30,20,40,.48);
     }
     html.dark {
-      --app-bg: #1B1916;
-      --app-fg: #E8E2D8;
-      --card: #24211D;
-      --card-border: #4A443B;
-      --muted: #A69E91;
-      --muted-bg: #24211D;
-      --muted-bg-2: #2B2823;
-      --muted-bg-3: #34302A;
-      --primary: #D98F78;
-      --on-primary: #3B1F15;
-      --primary-container: #6B3B2B;
-      --on-primary-container: #F2C6B2;
-      --secondary-container: #4B3A29;
-      --on-secondary-container: #E0C4A6;
+      --app-bg: #19151E;
+      --app-fg: #EAE3F0;
+      --card: #231D2A;
+      --card-border: #473C53;
+      --muted: #A99DB5;
+      --muted-bg: #231D2A;
+      --muted-bg-2: #2B2434;
+      --muted-bg-3: #362D41;
+      --primary: #C49AE6;
+      --on-primary: #2F1446;
+      --primary-container: #55346F;
+      --on-primary-container: #EBD8FA;
+      --secondary-container: #46304C;
+      --on-secondary-container: #EBCBEF;
       --tertiary: #A8BF9F;
       --tertiary-container: #3A4A35;
       --on-tertiary-container: #D3DECE;
-      --outline: #8A8277;
-      --outline-variant: #4A443B;
-      --inverse: #F3EEE6;
-      --on-inverse: #3E3A34;
-      --aurora-blush: #3A2A22;
-      --aurora-peach: #3B3125;
+      --outline: #8A7D97;
+      --outline-variant: #473C53;
+      --inverse: #F2ECF7;
+      --on-inverse: #3B3342;
+      --aurora-blush: #3A2548;
+      --aurora-peach: #43263A;
       --success: #9FBF95;
       --scrim: rgba(0,0,0,.60);
     }
@@ -208,6 +208,10 @@
   <script src="assets/screens.js"></script>
   <script>
     window.WITHLIS_SUPABASE = { url: "https://yurrdewwffpptssxjqba.supabase.co", key: "sb_publishable_EBf9F5GCr_j0x8bkj6m0hA_QxQ5wBZB" };
+  </script>
+  <script>
+    // API key gratis dari developers.giphy.com, biar dua HP langsung bisa cari GIF
+    window.WITHLIS_GIPHY_KEY = "";
   </script>
   <script src="assets/sync.js"></script>
   <script src="assets/auth.js"></script>

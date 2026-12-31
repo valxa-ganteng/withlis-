@@ -128,20 +128,24 @@
     var localItems = local.items || [];
     if (countOf(remoteItems) > countOf(localItems)) {
       var n = countOf(remoteItems) - countOf(localItems);
-      out.push({ title: "Wishlist baru masuk 🎁", body: "Pasanganmu menambah " + n + " wishlist baru.", url: "#/home", key: "items" });
+      out.push({ title: "Wishlist baru masuk", body: "Pasanganmu menambah " + n + " wishlist baru.", url: "#/home", key: "items" });
     }
 
-    var remoteNotes = remoteItems.reduce(function (a, i) { return a + countOf(i.notes); }, 0);
-    var localNotes = localItems.reduce(function (a, i) { return a + countOf(i.notes); }, 0);
-    if (remoteNotes > localNotes) {
-      out.push({ title: "Catatan baru 💬", body: "Ada " + (remoteNotes - localNotes) + " catatan baru dari pasanganmu.", url: "#/home", key: "notes" });
-    }
+    var known = {};
+    localItems.forEach(function (i) { (i.notes || []).forEach(function (n) { known[n.id || n.text] = 1; }); });
+    var me = Store.myId();
+    remoteItems.forEach(function (i) {
+      (i.notes || []).forEach(function (n) {
+        if (known[n.id || n.text] || n.uid === me) return;
+        out.push({ title: local.profile.partner, body: n.text, url: "#/item/" + i.id, key: "note-" + n.id });
+      });
+    });
 
     var remoteSaved = (remote.goals || []).reduce(function (a, g) { return a + (g.saved || 0); }, 0);
     var localSaved = (local.goals || []).reduce(function (a, g) { return a + (g.saved || 0); }, 0);
     if (remoteSaved > localSaved) {
       out.push({
-        title: "Tabungan naik 💰",
+        title: "Tabungan naik",
         body: "Patungan bertambah " + rupiah(remoteSaved - localSaved) + ".",
         url: "#/patungan", key: "goal"
       });
@@ -161,11 +165,9 @@
     if (native()) return [];
     if (!Store.get().profile.notify) return [];
     var list = diff(remote);
-    var s = seen();
-    var fresh = list.filter(function (x) { return !s[x.key]; });
+    var fresh = list;
     fresh.forEach(function (x) {
       showViaSW(x.title, x.body, { url: x.url, tag: "withlis-" + x.key });
-      markSeen(x.key);
     });
     return fresh;
   }

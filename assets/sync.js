@@ -77,19 +77,38 @@
     return (mine || []).filter(function (x) { return !ids[x.id]; }).concat(theirs || []);
   }
 
+  var busy = false, again = false;
+  /* Satu putaran sync: ambil → gabung → kirim kalau server ketinggalan.
+     Kalau dua HP menulis bersamaan, putaran berikutnya menyatukan lagi. */
+  function cycle() {
+    if (!config()) return Promise.resolve(false);
+    if (busy) { again = true; return Promise.resolve(false); }
+    busy = true;
+    var code = Store.get().profile.pairingCode;
+    function done(ok) {
+      busy = false;
+      if (again) { again = false; schedulePush(); }
+      return ok;
+    }
+    return fetchSpace(code).then(function (remote) {
+      if (Store.get().profile.pairingCode !== code) return false;
+      if (remote && !isSamePair(remote, code)) return false;
+      var local = Store.get();
+      var merged = Store.combine(local, remote);
+      if (Store.signature(merged) !== Store.signature(local)) applyMerged(merged, remote);
+      if (!remote || Store.signature(Store.get()) !== Store.signature(remote)) return push(Store.get());
+      return true;
+    }).then(done, function (e) { console.warn("[sync] gagal", e); return done(false); });
+  }
+
   /* Gabung ke kode pasangan: isi HP ini digabung dengan isi kode itu. */
   function join(code) {
     return fetchSpace(code).then(function (remote) {
-      var local = Store.get();
-      var next = JSON.parse(JSON.stringify(remote || local));
-      if (remote) {
-        ["items", "goals", "dates"].forEach(function (k) { next[k] = mergeList(local[k], remote[k]); });
-      }
-      next.profile = next.profile || {};
-      next.profile.pairingCode = code;
-      next.savedAt = new Date().toISOString();
+      var local = JSON.parse(JSON.stringify(Store.get()));
+      local.members = {};   // anggota ruang lama tidak ikut pindah
+      local.profile.pairingCode = code;
       rememberCode(code);
-      Store.replace(next);
+      applyMerged(Store.combine(local, remote), null);
       return push(Store.get()).then(function (ok) { return { sent: ok, found: !!remote }; });
     });
   }
@@ -99,9 +118,8 @@
   function sharedCopy(state) {
     var c;
     try { c = JSON.parse(JSON.stringify(state || {})); } catch (e) { return state; }
-    if (c.profile) {
-      ["name", "photo", "partner", "partnerPhoto", "notify"].forEach(function (k) { delete c.profile[k]; });
-    }
+    if (c.profile) c.profile = { pairingCode: c.profile.pairingCode, since: c.profile.since };
+    c.savedAt = new Date().toISOString();
     return c;
   }
 
@@ -131,10 +149,9 @@
 
   var pushTimer = null;
   function schedulePush() {
-    var c = config();
-    if (!c) return;
+    if (!config()) return;
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(function () { push(Store.get()); }, 800);
+    pushTimer = setTimeout(cycle, 800);
   }
 
   /* pulled state hanya valid kalau pairing code-nya sama dengan yang diminta.
@@ -148,40 +165,26 @@
 
   var pullTimer = null;
   function startPolling() {
-    var c = config();
-    if (!c) return;
+    if (!config()) return;
     clearInterval(pullTimer);
-    pullTimer = setInterval(function () {
-      var code = Store.get().profile.pairingCode;
-      pull(code).then(function (remote) {
-        if (!remote) return;
-        if (!isSamePair(remote, code)) return;   // guard: jangan timpa state lain
-        var local = Store.get();
-        if (remote.savedAt && local.savedAt && remote.savedAt > local.savedAt) {
-          // adopt remote (partner changed something)
-          applyRemote(remote);
-        }
-      });
-    }, 8000);
+    pullTimer = setInterval(cycle, 8000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) cycle(); });
   }
 
-  /* Terapkan state dari pasangan tanpa reload halaman (layar ikut segar
-     lewat Store.subscribe di app.js). */
   var applyingRemote = false;
-  function applyRemote(remote) {
-    if (!remote) return;
-    if (window.Notify && Notify.notifyDiff) {
+  function applyMerged(merged, remote) {
+    if (remote && window.Notify && Notify.notifyDiff) {
       try { Notify.notifyDiff(remote); } catch (e) {}
     }
     applyingRemote = true;
-    try {
-      if (Store.replace) {
-        Store.replace(remote);
-      } else {
-        try { localStorage.setItem("withlis.state.v1", JSON.stringify(remote)); } catch (e) {}
-        location.reload();
-      }
-    } finally { applyingRemote = false; }
+    try { Store.apply(merged); } finally { applyingRemote = false; }
+  }
+  /* Pindah ruang (tombol "Pakai"): ganti isi dengan milik kode itu. */
+  function applyRemote(remote) {
+    if (!remote) return;
+    applyingRemote = true;
+    try { Store.replace(remote); } finally { applyingRemote = false; }
+    schedulePush();
   }
 
   /* ---------- jembatan ke shell Android (notifikasi latar belakang) ---------- */
@@ -220,16 +223,7 @@
     var c = config();
     if (c) {
       rememberCode(Store.get().profile.pairingCode);
-      // pull once on load, then poll
-      var code = Store.get().profile.pairingCode;
-      pull(code).then(function (remote) {
-        if (remote && remote.savedAt && isSamePair(remote, code)) {
-          var local = Store.get();
-          if (!local.savedAt || remote.savedAt > local.savedAt) {
-            applyRemote(remote);
-          }
-        }
-      });
+      cycle();
       startPolling();
     }
     nativeWatch();
@@ -249,6 +243,7 @@
     setConfig: setConfig,
     pull: pull,
     join: join,
+    now: cycle,
     push: push,
     rememberCode: rememberCode,
     applyRemote: applyRemote,

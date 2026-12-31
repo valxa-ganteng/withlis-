@@ -67,7 +67,7 @@
     document.documentElement.classList.toggle("dark", t === "dark");
     document.documentElement.classList.toggle("light", t !== "dark");
     var meta = document.getElementById("theme-color-meta");
-    if (meta) meta.setAttribute("content", t === "dark" ? "#0E0E0D" : "#FEFCFB");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#0E0E0D" : "#F7F3FA");
   }
 
   /* ---------- toast ---------- */
@@ -153,8 +153,8 @@
     Store.addNote(itemId, "me", text);
     input.value = "";
     render();
-    toast("Catatan tersimpan ✨");
-    if (window.Notify) Notify.local("Catatan terkirim 💬", text.slice(0, 80), "#/home");
+    toast("Catatan tersimpan");
+    if (window.Notify) Notify.local("Catatan terkirim", text.slice(0, 80), "#/home");
   }
 
   function handleAction(act, el, e, r) {
@@ -168,7 +168,7 @@
       if (on && window.Notify) {
         Notify.request(function (granted) {
           if (granted) {
-            Notify.showViaSW("Withlis aktif 🔔", "Kabar dari pasangan akan muncul di layar HP kamu.", { tag: "withlis-welcome" });
+            Notify.showViaSW("Withlis aktif", "Kabar dari pasangan akan muncul di layar HP kamu.", { tag: "withlis-welcome" });
             toast("Notifikasi diizinkan");
           } else {
             toast("Izin notifikasi belum diberikan");
@@ -207,7 +207,7 @@
       if (el && el.getAttribute("data-busy") === "1") return;
       if (el) { el.setAttribute("data-busy", "1"); el.style.opacity = ".7"; }
       var saved = saveNewItem();
-      if (saved && saved.duplicate) toast("Sudah ada di wishlist ✅");
+      if (saved && saved.duplicate) toast("Sudah ada di wishlist");
       if (!saved && el) { el.removeAttribute("data-busy"); el.style.opacity = ""; }
     } else if (act === "send-note") {
       var inp = document.getElementById("note-input");
@@ -215,15 +215,12 @@
     } else if (act === "edit-profile") {
       openModal(Screens.profileModal());
     } else if (act === "save-profile") {
-      var pfEl = document.getElementById("pf-name");
-      var nm = pfEl ? (pfEl.value || "").trim() : "";
-      var pt = (document.getElementById("pf-partner").value || "").trim();
-      var patchP = { partner: pt || "Pasangan" };
-      if (!(Store.accountLocked && Store.accountLocked())) patchP.name = nm || "Kamu";
-      Store.setProfile(patchP);
+      var nm2 = (document.getElementById("pf-name").value || "").trim();
+      if (!nm2) { toast("Nama masih kosong"); return; }
+      if (nm2 !== Store.get().profile.name) Store.setProfile({ name: nm2 });
       closeModal();
       render();
-      toast("Profil tersimpan ✨");
+      toast("Profil tersimpan");
     } else if (act === "clear-photo") {
       var pk = el.getAttribute("data-photo");
       var patch = {};
@@ -260,7 +257,7 @@
       if (!window.Auth || !Auth.signInEmailOtp) { toast("Belum tersedia"); return; }
       toast("Mengirim kode…");
       Auth.signInEmailOtp(oe).then(function () {
-        toast("Kode 6 angka sudah dikirim ke email 📩");
+        toast("Kode 6 angka sudah dikirim ke email");
         var c = document.getElementById("otp-code"); if (c) c.focus();
       }).catch(function (err) {
         var msg = (err && err.message) || "Gagal kirim kode";
@@ -273,7 +270,7 @@
       Auth.verifyEmailOtp(ve, vc).then(function (s) {
         if (!s) throw new Error("Kode salah atau kedaluwarsa");
         render();
-        toast("Berhasil masuk ✨");
+        toast("Berhasil masuk");
       }).catch(function (err) { toast((err && err.message) || "Verifikasi gagal"); });
     } else if (act === "login-local") {
       if (loginRequired()) { toast("Masuk dengan Google dulu ya"); return; }
@@ -295,7 +292,7 @@
       if (window.Auth) {
         Auth.joinWaitlist(wn, we).then(function (res) {
           closeModal();
-          toast("Kode kamu: " + res.code + " 🎉");
+          toast("Kode kamu: " + res.code + "");
         }).catch(function (e) { toast(e && e.message ? e.message : "Gagal daftar"); });
       }
     } else if (act === "wl-check") {
@@ -303,7 +300,7 @@
       if (!wc) { toast("Isi kode dulu"); return; }
       if (window.Auth) {
         Auth.checkCode(wc).then(function (res) {
-          if (res.valid) { closeModal(); toast("Kode valid — selamat bergabung! 🎉"); }
+          if (res.valid) { closeModal(); toast("Kode valid — selamat bergabung!"); }
           else if (res.reason === "format") toast("Format kode: WL-XX-XXX");
           else if (res.reason === "offline") toast("Tidak bisa cek kode — cek internet");
           else toast("Kode tidak ditemukan");
@@ -332,7 +329,7 @@
       });
       closeModal();
       render();
-      toast("Tanggal spesial tersimpan 📅");
+      toast("Tanggal spesial tersimpan");
     } else if (act === "del-date") {
       Store.removeDate(el.getAttribute("data-id"));
       render();
@@ -345,8 +342,32 @@
         var done = it2.status === "dibeli";
         Store.updateItem(it2.id, { status: done ? "belum" : "dibeli" });
         render();
-        toast(done ? "Ditandai belum dibeli" : "Yeay, ditandai sudah dibeli 🎉");
+        toast(done ? "Ditandai belum dibeli" : "Yeay, ditandai sudah dibeli");
       }
+    } else if (act === "new-goal") {
+      openModal(Screens.goalModal(el.getAttribute("data-id")));
+    } else if (act === "save-goal") {
+      var gt = (document.getElementById("gl-title").value || "").trim();
+      var target = Number((document.getElementById("gl-target").value || "").replace(/[^\d]/g, ""));
+      if (!gt || !target) { toast("Isi nama dan jumlah target"); return; }
+      var dv = document.getElementById("gl-date").value;
+      Store.addGoal({
+        title: gt, target: target, itemId: el.getAttribute("data-id") || "",
+        deadline: dv ? new Date(dv + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""
+      });
+      closeModal();
+      if (location.hash === "#/patungan") render(); else location.hash = "#/patungan";
+      toast("Target dibuat");
+    } else if (act === "del-goal") {
+      if (el.getAttribute("data-sure") !== "1") {
+        el.setAttribute("data-sure", "1");
+        el.textContent = "Ketuk sekali lagi untuk hapus";
+        return;
+      }
+      Store.removeGoal(el.getAttribute("data-id"));
+      render();
+    } else if (act === "gif-open") {
+      openGifBox();
     } else if (act === "edit-item") {
       openModal(Screens.editModal(el.getAttribute("data-id")));
     } else if (act === "toggle-bought") {
@@ -377,7 +398,7 @@
       Store.updateItem(item.id, patch);
       closeModal();
       render({ keepScroll: true });
-      toast("Perubahan tersimpan ✅");
+      toast("Perubahan tersimpan");
     } else if (act === "delete-item") {
       // ketuk dua kali (confirm() tidak selalu jalan di WebView)
       if (el.getAttribute("data-sure") !== "1") {
@@ -402,7 +423,7 @@
       Sync.join(codeIn).then(function (res) {
         closeModal(); render();
         if (!res.sent) toast("Gagal kirim — tekan Kirim Data lagi");
-        else toast(res.found ? "Tersambung ke " + codeIn + " ✅" : "Kode " + codeIn + " masih kosong — cek lagi");
+        else toast(res.found ? "Tersambung ke " + codeIn + "" : "Kode " + codeIn + " masih kosong — cek lagi");
       }).catch(function () {
         el.removeAttribute("data-busy");
         toast("Gagal tersambung — cek internet");
@@ -415,13 +436,13 @@
         remote.profile.pairingCode = c2;
         Sync.saveStateRemote(remote);
         closeModal(); render();
-        toast("Pakai kode " + c2 + " ✅");
+        toast("Pakai kode " + c2 + "");
       });
     } else if (act === "share-code") {
       var codeVal = Store.get().profile.pairingCode;
       var txt = "Gabung Withlis pakai kode: " + codeVal + " — buka app Withlis → tab Kita → Sync Online Berdua → tempel kode ini.";
       if (navigator.share) { navigator.share({ title: "Withlis", text: txt }).catch(function () {}); }
-      else if (navigator.clipboard) { navigator.clipboard.writeText(txt).then(function () { toast("Kode disalin 📋"); }); }
+      else if (navigator.clipboard) { navigator.clipboard.writeText(txt).then(function () { toast("Kode disalin"); }); }
       else { toast("Kode: " + codeVal); }
     } else if (act === "pull-invite") {
       var code = Store.get().profile.pairingCode;
@@ -429,11 +450,12 @@
         if (!remote) { toast("Belum ada data di cloud untuk kode " + code); return; }
         Sync.saveStateRemote(remote);
         closeModal(); render();
-        toast("Data terbaru diambil ✅");
+        toast("Data terbaru diambil");
       });
     } else if (act === "push-now") {
-      Sync.push(Store.get()).then(function (ok) {
-        toast(ok ? "Data terkirim ke cloud ☁️" : "Gagal kirim — cek konfigurasi sync");
+      Sync.now().then(function (ok) {
+        closeModal(); render();
+        toast(ok ? "Sudah sinkron" : "Belum berhasil — cek internet");
       });
     } else if (act === "copy-link") {
       var lk = el.getAttribute("data-url") || "";
@@ -447,7 +469,7 @@
       Store.addItem({ title: t, category: "kuliner", source: src, handle: "", image: "", place: "", address: "", mapsUrl: "", status: "belum", priority: "normal", notes: [] });
       closeModal();
       render();
-      toast("Wishlist tersimpan 💾");
+      toast("Wishlist tersimpan");
     }
   }
 
@@ -639,7 +661,7 @@
         var generic = /\bon TikTok\b$/i.test(tj ? tj.value : "");
         if (tj && generic) tj.value = merged.title || tj.value;
       }
-      if (res.locationName) toast("Lokasi terdeteksi 📍 " + res.locationName);
+      if (res.locationName) toast("Lokasi terdeteksi " + res.locationName);
       done();
     });
     mediaJob.catch(function () { done(); });
@@ -781,7 +803,7 @@
     if (dup) {
       resetAddForm();
       goHome();
-      toast("Sudah ada di wishlist ✅");
+      toast("Sudah ada di wishlist");
       return { duplicate: true, title: dup.title, item: dup };
     }
 
@@ -810,8 +832,8 @@
     });
     resetAddForm();
     goHome();
-    toast("Wishlist tersimpan 💾");
-    if (window.Notify) Notify.local("Wishlist baru tersimpan 🎁", title.slice(0, 80), "#/home");
+    toast("Wishlist tersimpan");
+    if (window.Notify) Notify.local("Wishlist baru tersimpan", title.slice(0, 80), "#/home");
     return added;
   }
 
@@ -832,29 +854,99 @@
   function readPhoto(file, cb) {
     if (!file) return;
     var isGif = /gif/i.test(file.type || "") || /\.gif$/i.test(file.name || "");
-    var max = isGif ? 2.5 * 1024 * 1024 : 600 * 1024;
-    if (file.size > max) { toast(isGif ? "GIF maksimal 2.5 MB" : "Foto maksimal 600 KB"); return; }
+    // foto ikut dikirim ke HP pasangan, jadi harus kecil
+    if (isGif && file.size > 500 * 1024) { toast("GIF maksimal 500 KB — pakai Cari GIF"); return; }
     var fr = new FileReader();
-    fr.onload = function () { cb(String(fr.result || "")); };
     fr.onerror = function () { toast("Gagal membaca file"); };
+    fr.onload = function () {
+      if (isGif) { cb(String(fr.result)); return; }
+      var img = new Image();
+      img.onerror = fr.onerror;
+      img.onload = function () {
+        var side = Math.min(img.width, img.height);
+        var c = document.createElement("canvas");
+        c.width = c.height = 256;
+        c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+        cb(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = String(fr.result);
+    };
     fr.readAsDataURL(file);
+  }
+
+  function setPhoto(url) {
+    var typed = (document.getElementById("pf-name") || {}).value;
+    Store.setProfile({ photo: url });
+    render({ keepScroll: true });
+    openModal(Screens.profileModal());
+    if (typed) document.getElementById("pf-name").value = typed;
+    toast("Foto profil tersimpan");
   }
 
   function bindPhotoInputs() {
     modalRoot.querySelectorAll("input[type=file][data-photo]").forEach(function (inp) {
       inp.addEventListener("change", function () {
-        var key = inp.getAttribute("data-photo");
-        var file = inp.files && inp.files[0];
-        readPhoto(file, function (dataUrl) {
-          var patch = {};
-          patch[key] = dataUrl;
-          Store.setProfile(patch);
-          openModal(Screens.profileModal());
-          render();
-          toast("Foto profil tersimpan");
-        });
+        readPhoto(inp.files && inp.files[0], setPhoto);
       });
     });
+  }
+
+  /* ---------- pencarian GIF (GIPHY) ---------- */
+  function giphyKey() {
+    try { return window.WITHLIS_GIPHY_KEY || localStorage.getItem("withlis.giphy.v1") || ""; } catch (e) { return ""; }
+  }
+  function openGifBox() {
+    var box = document.getElementById("gif-box");
+    if (!box) return;
+    box.hidden = false;
+    if (!giphyKey()) {
+      box.innerHTML = '<p class="text-[12px] ink-muted leading-relaxed">Pencarian GIF butuh API key gratis dari developers.giphy.com. Buat key, lalu tempel di sini.</p>' +
+        '<input id="gif-key" type="text" placeholder="API key GIPHY" class="ifield text-[13px]">' +
+        '<button type="button" id="gif-key-save" class="btn-ghost px-3 py-2 text-[12px]">Simpan key</button>';
+      document.getElementById("gif-key-save").addEventListener("click", function () {
+        var k = document.getElementById("gif-key").value.trim();
+        if (!k) return;
+        localStorage.setItem("withlis.giphy.v1", k);
+        openGifBox();
+      });
+      return;
+    }
+    box.innerHTML = '<input id="gif-q" type="search" placeholder="Cari GIF: kucing, peluk, love…" class="ifield text-[13px]">' +
+      '<div id="gif-grid" class="grid grid-cols-3 gap-2 overflow-y-auto" style="max-height:240px"></div>' +
+      '<span class="text-[10px] ink-muted text-right">Powered by GIPHY</span>';
+    var timer = null, seq = 0;
+    var input = document.getElementById("gif-q");
+    var grid = document.getElementById("gif-grid");
+    function note(t) { grid.innerHTML = '<p class="col-span-3 text-[12px] ink-muted text-center py-4"></p>'; grid.firstChild.textContent = t; }
+    function search() {
+      var mine = ++seq, q = input.value.trim();
+      var url = "https://api.giphy.com/v1/gifs/" + (q ? "search?q=" + encodeURIComponent(q) + "&" : "trending?") +
+        "limit=18&rating=g&api_key=" + encodeURIComponent(giphyKey());
+      note("Memuat…");
+      fetch(url).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (res) {
+        if (mine !== seq) return;
+        if (!res.data.length) { note("Tidak ketemu"); return; }
+        grid.innerHTML = "";
+        res.data.forEach(function (g) {
+          var im = g.images.fixed_height_small || g.images.fixed_height;
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "rounded-xl overflow-hidden bg-muted";
+          var i = document.createElement("img");
+          i.src = im.url; i.alt = g.title || "GIF"; i.loading = "lazy";
+          i.className = "w-full h-20 object-cover";
+          b.appendChild(i);
+          b.addEventListener("click", function () { setPhoto(im.url); });
+          grid.appendChild(b);
+        });
+      }).catch(function (status) {
+        if (mine !== seq) return;
+        if (status === 401 || status === 403) { try { localStorage.removeItem("withlis.giphy.v1"); } catch (e) {} note("API key ditolak — tekan Cari GIF lagi"); }
+        else note("Gagal memuat GIF — cek internet");
+      });
+    }
+    input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(search, 600); });
+    search();
   }
 
   function bindModal() {
@@ -871,7 +963,7 @@
         Store.addSaving(goalId, amount, who);
         closeModal();
         render();
-        toast("Tabungan tercatat 🎉");
+        toast("Tabungan tercatat");
       });
     });
 
@@ -968,7 +1060,7 @@
     try { if (window.WithlisNative && WithlisNative.clearPendingAuth) WithlisNative.clearPendingAuth(); } catch (e) {}
     try { history.replaceState(null, "", location.pathname + "#/kita"); } catch (e) {}
     try { render(); } catch (e) {}
-    try { toast("Berhasil masuk sebagai " + nm + " ✨"); } catch (e) {}
+    try { toast("Berhasil masuk sebagai " + nm + ""); } catch (e) {}
   };
   window.onWithlisAuthError = function (msg) {
     render();
@@ -1029,7 +1121,7 @@
           }
           var saved = saveNewItem();
           if (saved && saved.duplicate) {
-            toast("Sudah ada di wishlist ✅");
+            toast("Sudah ada di wishlist");
             try { if (window.WithlisNative && WithlisNative.shareDone) WithlisNative.shareDone(saved.title); } catch (e) {}
           } else if (saved) {
             notifyShareSaved(saved.title);

@@ -175,7 +175,22 @@
   }
 
   /* Gabungan hashtag + teks caption → satu nama tempat. */
+  /* Alamat jalan ("di Jl Arjuna Bandung") + nama usaha setelah 📍. */
+  function extractAddress(text) {
+    var raw = String(text || "");
+    var m = /\b(?:[Jj]l|[Jj]ln|[Jj]alan|JL|JALAN)\b\.?[ \t]*([A-Z0-9][\w'.-]*(?:[ \t]+[A-Z0-9][\w'.-]*){0,3}(?:[ \t]+[Nn]o\.?[ \t]*\d+)?)/.exec(raw);
+    if (!m) return null;
+    var name = "Jl " + m[1].replace(/[.\-]+$/, "");
+    var city = (raw.match(new RegExp(CITY_HINT.source, "i")) || [""])[0];
+    if (city && name.toLowerCase().indexOf(city.toLowerCase()) === -1) name += " " + city;
+    var venue = /\u{1F4CD}[ \t]*@?([A-Z][\w'&.-]*(?:[ \t]+[A-Z][\w'&.-]*){0,3})/u.exec(raw);
+    if (venue && !/^(?:Jl|Jln|Jalan)\b/i.test(venue[1])) name = venue[1] + ", " + name;
+    return { name: name, city: city, method: "address" };
+  }
+
   function extractPlace(text) {
+    var address = extractAddress(text);
+    if (address) return address;
     var fromTags = extractPlaceFromHashtags(text);
     var fromText = extractPlaceFromText(text);
     if (fromTags && fromText) {
@@ -760,7 +775,8 @@
 
   function attachLocation(res) {
     if (!res) return res;
-    if (!res.locationName) {
+    var precise = extractAddress(res.caption || res.title || "");
+    if (!res.locationName || precise) {
       var loc = resolveLocation(res.caption || res.title || "");
       res.locationName = loc.location_name;
       res.mapsUrl = loc.maps_url;
