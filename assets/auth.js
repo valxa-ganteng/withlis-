@@ -41,11 +41,25 @@
       if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
       else localStorage.removeItem(SESSION_KEY);
     } catch (e) {}
+    // beri tahu shell Android: sesi login berubah (dipakai untuk deep link OAuth)
+    try {
+      if (window.WithlisNative && WithlisNative.setAuth) WithlisNative.setAuth(s ? "1" : "0");
+    } catch (e) {}
+  }
+
+  /* Sesi dianggap kedaluwarsa kalau token sudah lewat masa berlakunya.
+     Sesi lokal (mode tanpa akun) tidak punya token → selalu valid. */
+  function sessionValid(s) {
+    if (!s || !s.user) return false;
+    if (s.local === true || !s.access_token) return true;
+    if (s.expires_at && Date.now() / 1000 >= Number(s.expires_at) - 60) return false;
+    return true;
   }
 
   function user() {
     var s = loadSession();
-    return s && s.user ? s.user : null;
+    if (!sessionValid(s)) return null;
+    return s.user;
   }
 
   /* ---------- OAuth Google ---------- */
@@ -88,7 +102,23 @@
       .catch(function () { return { enabled: false, reason: "offline" }; });
   }
 
-  function safeRedirect() {
+  /* Callback dari APK memakai deep link withlis://auth (Custom Tab menangkap
+     redirect_uri ini lalu mengembalikan kode ke app). Di web tetap URL asal. */
+  function redirectTo() {
+    try {
+      if (window.WithlisNative && WithlisNative.authRedirect) {
+        var r = WithlisNative.authRedirect();
+        if (r) return r;
+      }
+    } catch (e) {}
+    return location.origin + location.pathname;
+  }
+  function safeRedirect() { return redirectTo(); }
+
+  /* Halaman APK dimuat dari file:// → location.origin = "null", jadi URL
+     pembersih harus dibangun dari pathname saja (tetap file:///...). */
+  function cleanBase() {
+    if (location.protocol === "file:") return "file://" + location.pathname;
     return location.origin + location.pathname;
   }
 
@@ -114,10 +144,15 @@
       var verifier = randomStr(48);
       return sha256(verifier).then(function (challenge) {
         try { sessionStorage.setItem(PKCE_KEY, verifier); } catch (e) {}
+        try { localStorage.setItem(PKCE_KEY, verifier); } catch (e) {}
         var url = URL_BASE + "/auth/v1/authorize?provider=google" +
           "&redirect_to=" + encodeURIComponent(safeRedirect()) +
           "&code_challenge=" + encodeURIComponent(challenge) +
           "&code_challenge_method=s256";
+        if (window.WithlisNative && WithlisNative.openAuthUrl) {
+          WithlisNative.openAuthUrl(url);
+          return { redirecting: true, native: true };
+        }
         location.href = url;
         return { redirecting: true };
       });
@@ -188,6 +223,7 @@
   function exchangeCode(code) {
     var verifier = "";
     try { verifier = sessionStorage.getItem(PKCE_KEY) || ""; } catch (e) {}
+    if (!verifier) { try { verifier = localStorage.getItem(PKCE_KEY) || ""; } catch (e) {} }
     if (!verifier) return Promise.resolve(null);
     return fetch(URL_BASE + "/auth/v1/token?grant_type=pkce", {
       method: "POST",
@@ -196,12 +232,14 @@
     }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         try { sessionStorage.removeItem(PKCE_KEY); } catch (e) {}
+        try { localStorage.removeItem(PKCE_KEY); } catch (e) {}
         if (!j || !j.access_token) return null;
         var u = j.user || {};
         var meta = u.user_metadata || {};
         var session = {
           access_token: j.access_token,
           refresh_token: j.refresh_token || "",
+          expires_at: j.expires_at || (j.expires_in ? Math.floor(Date.now() / 1000) + Number(j.expires_in) : 0),
           user: {
             id: u.id || "",
             email: u.email || "",
@@ -301,12 +339,52 @@
       .catch(function () { return { valid: false, reason: "offline" }; });
   }
 
+  /* Perpanjang sesi pakai refresh_token (Supabase grant_type=refresh_token). */
+  function refreshSession() {
+    var s = loadSession();
+    if (!s || !s.refresh_token || !URL_BASE) return Promise.resolve(user());
+    return fetch(URL_BASE + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "apikey": ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: s.refresh_token })
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.access_token) return null;
+        var u = j.user || {};
+        var meta = u.user_metadata || {};
+        var next = {
+          access_token: j.access_token,
+          refresh_token: j.refresh_token || s.refresh_token || "",
+          expires_at: j.expires_at || (j.expires_in ? Math.floor(Date.now() / 1000) + Number(j.expires_in) : 0),
+          user: {
+            id: u.id || s.user.id || "",
+            email: u.email || s.user.email || "",
+            name: meta.full_name || meta.name || s.user.name || (u.email || "").split("@")[0],
+            avatar: meta.avatar_url || meta.picture || s.user.avatar || ""
+          }
+        };
+        saveSession(next);
+        return next;
+      })
+      .catch(function () { return null; });
+  }
+
   /* ---------- boot: tangani callback OAuth (?code=...) ---------- */
   function init() {
-    var params = new URLSearchParams(location.search || "");
+    // callback OAuth dari APK (deep link withlis://auth) → shell menitipkan
+    // query string lewat WithlisNative.consumeAuthUrl("?code=...")
+    var nativeQuery = "";
+    var nativeAuthError = "";
+    try {
+      if (window.WithlisNative && WithlisNative.consumeAuthUrl) nativeQuery = WithlisNative.consumeAuthUrl() || "";
+      if (window.WithlisNative && WithlisNative.consumeAuthError) nativeAuthError = WithlisNative.consumeAuthError() || "";
+    } catch (e) { nativeQuery = ""; }
+    if (nativeQuery && nativeQuery.charAt(0) === "?") nativeQuery = nativeQuery.slice(1);
+    var params = new URLSearchParams(nativeQuery || location.search || "");
     var hashQ = (location.hash || "").indexOf("#?") === 0 ? new URLSearchParams(location.hash.slice(2)) : null;
     var code = params.get("code");
     var errDesc = params.get("error_description") || params.get("error") || (hashQ && hashQ.get("error_description")) || "";
+    if (!errDesc && !code && nativeAuthError) errDesc = nativeAuthError;
     var codeVerifier = params.get("code_verifier") || "";
 
     // Provider belum aktif / ditolak Supabase → jangan tampilkan halaman putih,
@@ -317,9 +395,10 @@
         try { window.onWithlisAuthError(String(errDesc)); } catch (e) {}
       }
       try {
-        var cleanErr = location.origin + location.pathname + "#/kita";
+        var cleanErr = cleanBase() + "#/kita";
         history.replaceState(null, "", cleanErr);
       } catch (e) {}
+      try { if (window.WithlisNative && WithlisNative.clearPendingAuth) WithlisNative.clearPendingAuth(); } catch (e) {}
       return Promise.resolve(user());
     }
 
@@ -328,7 +407,7 @@
       return exchangeCode(code).then(function (s) {
         // bersihkan query dari URL lalu pindah ke tab Akun supaya hasil login terlihat
         try {
-          var clean = location.origin + location.pathname + "#/kita";
+          var clean = cleanBase() + "#/kita";
           history.replaceState(null, "", clean);
         } catch (e) {}
         if (s) {
@@ -336,9 +415,20 @@
             location.hash = "#/kita";
             if (typeof window.onWithlisAuth === "function") window.onWithlisAuth(s);
           } catch (e) {}
+        } else if (nativeQuery) {
+          var msg2 = codeVerifier ? "Kode login tidak valid — coba masuk lagi" : "Kode login kedaluwarsa — coba masuk lagi";
+          saveSettings({ lastError: msg2, at: Date.now() });
+          if (typeof window.onWithlisAuthError === "function") {
+            try { window.onWithlisAuthError(msg2); } catch (e) {}
+          }
+          try { if (window.WithlisNative && WithlisNative.clearPendingAuth) WithlisNative.clearPendingAuth(); } catch (e) {}
         }
         return s;
       });
+    }
+    var cur = loadSession();
+    if (cur && cur.user && !sessionValid(cur) && cur.refresh_token) {
+      return refreshSession().then(function (s2) { return s2 ? s2.user : null; });
     }
     return Promise.resolve(user());
   }

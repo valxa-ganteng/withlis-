@@ -14,11 +14,35 @@
     return { name: parts[0] || "home", param: parts[1] || "" };
   }
 
+  /* APK mewajibkan login (window.WithlisNative.loginRequired). Sampai user
+     masuk, seluruh layar diganti halaman login Google — tab bar & tombol
+     "lanjut tanpa akun" tidak muncul. */
+  function loginRequired() {
+    try { return !!(window.WithlisNative && WithlisNative.loginRequired && WithlisNative.loginRequired()); } catch (e) { return false; }
+  }
+  function needsLogin() {
+    if (!loginRequired()) return false;
+    var u = window.Auth && Auth.user ? Auth.user() : null;
+    if (!u) return true;
+    // mode lokal tidak dihitung login di APK
+    return u.local === true || u.id === "local";
+  }
+
   function render(opts) {
     var keepScroll = !!(opts && opts.keepScroll);
     var r = parseHash();
+    var mustLogin = needsLogin();
+    if (mustLogin && r.name !== "login") {
+      try { history.replaceState(null, "", location.pathname + location.search + "#/login"); } catch (e) {}
+      r = { name: "login", param: "" };
+    } else if (!mustLogin && r.name === "login") {
+      // sudah login (atau tidak wajib login) → jangan tertahan di #/login
+      try { history.replaceState(null, "", location.pathname + location.search + "#/home"); } catch (e) {}
+      r = { name: "home", param: "" };
+    }
     var html = "";
-    if (r.name === "home") html = Screens.home();
+    if (mustLogin) html = Screens.loginScreen ? Screens.loginScreen() : "";
+    else if (r.name === "home") html = Screens.home();
     else if (r.name === "item") html = Screens.itemDetail(r.param);
     else if (r.name === "patungan") html = Screens.patungan();
     else if (r.name === "kita") html = Screens.kita();
@@ -178,9 +202,12 @@
     } else if (act === "edit-profile") {
       openModal(Screens.profileModal());
     } else if (act === "save-profile") {
-      var nm = (document.getElementById("pf-name").value || "").trim();
+      var pfEl = document.getElementById("pf-name");
+      var nm = pfEl ? (pfEl.value || "").trim() : "";
       var pt = (document.getElementById("pf-partner").value || "").trim();
-      Store.setProfile({ name: nm || "Kamu", partner: pt || "Pasangan" });
+      var patchP = { partner: pt || "Pasangan" };
+      if (!(Store.accountLocked && Store.accountLocked())) patchP.name = nm || "Kamu";
+      Store.setProfile(patchP);
       closeModal();
       render();
       toast("Profil tersimpan ✨");
@@ -200,6 +227,11 @@
         if (res && res.redirecting) toast("Mengarahkan ke Google…");
       }).catch(function (err) {
         var code = err && err.code;
+        if (code === "cancelled" || code === "auth_cancelled") {
+          if (el) { el.disabled = false; el.style.opacity = ""; }
+          render();
+          return;
+        }
         if (code === "provider_disabled") {
           if (Auth.saveSettings) Auth.saveSettings({ googleDisabled: true, at: Date.now() });
           render();
@@ -231,6 +263,7 @@
         toast("Berhasil masuk ✨");
       }).catch(function (err) { toast((err && err.message) || "Verifikasi gagal"); });
     } else if (act === "login-local") {
+      if (loginRequired()) { toast("Masuk dengan Google dulu ya"); return; }
       if (window.Auth && Auth.signInLocal) {
         Auth.signInLocal(Store.get().profile.name);
         render();
@@ -746,6 +779,7 @@
     document.body.style.overflow = "";
   }
   window.closeModal = closeModal;
+  window.render = render;
 
   /* ---------- photo picker (foto / GIF) ---------- */
   function readPhoto(file, cb) {
@@ -830,7 +864,14 @@
   }, true);
 
   /* ---------- boot ---------- */
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", function () {
+    if (needsLogin()) {
+      try { history.replaceState(null, "", location.pathname + "#/login"); } catch (e) {}
+    } else if (location.hash === "#/login") {
+      try { history.replaceState(null, "", location.pathname + "#/home"); } catch (e) {}
+    }
+    render();
+  });
 
   /* Store berubah (dari intent share, sync, widget, dsb) → layar ikut segar.
      Jangan render ulang saat user sedang mengetik di form tambah. */
@@ -871,10 +912,14 @@
 
   /* callback dari auth.js setelah login Google berhasil / gagal */
   window.onWithlisAuth = function (session) {
-    var nm = (session && session.user && (session.user.name || session.user.email)) || "kamu";
+    var u = session && session.user ? session.user : null;
+    var nm = (u && (u.name || u.email)) || "kamu";
     try {
       if (Auth.saveSettings) Auth.saveSettings({ googleDisabled: false, lastError: "", at: 0 });
     } catch (e) {}
+    try { if (u && Store.applyAuthProfile) Store.applyAuthProfile(u); } catch (e) {}
+    try { if (window.WithlisNative && WithlisNative.clearPendingAuth) WithlisNative.clearPendingAuth(); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + "#/kita"); } catch (e) {}
     try { render(); } catch (e) {}
     try { toast("Berhasil masuk sebagai " + nm + " ✨"); } catch (e) {}
   };
@@ -885,9 +930,18 @@
 
   applyTheme();
   render();
-  if (window.Sync && Sync.init) Sync.init();
   if (window.Auth && Auth.init) {
-    Auth.init().then(function (u) { if (u) render(); });
+    Auth.init().then(function (u) {
+      if (u) {
+        try { if (Store.applyAuthProfile) Store.applyAuthProfile(u); } catch (e) {}
+        try { render(); } catch (e) {}
+      }
+      if (window.Sync && Sync.init) Sync.init();
+    }).catch(function () {
+      if (window.Sync && Sync.init) Sync.init();
+    });
+  } else if (window.Sync && Sync.init) {
+    Sync.init();
   }
 
   /* native share: Android mengirim link dari tombol Bagikan TikTok/IG/Maps */

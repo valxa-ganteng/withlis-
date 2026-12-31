@@ -620,7 +620,7 @@
       '<div class="flex items-center gap-3">' + pairAvatars() +
       '<div class="flex flex-col gap-1"><h2 class="font-headline font-semibold text-[21px] leading-[27px] ink">' + esc(p.name) + " &amp; " + esc(p.partner) + "</h2>" +
       '<span class="inline-flex items-center gap-1 ink-success font-bold text-[12px]">' + ms("link", "text-[13px]", true) + "<span>Connected • " + days + " hari</span></span></div></div>" +
-      '<button type="button" data-action="edit-profile" aria-label="Edit profil" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("edit", "text-[18px]", false) + "</button>" +
+      '<button type="button" data-action="edit-profile" aria-label="Edit profil" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms(Store.accountLocked && Store.accountLocked() ? "lock" : "edit", "text-[18px]", false) + "</button>" +
       "</div>" +
       '<div class="grid grid-cols-2 gap-3 pt-4 border-t border-line">' +
       '<div class="surface-muted rounded-2xl p-4 flex flex-col gap-1"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Total Wishes</span>' +
@@ -872,6 +872,34 @@
   }
 
   /* ======================================================================
+     SCREEN: login (wajib di APK — tanpa tab bar, tanpa tombol lewati)
+     ====================================================================== */
+  function loginScreen() {
+    var st = (window.Auth && Auth.loadSettings) ? Auth.loadSettings() : {};
+    var lastErr = (st.lastError && Date.now() - (st.at || 0) < 10 * 60 * 1000) ? String(st.lastError) : "";
+    var errBox = lastErr
+      ? '<div class="rounded-2xl p-3 bg-aurora-peach border border-line flex items-start gap-2">' +
+        ms("info", "text-[18px] ink-primary", false) +
+        '<div class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Login Google gagal</span>' +
+        '<span class="text-[12px] ink-muted leading-relaxed">' + esc(lastErr) + "</span></div></div>"
+      : "";
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden flex flex-col justify-center px-5 py-10 screen-enter">' +
+      '<div class="aurora -top-14 -right-14 w-60 h-60 bg-aurora-blush opacity-40"></div>' +
+      '<div class="aurora bottom-0 -left-14 w-56 h-56 bg-aurora-peach opacity-40"></div>' +
+      '<div class="relative z-10 flex flex-col items-center text-center gap-3 mb-7">' +
+      '<img src="assets/icon-192.png" alt="Withlis" class="w-20 h-20 rounded-3xl shadow-md">' +
+      '<h1 class="font-display font-bold text-[30px] leading-[36px] ink">Withlis</h1>' +
+      '<p class="text-[14px] ink-muted leading-relaxed max-w-[280px]">Bucket list berdua. Masuk dulu biar wishlist dan profil kalian tersimpan aman.</p>' +
+      "</div>" +
+      '<div class="relative z-10 surface card-paper rounded-3xl p-5 shadow-sm flex flex-col gap-3">' +
+      errBox +
+      '<button type="button" data-action="login-google" class="w-full px-4 py-3.5 text-[15px] rounded-full font-bold inline-flex items-center justify-center gap-2 surface ink border border-line active:scale-[.98] transition-transform">' +
+      googleIcon() + "<span>Masuk dengan Google</span></button>" +
+      '<span class="text-[11px] ink-muted text-center leading-relaxed">Pakai akun Google kamu — nama &amp; foto profil otomatis terpasang.</span>' +
+      "</div></main>";
+  }
+
+  /* ======================================================================
      MODAL: waitlist (kode undangan)
      ====================================================================== */
   function waitlistModal() {
@@ -949,10 +977,16 @@
      ====================================================================== */
   function profileModal() {
     var p = Store.get().profile;
+    var locked = !!(Store.accountLocked && Store.accountLocked());
     function picker(key, label, current) {
-      return '<div class="flex items-center gap-3 surface card-paper p-3">' +
-        '<div class="w-14 h-14 rounded-full bg-secondary-container ink-on-secondary overflow-hidden shrink-0 flex items-center justify-center font-title font-bold text-[20px]">' +
-        (current ? '<img src="' + esc(current) + '" alt="" class="w-full h-full object-cover">' : esc((key === "photo" ? p.name : p.partner).slice(0, 1))) + "</div>" +
+      var head = '<div class="w-14 h-14 rounded-full bg-secondary-container ink-on-secondary overflow-hidden shrink-0 flex items-center justify-center font-title font-bold text-[20px]">' +
+        (current ? '<img src="' + esc(current) + '" alt="" class="w-full h-full object-cover">' : esc((key === "photo" ? p.name : p.partner).slice(0, 1))) + "</div>";
+      if (locked && key === "photo") {
+        return '<div class="flex items-center gap-3 surface card-paper p-3">' + head +
+          '<div class="flex flex-col gap-1 min-w-0 flex-1"><span class="font-bold text-[12px] ink">' + label + "</span>" +
+          '<span class="inline-flex items-center gap-1 text-[11px] ink-muted">' + ms("lock", "text-[13px]", false) + "<span>Ikut akun Google — tidak bisa diubah</span></span></div></div>";
+      }
+      return '<div class="flex items-center gap-3 surface card-paper p-3">' + head +
         '<div class="flex flex-col gap-2 min-w-0 flex-1"><span class="font-bold text-[12px] ink">' + label + "</span>" +
         '<div class="flex gap-2">' +
         '<label class="btn-primary px-3 py-2 text-[12px] cursor-pointer">' + ms("photo_camera", "text-[15px]", false) + "<span>Pilih Foto/GIF</span>" +
@@ -960,6 +994,13 @@
         (current ? '<button type="button" data-action="clear-photo" data-photo="' + key + '" class="btn-ghost px-3 py-2 text-[12px]">Hapus</button>' : "") +
         "</div></div></div>";
     }
+    var nameField = locked
+      ? '<div class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama kamu</span>' +
+        '<div class="flex items-center gap-2 ifield opacity-70">' + ms("lock", "text-[15px] ink-muted", false) +
+        '<span class="text-[13px] ink truncate">' + esc(p.name) + "</span></div>" +
+        '<span class="text-[11px] ink-muted">Nama mengikuti akun Google kamu.</span></div>'
+      : '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama kamu</span>' +
+        '<input id="pf-name" type="text" value="' + esc(p.name) + '" class="ifield"></label>';
     return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true">' +
       '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
       '<section class="relative z-20 w-full max-h-[92vh] overflow-y-auto no-scrollbar surface rounded-t-3xl border-t border-line px-5 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
@@ -967,9 +1008,10 @@
       '<div class="w-10"></div><div class="w-12 h-1.5 rounded-full bg-muted-3"></div>' +
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
       '<div class="flex flex-col gap-1"><h1 class="font-headline font-semibold text-[24px] leading-[30px] ink">Edit Profil</h1>' +
-      '<p class="text-[14px] ink-muted">Nama dan foto profil kalian (foto biasa atau GIF).</p></div>' +
-      '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama kamu</span>' +
-      '<input id="pf-name" type="text" value="' + esc(p.name) + '" class="ifield"></label>' +
+      '<p class="text-[14px] ink-muted">' + (locked
+        ? "Nama dan foto kamu ikut akun Google (terkunci). Nama dan foto pasangan tetap bisa diatur."
+        : "Nama dan foto profil kalian (foto biasa atau GIF).") + "</p></div>" +
+      nameField +
       '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama pasangan</span>' +
       '<input id="pf-partner" type="text" value="' + esc(p.partner) + '" class="ifield"></label>' +
       picker("photo", "Foto profil kamu", p.photo || "") +
@@ -1043,6 +1085,7 @@
     itemDetail: itemDetail,
     patungan: patungan,
     kita: kita,
+    loginScreen: loginScreen,
     tambah: tambah,
     inviteModal: inviteModal,
     addModal: addModal,

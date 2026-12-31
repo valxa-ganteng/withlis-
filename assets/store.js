@@ -10,6 +10,19 @@
     return Math.random().toString(36).slice(2, 10);
   }
 
+  /* Sedang login pakai akun Google/Supabase? Profil (nama + foto) dikunci
+     supaya selalu ikut akun; pasangan tetap bisa diatur manual. */
+  function googleUser() {
+    try {
+      if (!window.Auth || !window.Auth.user) return null;
+      var u = window.Auth.user();
+      if (!u) return null;
+      if (u.local === true || u.id === "local") return null;
+      return (u.id || u.email) ? u : null;
+    } catch (e) { return null; }
+  }
+  function accountLocked() { return !!googleUser(); }
+
   function defaultState() {
     return {
       v: 1,
@@ -145,9 +158,30 @@
       save(); emit();
     },
     setProfile: function (patch) {
-      Object.keys(patch).forEach(function (k) { state.profile[k] = patch[k]; });
+      var next = {};
+      Object.keys(patch || {}).forEach(function (k) {
+        // saat login Google, nama + foto kamu selalu ikut akun
+        if ((k === "name" || k === "photo") && accountLocked()) return;
+        next[k] = patch[k];
+      });
+      Object.keys(next).forEach(function (k) { state.profile[k] = next[k]; });
       save(); emit();
     },
+
+    /* Samakan nama + foto dengan akun yang sedang login (dipanggil setelah
+       login sukses). Hanya field milik sendiri; pasangan tidak disentuh. */
+    applyAuthProfile: function (u) {
+      if (!u || u.local === true || u.id === "local") return false;
+      var nm = String(u.name || "").trim();
+      var av = String(u.avatar || "").trim();
+      var changed = false;
+      if (nm && state.profile.name !== nm) { state.profile.name = nm; changed = true; }
+      if (av && state.profile.photo !== av) { state.profile.photo = av; changed = true; }
+      if (changed) { save(); emit(); }
+      return changed;
+    },
+
+    accountLocked: accountLocked,
 
     /* Ganti seluruh state (dipakai saat tarik data dari pasangan / server). */
     replace: function (next) {
@@ -167,6 +201,14 @@
       if (!Array.isArray(merged.items)) merged.items = [];
       if (!Array.isArray(merged.goals)) merged.goals = [];
       if (!Array.isArray(merged.dates)) merged.dates = [];
+      // state dari server/HP lain tidak boleh menimpa nama/foto akun yang login
+      if (accountLocked() && state && state.profile) {
+        var au = googleUser();
+        var an = String(au.name || "").trim();
+        var aa = String(au.avatar || "").trim();
+        if (an) merged.profile.name = an;
+        if (aa) merged.profile.photo = aa;
+      }
       state = merged;
       save(); emit();
       return true;
