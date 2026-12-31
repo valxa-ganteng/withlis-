@@ -159,6 +159,8 @@
 
     // note send
     var sendBtn = appEl.querySelector('[data-action="send-note"]');
+    /* tombol kirim tidak boleh mencuri fokus (keyboard jangan nutup) */
+    if (sendBtn) sendBtn.addEventListener("pointerdown", function (ev) { ev.preventDefault(); });
     if (sendBtn && r.name === "item") {
       var input = document.getElementById("note-input");
       if (input) {
@@ -169,15 +171,28 @@
     }
   }
 
+  /* Perbarui daftar obrolan saja, tanpa menggambar ulang seluruh layar. */
+  function refreshNotes(itemId) {
+    var list = document.getElementById("notes-list");
+    if (!list) return false;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = Screens.itemDetail(itemId);
+    var next = tmp.querySelector("#notes-list");
+    if (!next) return false;
+    list.innerHTML = next.innerHTML;
+    return true;
+  }
+
   function sendNote(itemId, input) {
     markLocalAction();
     var text = (input.value || "").trim();
     if (!text) return;
     Store.addNote(itemId, "me", text);
     input.value = "";
-    render({ keepScroll: true });
-    var box = document.getElementById("note-input");
-    if (box) { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "center" }); }
+    /* Kolom ketik tidak diganti, jadi keyboard tetap terbuka. */
+    refreshNotes(itemId);
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "nearest" });
     if (window.Notify) Notify.local("Catatan terkirim", text.slice(0, 80), "#/home");
   }
 
@@ -1052,13 +1067,6 @@
 
   /* Store berubah (dari intent share, sync, widget, dsb) → layar ikut segar.
      Jangan render ulang saat user sedang mengetik di form tambah. */
-  function isTypingInForm() {
-    var a = document.activeElement;
-    if (!a || !a.tagName) return false;
-    var tag = a.tagName.toUpperCase();
-    if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") return false;
-    return !!a.closest("#add-form, #modal-root, .modal-sheet");
-  }
   /* Render langsung oleh handler hanya berlaku 120 ms setelah aksi store
      (theme, profil, catatan, status, tabungan). Lewat dari itu → perubahan
      datang dari luar (share, sync, widget) sehingga layar harus disegarkan. */
@@ -1071,6 +1079,23 @@
     setTimeout(function () { if (_localActionDepth > 0) _localActionDepth--; }, 60);
   }
 
+  /* Data pasangan masuk saat lagi ngetik: jangan sentuh kolom ketiknya. */
+  var _waiting = null;
+  function refreshWhenIdle() {
+    var a = document.activeElement;
+    var typing = a && appEl.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+    if (!typing) { render({ keepScroll: true }); return; }
+    var r = parseHash();
+    if (a.id === "note-input" && r.name === "item") refreshNotes(r.param);
+    if (_waiting === a) return;
+    _waiting = a;
+    a.addEventListener("blur", function () {
+      _waiting = null;
+      /* jeda supaya tap tombol (Simpan/Kirim) sempat diproses dulu */
+      setTimeout(function () { if (a.isConnected) refreshWhenIdle(); }, 350);
+    }, { once: true });
+  }
+
   var _storeRerender = null;
   if (window.Store && Store.subscribe) {
     Store.subscribe(function () {
@@ -1078,10 +1103,7 @@
       _storeRerender = setTimeout(function () {
         _storeRerender = null;
         if (_localActionDepth > 0 || Date.now() - _lastLocalAction < 120) return;
-        if (isTypingInForm()) {
-          try { document.activeElement.blur(); } catch (e) {}
-        }
-        render({ keepScroll: true });
+        refreshWhenIdle();
       }, 40);
     });
   }

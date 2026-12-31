@@ -306,14 +306,14 @@
 
       /* Satu kartu utuh. Jangan bungkus kartu dengan <a>: link di dalam link
          dipecah browser jadi potongan-potongan terpisah. */
-      return '<article class="wish-card surface card-paper overflow-hidden shadow-sm" data-category="' + it.category + '">' +
+      return '<article class="wish-card surface card-paper overflow-hidden shadow-md" data-category="' + it.category + '">' +
         '<div class="px-3 py-2 flex items-center justify-between gap-2">' +
         '<span class="inline-flex items-center gap-1.5 min-w-0 font-bold text-[12px] ink-muted">' + brand(it.source, 14) +
         '<span class="truncate">' + esc(src + (it.handle ? " • " + it.handle : "")) + "</span></span>" +
         statusPill(it) + "</div>" +
 
         (hasCleanVideo(it)
-          ? mediaPlayer(it, { ratio: "3/4" })
+          ? mediaPlayer(it, { ratio: "9/16" })
           : '<a href="' + href + '" class="block">' + itemImage(it, "h-56") + "</a>") +
 
         '<a href="' + href + '" class="block px-3 pt-2 pb-2">' +
@@ -335,7 +335,7 @@
             esc(noteIsMine(last) ? p.name : p.partner) + "</b> " + esc(last.text) + "</a>"
           : "") +
 
-        '<div class="flex items-center border-t border-line">' +
+        '<div class="wish-actions flex items-stretch border-t border-line">' +
         '<a href="' + href + '" class="' + act + ' ink-muted">' + ms("chat_bubble", "text-[17px]", false) +
         "<span>" + (notes.length ? notes.length + " catatan" : "Catatan") + "</span></a>" +
         '<button type="button" data-action="edit-item" data-id="' + esc(it.id) + '" class="' + act + ' ink-muted">' + ms("edit", "text-[17px]", false) + "<span>Edit</span></button>" +
@@ -354,7 +354,7 @@
         '<a href="#/tambah" class="btn-primary w-full px-5 py-3 text-[14px] mt-1">' + ms("add", "text-[18px]", false) + "<span>Tambah Wishlist Pertama</span></a>" +
         "</div></section>";
     } else {
-      content = '<div class="relative z-10 px-3 flex flex-col gap-3">' + s.items.map(card).join("") +
+      content = '<div class="relative z-10 px-3 flex flex-col gap-4">' + s.items.map(card).join("") +
         '<p id="empty-cat" hidden class="text-center text-[13px] ink-muted py-8">Belum ada wishlist di kategori ini.</p></div>';
     }
 
@@ -427,9 +427,9 @@
       "</header>" +
 
       '<div class="px-5 flex flex-col gap-5">' +
-      '<section class="relative rounded-3xl overflow-hidden bg-inverse shadow-md">' +
+      '<section class="detail-media relative rounded-3xl overflow-hidden bg-inverse shadow-md">' +
       (hasCleanVideo(it)
-        ? mediaPlayer(it, { ratio: "3/4" })
+        ? mediaPlayer(it, { ratio: "9/16" })
         : itemImage(it, "h-72")) +
       '<div class="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/70 ink-on-inverse px-3 py-1.5 rounded-full font-bold text-[12px]">' +
       brand(it.source, 14) + "<span>" + (SOURCE_LABEL[it.source] || "Link") + "</span></div>" +
@@ -680,7 +680,7 @@
 
       '<div class="p-4 border-b border-line flex flex-col gap-2"><span class="text-[14px] ink">Latar Belakang</span>' +
       '<div class="flex gap-2 flex-wrap">' +
-      [["polos", "Polos"], ["bokeh", "Bokeh"], ["sinar", "Sinar"]].map(function (b) {
+      [["polos", "Polos"], ["bokeh", "Bokeh"], ["hujan", "Hujan"], ["sinar", "Sinar"]].map(function (b) {
         return '<button type="button" data-action="set-bg" data-bg="' + b[0] + '" class="px-3 py-1.5 rounded-full font-bold text-[12px] ' +
           (window.Background.get() === b[0] ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">' + b[1] + "</button>";
       }).join("") +
