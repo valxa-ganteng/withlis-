@@ -13,8 +13,19 @@
     { key: "kado", label: "Kado" }
   ];
 
-  var SOURCE_ICON = { tiktok: "smart_display", instagram: "movie", reels: "movie", maps: "location_on", shopee: "shopping_bag", link: "link" };
-  var SOURCE_LABEL = { tiktok: "TikTok", instagram: "Instagram", reels: "Reels", maps: "Maps", shopee: "Shopee", link: "Link" };
+  var SOURCE_ICON = { tiktok: "play_circle", instagram: "movie", reels: "movie", maps: "location_on", shopee: "shopping_bag", link: "link" };
+  var SOURCE_LABEL = { tiktok: "TikTok", instagram: "Instagram", reels: "Reels", maps: "Google Maps", shopee: "Shopee", link: "Link" };
+
+  function brand(src, size) {
+    try { if (window.brandSvg) return brandSvg(src, size); } catch (e) {}
+    return "";
+  }
+
+  function thumbOf(it) { return it.thumb || it.image || ""; }
+
+  function hasEmbed(it) {
+    return it.source === "instagram" || it.source === "tiktok" ? !!it.embed : false;
+  }
 
   function rupiah(n) {
     n = Math.round(Number(n) || 0);
@@ -97,10 +108,12 @@
   }
 
   function itemImage(it, h) {
-    if (it.image) {
-      return '<img src="' + esc(it.image) + '" alt="' + esc(it.title) + '" loading="lazy" class="w-full ' + h + ' object-cover" onerror="this.style.display=\'none\'">';
+    var t = thumbOf(it);
+    if (t) {
+      return '<img src="' + esc(t) + '" alt="' + esc(it.title) + '" loading="lazy" class="w-full ' + h + ' object-cover" onerror="this.style.opacity=0">';
     }
-    return '<div class="w-full ' + h + ' bg-muted flex items-center justify-center ink-muted">' + ms("image", "text-[32px]", false) + "</div>";
+    return '<div class="w-full ' + h + ' bg-muted flex items-center justify-center ink-muted">' +
+      (it.source === "tiktok" || it.source === "instagram" ? brand(it.source, 44) : ms("image", "text-[32px]", false)) + "</div>";
   }
 
   function navActive(item) {
@@ -148,7 +161,8 @@
         '<div class="relative rounded-xl overflow-hidden bg-muted">' +
         itemImage(it, "h-40") +
         '<span class="absolute top-2 left-2 inline-flex items-center gap-1 bg-inverse ink-on-inverse px-2 py-1 rounded-full font-bold text-[12px]">' +
-        ms(ico, "text-[13px]", false) + "<span>" + src + "</span></span>" +
+        brand(it.source, 12) + "<span>" + src + "</span></span>" +
+        (hasEmbed(it) ? '<span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="w-11 h-11 rounded-full bg-black/45 ink-on-inverse flex items-center justify-center">' + ms("play_arrow", "text-[26px]", true) + "</span></span>" : "") +
         "</div>" +
         '<div class="px-1 pb-1 flex flex-col gap-1">' +
         '<h2 class="font-title font-bold text-[15px] ink leading-snug">' + esc(it.title) + "</h2>" +
@@ -243,22 +257,43 @@
 
       '<div class="px-5 flex flex-col gap-5">' +
       '<section class="relative rounded-3xl overflow-hidden bg-inverse shadow-md">' +
-      itemImage(it, "h-80") +
-      '<div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 to-transparent"></div>' +
-      '<div class="absolute top-3 left-3 inline-flex items-center gap-1 bg-black/70 ink-on-inverse px-3 py-1 rounded-full font-bold text-[12px]">' +
-      ms(SOURCE_ICON[it.source] || "link", "text-[13px]", false) + "<span>" + (SOURCE_LABEL[it.source] || "Link") + " Reel</span></div>" +
+      (hasEmbed(it)
+        ? '<div class="relative w-full bg-black" style="aspect-ratio:' + (it.source === "tiktok" ? "9/16" : "9/16") + '">' +
+          '<iframe src="' + esc(it.embed) + '" title="' + esc(it.title) + '" class="absolute inset-0 w-full h-full" style="border:0" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>' +
+          "</div>"
+        : itemImage(it, "h-72")) +
+      '<div class="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/70 ink-on-inverse px-3 py-1.5 rounded-full font-bold text-[12px]">' +
+      brand(it.source, 14) + "<span>" + (SOURCE_LABEL[it.source] || "Link") + "</span></div>" +
       "</section>" +
 
       '<section class="flex flex-col gap-2">' +
       '<div class="flex items-center justify-between gap-2">' +
-      '<span class="font-bold text-[12px] ink-muted">' + esc(srcLabel) + "</span>" +
+      '<span class="inline-flex items-center gap-1.5 font-bold text-[12px] ink-muted">' + brand(it.source, 13) + esc(srcLabel) + "</span>" +
       (it.priority === "high"
         ? '<span class="inline-flex items-center gap-1 bg-primary-container ink-on-primary-container px-3 py-1 rounded-full font-bold text-[12px]">' + ms("local_fire_department", "text-[13px]", true) + "<span>High Priority</span></span>"
         : "") +
       "</div>" +
       '<h1 class="font-headline font-semibold text-[26px] leading-[32px] ink">' + esc(it.title) + "</h1>" +
-      '<p class="font-title font-bold text-[18px] ink-primary tabular-nums">' + rupiah(it.price) +
-      ' <span class="text-[12px] font-normal ink-muted">/ berdua</span></p>' +
+      (it.price
+        ? '<p class="font-title font-bold text-[18px] ink-primary tabular-nums">' + rupiah(it.price) +
+          ' <span class="text-[12px] font-normal ink-muted">/ berdua</span></p>'
+        : "") +
+      (it.url
+        ? '<div class="flex gap-2 pt-1">' +
+          '<a href="' + esc(it.url) + '" target="_blank" rel="noopener" class="btn-ghost flex-1 px-4 py-2.5 text-[12px]">' +
+          brand(it.source, 14) + "<span>Buka di " + (SOURCE_LABEL[it.source] || "Link") + "</span></a>" +
+          (it.source === "maps"
+            ? '<a href="' + esc(it.mapsUrl || it.url) + '" target="_blank" rel="noopener" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
+              brand("maps", 14) + "<span>Buka Google Maps</span></a>"
+            : '<button type="button" data-action="copy-link" data-url="' + esc(it.url) + '" class="btn-ghost px-4 py-2.5 text-[12px]">' + ms("content_copy", "text-[15px]", false) + "<span>Salin Link</span></button>") +
+          "</div>"
+        : "") +
+      (it.desc
+        ? '<article class="surface card-paper p-4 flex flex-col gap-1.5">' +
+          '<span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Caption</span>' +
+          '<p class="text-[13px] ink leading-relaxed whitespace-pre-line break-words">' + esc(it.desc) + "</p>" +
+          "</article>"
+        : "") +
       "</section>" +
 
       (hasPlace
@@ -487,18 +522,28 @@
 
       '<section class="px-5 flex flex-col gap-2">' +
       '<div class="flex items-center justify-between gap-2">' +
-      '<span class="font-bold text-[12px] ink">Link yang Dibagikan</span>' +
-      '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-3 py-1 rounded-full font-bold text-[12px]">' + ms("auto_awesome", "text-[12px]", false) + "<span>Opsional</span></span></div>" +
+      '<span class="font-bold text-[12px] ink">Tempel Link / Bagikan dari Aplikasi</span>' +
+      '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-3 py-1 rounded-full font-bold text-[12px]">' + ms("auto_awesome", "text-[12px]", false) + "<span>Auto</span></span></div>" +
       '<label class="relative flex items-center">' +
       ms("link", "absolute left-3 text-[18px] ink-primary", false) +
-      '<input id="add-url" type="url" value="" placeholder="https://vt.tiktok.com/..." aria-label="Link TikTok, Instagram, atau Google Maps" class="ifield pl-10">' +
-      "</label></section>" +
+      '<input id="add-url" type="url" value="" placeholder="https://vt.tiktok.com/... atau link IG / Maps" aria-label="Link TikTok, Instagram, atau Google Maps" class="ifield pl-10">' +
+      "</label>" +
+      '<div class="flex items-center gap-2 pt-1">' +
+      '<button type="button" id="btn-paste-link" class="btn-ghost flex-1 px-3 py-2.5 text-[12px]">' + ms("content_paste", "text-[15px]", false) + "<span>Tempel dari Clipboard</span></button>" +
+      '<button type="button" id="btn-share-link" class="btn-ghost flex-1 px-3 py-2.5 text-[12px]">' + ms("share", "text-[15px]", false) + "<span>Bagikan Link</span></button>" +
+      "</div>" +
+      '<div id="link-preview" class="hidden surface card-paper p-3 flex-col gap-3"></div>' +
+      "</section>" +
 
       '<section class="px-5">' +
       '<article class="surface card-paper p-4 shadow-sm flex flex-col gap-3">' +
       '<div class="flex flex-col gap-1">' +
       '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Judul</span>' +
       '<input id="add-title" type="text" value="" placeholder="Contoh: Kopi Tuku Weekend Box" aria-label="Judul Wishlist" class="ifield font-headline font-semibold text-[20px] px-3 py-2"></div>' +
+
+      '<div class="flex flex-col gap-1">' +
+      '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Caption / Catatan</span>' +
+      '<textarea id="add-desc" rows="2" placeholder="Otomatis dari caption TikTok / Instagram" aria-label="Caption" class="ifield text-[13px]"></textarea></div>' +
 
       '<div class="flex flex-col gap-1">' +
       '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Kategori</span>' +

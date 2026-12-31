@@ -87,6 +87,7 @@
           });
         });
       });
+      bindTambah();
     }
 
     // delegation for data-action
@@ -216,6 +217,10 @@
       Sync.push(Store.get()).then(function (ok) {
         toast(ok ? "Data terkirim ke cloud ☁️" : "Gagal kirim — cek konfigurasi sync");
       });
+    } else if (act === "copy-link") {
+      var lk = el.getAttribute("data-url") || "";
+      if (navigator.clipboard) navigator.clipboard.writeText(lk).catch(function () {});
+      toast("Link disalin");
     } else if (act === "save-item-modal") {
       var t = (document.getElementById("m-title").value || "").trim();
       var pr = (document.getElementById("m-price").value || "0").replace(/[^\d]/g, "");
@@ -229,36 +234,165 @@
     }
   }
 
+  var _linkMeta = null;   // hasil LinkParser.resolve terakhir di layar tambah
+  var _linkResolveSeq = 0;
+
+  function linkPreviewHtml(p, status) {
+    if (!p) return "";
+    var badge = brandSvg ? brandSvg(p.source, 14) : "";
+    var title = p.title || (p.source === "maps" ? p.title : "") || "Link " + p.platform;
+    if (status === "loading") {
+      return '<div class="flex items-center gap-3">' + badge +
+        '<span class="text-[13px] ink-muted">Membaca link ' + p.platform + '…</span></div>';
+    }
+    return '<div class="flex items-start gap-3">' +
+      (p.thumb
+        ? '<div class="w-14 h-14 rounded-xl overflow-hidden bg-muted shrink-0"><img src="' + esc(p.thumb) + '" alt="" class="w-full h-full object-cover" onerror="this.style.opacity=0"></div>'
+        : '<div class="w-14 h-14 rounded-xl bg-muted shrink-0 flex items-center justify-center ink-muted">' + badge + "</div>") +
+      '<div class="flex flex-col gap-1 min-w-0">' +
+      '<span class="inline-flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider ink-primary">' + badge + esc(p.platform) + (p.kind === "video" ? " · Video" : p.kind === "reel" ? " · Reel" : "") + "</span>" +
+      '<span class="font-title font-bold text-[14px] ink leading-snug">' + esc(title) + "</span>" +
+      (p.desc ? '<span class="text-[12px] ink-muted line-clamp-2">' + esc(p.desc) + "</span>" : "") +
+      (p.source === "tiktok" || p.source === "instagram" ? '<span class="text-[11px] ink-success font-bold inline-flex items-center gap-1">' + ms("play_circle", "text-[13px]", true) + "Video bisa diputar di detail wishlist</span>" : "") +
+      "</div></div>";
+  }
+
+  function setPreview(p, status) {
+    var box = document.getElementById("link-preview");
+    if (!box) return;
+    if (!p) { box.className = "hidden surface card-paper p-3 flex-col gap-3"; box.innerHTML = ""; return; }
+    box.className = "surface card-paper p-3 flex flex-col gap-3";
+    box.innerHTML = linkPreviewHtml(p, status);
+  }
+
+  function applyResolved(p) {
+    _linkMeta = p;
+    var t = document.getElementById("add-title");
+    var d = document.getElementById("add-desc");
+    if (t && !t.value.trim() && p.title) t.value = p.title;
+    if (d && !d.value.trim() && p.desc) d.value = p.desc;
+    if (p.thumb) setPreview(p, "ok");
+  }
+
+  function parseLinkField(raw) {
+    var p = window.LinkParser ? LinkParser.parse(raw) : null;
+    if (!p) return;
+    var seq = ++_linkResolveSeq;
+    setPreview(p, "loading");
+    // auto-pick category
+    var cats = document.querySelectorAll("#add-cats button");
+    if (p.source === "maps") {
+      cats.forEach(function (b) { if (b.getAttribute("data-cat") === "liburan") b.click(); });
+    } else if (p.source === "shopee") {
+      cats.forEach(function (b) { if (b.getAttribute("data-cat") === "barang") b.click(); });
+    }
+    if (p.source === "link" || p.kind === "short") {
+      // short link: try resolving before showing "no preview"
+      LinkParser.resolve(p.url).then(function (q) {
+        if (seq !== _linkResolveSeq) return;
+        if (q && q.kind !== "short") { _linkMeta = q; setPreview(q, "ok"); applyResolved(q); }
+      });
+      return;
+    }
+    _linkMeta = p;
+    LinkParser.enrich(p).then(function (q) {
+      if (seq !== _linkResolveSeq) return;
+      setPreview(q, "ok");
+      applyResolved(q);
+    });
+    setPreview(p, "ok");
+  }
+
+  function bindTambah() {
+    var sw = document.getElementById("add-surprise");
+    if (sw) sw.addEventListener("click", function () {
+      sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true");
+    });
+    var urlIn = document.getElementById("add-url");
+    if (!urlIn) return;
+    var tmr = null;
+    urlIn.addEventListener("input", function () {
+      clearTimeout(tmr);
+      var v = urlIn.value.trim();
+      if (!v) { _linkMeta = null; setPreview(null); return; }
+      tmr = setTimeout(function () { if (/^https?:\/\//i.test(v)) parseLinkField(v); }, 700);
+    });
+    urlIn.addEventListener("blur", function () {
+      var v = urlIn.value.trim();
+      if (v && /^https?:\/\//i.test(v) && !_linkMeta) parseLinkField(v);
+    });
+
+    var pasteBtn = document.getElementById("btn-paste-link");
+    if (pasteBtn) pasteBtn.addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (txt) {
+          var u = LinkParser.cleanUrl(txt || "");
+          if (!u) { toast("Clipboard kosong"); return; }
+          urlIn.value = u;
+          parseLinkField(u);
+          toast("Link ditempel");
+        }).catch(function () { toast("Standarkan izin clipboard / tempel manual ya"); urlIn.focus(); });
+      } else { urlIn.focus(); toast("Tempel link di kolom atas"); }
+    });
+
+    var shareBtn = document.getElementById("btn-share-link");
+    if (shareBtn) shareBtn.addEventListener("click", function () {
+      if (navigator.share) {
+        navigator.share({ title: "Withlis", text: "Link buat wishlist kita", url: urlIn.value || location.href }).catch(function () {});
+      } else {
+        urlIn.focus();
+        toast("Pakai tombol Bagikan dari TikTok/IG lalu pilih Withlis");
+      }
+    });
+  }
+
   function saveNewItem() {
     var title = (document.getElementById("add-title").value || "").trim();
     var priceRaw = (document.getElementById("add-price").value || "0").replace(/[^\d]/g, "");
     var url = (document.getElementById("add-url").value || "").trim();
+    var desc = (document.getElementById("add-desc").value || "").trim();
     var activeCat = document.querySelector("#add-cats button.bg-secondary-container");
     var cat = activeCat ? activeCat.getAttribute("data-cat") : "kuliner";
     var surprise = document.getElementById("add-surprise").getAttribute("aria-checked") === "true";
-    if (!title) { toast("Judul wishlist masih kosong"); return; }
 
-    var source = "link";
-    if (/tiktok/i.test(url)) source = "tiktok";
-    else if (/instagram/i.test(url)) source = "instagram";
-    else if (/shopee/i.test(url)) source = "shopee";
-    else if (/maps|goo\.gl/i.test(url)) source = "maps";
+    var p = null;
+    if (url) p = (window.LinkParser ? LinkParser.parse(url) : null);
+    var meta = _linkMeta && (!p || _linkMeta.source === p.source) ? _linkMeta : p;
+
+    if (!title && meta && meta.title) title = meta.title;
+    if (!title) { toast("Judul wishlist masih kosong"); return; }
+    if (!desc && meta && meta.desc) desc = meta.desc;
+
+    var source = (meta && meta.source) || "link";
+    if (!meta && url) {
+      if (/tiktok/i.test(url)) source = "tiktok";
+      else if (/instagram/i.test(url)) source = "instagram";
+      else if (/shopee/i.test(url)) source = "shopee";
+      else if (/maps|goo\.gl|g\.co/i.test(url)) source = "maps";
+    }
 
     Store.addItem({
       title: title,
       category: cat,
       price: Number(priceRaw) || 0,
       source: source,
-      handle: "",
-      image: "",
-      place: "",
-      address: "",
-      mapsUrl: "",
+      handle: (meta && meta.handle) || "",
+      image: (meta && meta.thumb) || "",
+      thumb: (meta && meta.thumb) || "",
+      place: source === "maps" ? ((meta && meta.title) || title) : "",
+      address: source === "maps" ? ((meta && meta.desc) || "") : "",
+      mapsUrl: source === "maps" ? ((meta && (meta.mapsUrl || meta.url)) || url) : "",
+      url: (meta && meta.url) || url,
+      embed: (meta && meta.embed) || "",
+      desc: desc,
+      kind: (meta && meta.kind) || "link",
       status: surprise ? "surprise" : "belum",
       priority: "normal",
       surprise: surprise,
       notes: []
     });
+    _linkMeta = null;
+    _linkResolveSeq++;
     location.hash = "#/home";
     toast("Wishlist tersimpan 💾");
   }
@@ -319,6 +453,24 @@
   applyTheme();
   render();
   if (window.Sync && Sync.init) Sync.init();
+
+  /* native share: Android mengirim link dari tombol Bagikan TikTok/IG/Maps */
+  window.WithlisOnShare = function (text) {
+    var u = (window.LinkParser && LinkParser.cleanUrl(text || "")) || "";
+    if (!u || !/^https?:\/\//i.test(u)) { toast("Link tidak terbaca"); return; }
+    if ((location.hash || "").indexOf("#/tambah") !== 0) location.hash = "#/tambah";
+    setTimeout(function () {
+      var inp = document.getElementById("add-url");
+      if (inp) { inp.value = u; parseLinkField(u); }
+    }, 260);
+  };
+  try {
+    var pending = localStorage.getItem("withlis.share.pending");
+    if (pending) {
+      localStorage.removeItem("withlis.share.pending");
+      window.WithlisOnShare(pending);
+    }
+  } catch (e) {}
 
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     window.addEventListener("load", function () {

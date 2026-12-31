@@ -137,7 +137,7 @@
       });
       startPolling();
     }
-    Store.subscribe(function () { schedulePush(); });
+    Store.subscribe(function () { schedulePush(); if (window.WithlisWidget && WithlisWidget.sync) WithlisWidget.sync(); });
   }
 
   window.Sync = {
