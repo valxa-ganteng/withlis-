@@ -1,5 +1,5 @@
 /* ==========================================================================
-   screens.js — Withlis screen templates (Duaan design system)
+   screens.js — Withlis screen templates (vintage earth-tone minimal)
    Pure string-returning functions; no side effects.
    ========================================================================== */
 (function () {
@@ -157,11 +157,28 @@
         "</div></a>";
     }
 
-    return '<main class="screen relative min-h-screen w-full max-w-[390px] mx-auto overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
-      '<div class="aurora -top-12 -left-12 w-56 h-56 bg-aurora-blush opacity-60"></div>' +
-      '<div class="aurora top-24 -right-12 w-52 h-52 bg-aurora-peach opacity-70"></div>' +
+    var content;
+    if (!s.items.length) {
+      content = '<section class="relative z-10 px-5">' +
+        '<div class="surface card-paper p-8 flex flex-col items-center text-center gap-3">' +
+        '<div class="w-16 h-16 rounded-full bg-muted flex items-center justify-center ink-muted">' + ms("auto_stories", "text-[28px]", false) + "</div>" +
+        '<h2 class="font-headline font-semibold text-[22px] leading-[28px] ink">Belum ada wishlist</h2>' +
+        '<p class="text-[13px] ink-muted leading-relaxed">Tempel link TikTok, Reels, Shopee, atau tempat favorit kalian. Semua incaran bakal tersimpan rapi di sini.</p>' +
+        '<a href="#/tambah" class="btn-primary w-full px-5 py-3 text-[14px] mt-1">' + ms("add", "text-[18px]", false) + "<span>Tambah Wishlist Pertama</span></a>" +
+        '<button type="button" id="btn-invite-empty" class="btn-ghost w-full px-5 py-3 text-[13px]">' + ms("qr_code_2", "text-[17px]", false) + "<span>Invite Partner / Bestie</span></button>" +
+        "</div></section>";
+    } else {
+      content = '<main class="relative z-10 px-5 grid grid-cols-2 gap-3 items-start">' +
+        '<div class="flex flex-col gap-3">' + cols[0].map(card).join("") + "</div>" +
+        '<div class="flex flex-col gap-3">' + cols[1].map(card).join("") + "</div>" +
+        "</main>";
+    }
 
-      '<header class="relative z-10 px-4 pt-4 pb-3 flex items-center justify-between gap-2">' +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+      '<div class="aurora -top-16 -left-16 w-64 h-64 bg-aurora-blush opacity-40"></div>' +
+      '<div class="aurora top-28 -right-16 w-60 h-60 bg-aurora-peach opacity-40"></div>' +
+
+      '<header class="relative z-10 px-5 pt-5 pb-3 flex items-center justify-between gap-2">' +
       '<div class="flex items-center gap-2 min-w-0">' + pairAvatars() +
       '<div class="flex flex-col min-w-0"><span class="font-title font-bold text-[15px] ink leading-tight truncate">' + esc(p.name) + " &amp; " + esc(p.partner) + "</span>" +
       '<span class="text-[12px] ink-muted">' + wish + " Wishlist • " + done + " Terwujud</span></div></div>" +
@@ -169,24 +186,23 @@
       ms("qr_code_2", "text-[15px]", false) + "<span>Invite / QR</span></button>" +
       "</header>" +
 
-      '<section class="relative z-10 px-4 pt-1 pb-3">' +
-      '<h1 class="font-display font-bold text-[28px] leading-[34px] tracking-[-0.4px] ink">Bucket List Berdua</h1>' +
-      '<p class="text-[14px] ink-muted mt-1">Semua link TikTok, Reels &amp; tempat kopi incaran kita minggu ini.</p>' +
+      '<section class="relative z-10 px-5 pt-2 pb-4">' +
+      '<h1 class="font-display font-bold text-[30px] leading-[36px] tracking-[-0.4px] ink">Bucket List Berdua</h1>' +
+      '<p class="text-[14px] ink-muted mt-1.5">Semua link TikTok, Reels &amp; tempat kopi incaran kita minggu ini.</p>' +
       "</section>" +
 
-      '<nav aria-label="Kategori Wishlist" class="relative z-10 pl-4 pb-4">' +
-      '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pr-4" id="category-chips">' +
-      CATS.map(function (c) {
-        var active = c.key === "all";
-        return '<button data-cat="' + c.key + '" aria-pressed="' + active + '" type="button" class="shrink-0 px-4 py-2 rounded-full font-bold text-[12px] transition-colors ' +
-          (active ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">' + esc(c.label) + "</button>";
-      }).join("") +
-      "</div></nav>" +
+      (s.items.length
+        ? '<nav aria-label="Kategori Wishlist" class="relative z-10 pl-5 pb-4">' +
+          '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pr-5" id="category-chips">' +
+          CATS.map(function (c) {
+            var active = c.key === "all";
+            return '<button data-cat="' + c.key + '" aria-pressed="' + active + '" type="button" class="shrink-0 px-4 py-2 rounded-full font-bold text-[12px] transition-colors ' +
+              (active ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">' + esc(c.label) + "</button>";
+          }).join("") +
+          "</div></nav>"
+        : "") +
 
-      '<main class="relative z-10 px-4 grid grid-cols-2 gap-3 items-start">' +
-      '<div class="flex flex-col gap-3">' + cols[0].map(card).join("") + "</div>" +
-      '<div class="flex flex-col gap-3">' + cols[1].map(card).join("") + "</div>" +
-      "</main>" +
+      '<div class="relative z-10 flex-1 flex flex-col justify-center">' + content + "</div>" +
       bottomNav("home") +
       "</main>";
   }
@@ -196,7 +212,14 @@
      ====================================================================== */
   function itemDetail(id) {
     var it = Store.getItem(id);
-    if (!it) return '<div class="p-8 text-center ink-muted">Wishlist nggak ditemukan.</div>';
+    if (!it) {
+      return '<main class="screen relative min-h-screen w-full pb-28 screen-enter" ' + bgStyle() + ">" +
+        '<header class="px-5 pt-5 pb-3 flex items-center gap-3">' +
+        '<a href="#/home" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("arrow_back", "text-[20px]", false) + "</a>" +
+        "</header>" +
+        '<p class="px-5 py-8 text-center ink-muted text-[14px]">Wishlist nggak ditemukan.</p>' +
+        bottomNav("home") + "</main>";
+    }
 
     var srcLabel = (SOURCE_LABEL[it.source] || "Link") + (it.handle ? " • " + it.handle : "");
     var hasPlace = !!it.place;
@@ -211,14 +234,14 @@
         '<p class="text-[14px] ink">' + esc(n.text) + "</p></div></div>";
     }
 
-    return '<main class="screen relative min-h-screen w-full max-w-[390px] mx-auto overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
-      '<header class="px-4 pt-4 pb-3 flex items-center justify-between gap-3">' +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+      '<header class="px-5 pt-5 pb-3 flex items-center justify-between gap-3">' +
       '<a href="#/home" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("arrow_back", "text-[20px]", false) + "</a>" +
       '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">' + esc(catLabel(it.category)) + "</span>" +
       '<button type="button" data-action="more" aria-label="Opsi lainnya" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("more_horiz", "text-[20px]", false) + "</button>" +
       "</header>" +
 
-      '<div class="px-4 flex flex-col gap-4">' +
+      '<div class="px-5 flex flex-col gap-5">' +
       '<section class="relative rounded-3xl overflow-hidden bg-inverse shadow-md">' +
       itemImage(it, "h-80") +
       '<div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 to-transparent"></div>' +
@@ -233,7 +256,7 @@
         ? '<span class="inline-flex items-center gap-1 bg-primary-container ink-on-primary-container px-3 py-1 rounded-full font-bold text-[12px]">' + ms("local_fire_department", "text-[13px]", true) + "<span>High Priority</span></span>"
         : "") +
       "</div>" +
-      '<h1 class="font-headline font-semibold text-[24px] leading-[30px] ink">' + esc(it.title) + "</h1>" +
+      '<h1 class="font-headline font-semibold text-[26px] leading-[32px] ink">' + esc(it.title) + "</h1>" +
       '<p class="font-title font-bold text-[18px] ink-primary tabular-nums">' + rupiah(it.price) +
       ' <span class="text-[12px] font-normal ink-muted">/ berdua</span></p>' +
       "</section>" +
@@ -252,7 +275,7 @@
       '<section class="grid grid-cols-2 gap-2">' +
       '<button type="button" data-action="surprise" class="btn-ghost px-3 py-3 text-[12px]">' + ms("lock", "text-[16px]", false) + "<span>Surprise Reserve</span></button>" +
       '<button type="button" data-action="bought" class="btn-ghost px-3 py-3 text-[12px]">' +
-      ms(it.status === "dibeli" ? "check_circle" : "check_circle", "text-[16px] ink-success", it.status === "dibeli") +
+      ms("check_circle", "text-[16px] ink-success", it.status === "dibeli") +
       "<span>" + (it.status === "dibeli" ? "Sudah Dibeli" : "Mark as Bought") + "</span></button>" +
       "</section>" +
 
@@ -274,64 +297,68 @@
   function patungan() {
     var s = Store.get();
     var g = s.goals[0];
-    var pct = g ? Store.goalPct(g) : 0;
+
+    if (!g) {
+      return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+        '<div class="aurora -top-16 -right-16 w-64 h-64 bg-aurora-peach opacity-40"></div>' +
+        '<header class="relative z-10 px-5 pt-5 pb-3">' +
+        '<h1 class="font-display font-bold text-[30px] leading-[36px] ink">Patungan Berdua</h1>' +
+        '<p class="text-[14px] ink-muted mt-1">Nabung bareng buat wishlist impian</p>' +
+        "</header>" +
+        '<section class="relative z-10 px-5">' +
+        '<div class="surface card-paper p-8 flex flex-col items-center text-center gap-3">' +
+        '<div class="w-16 h-16 rounded-full bg-tertiary-container ink-on-tertiary flex items-center justify-center">' + ms("savings", "text-[28px]", false) + "</div>" +
+        '<h2 class="font-headline font-semibold text-[22px] leading-[28px] ink">Belum ada target patungan</h2>' +
+        '<p class="text-[13px] ink-muted leading-relaxed">Tandai sebuah wishlist sebagai <b>patungan</b> saat menambah item, lalu catat tabungan kalian di sini.</p>' +
+        '<a href="#/tambah" class="btn-primary w-full px-5 py-3 text-[14px] mt-1">' + ms("add", "text-[18px]", false) + "<span>Tambah Wishlist</span></a>" +
+        "</div></section>" +
+        bottomNav("patungan") + "</main>";
+    }
+
+    var pct = Store.goalPct(g);
     var circ = 2 * Math.PI * 40;
     var offset = circ * (1 - pct / 100);
-
-    var goalsList = s.goals.map(function (gg, i) {
-      var other = i === 0 ? null : gg;
-      if (other) return "";
-      return "";
-    }).join("");
+    var mePct = g.saved ? Math.round((g.contributions.me / g.saved) * 100) : 0;
+    var partnerPct = g.saved ? Math.round((g.contributions.partner / g.saved) * 100) : 0;
 
     var secondary = s.goals.slice(1).map(function (gg) {
       var gp = Store.goalPct(gg);
-      var item = Store.getItem(gg.itemId);
       return '<article class="surface card-paper p-4 flex flex-col gap-3">' +
         '<div class="flex items-center justify-between gap-3">' +
-        '<div class="flex items-center gap-2 min-w-0">' + (item ? avatar(40) : "") +
         '<div class="flex flex-col gap-1 min-w-0"><h3 class="font-title font-bold text-[15px] ink truncate">' + esc(gg.title) + "</h3>" +
-        '<span class="text-[12px] ink-muted tabular-nums">' + rupiah(gg.saved) + " / " + rupiah(gg.target) + "</span></div></div>" +
+        '<span class="text-[12px] ink-muted tabular-nums">' + rupiah(gg.saved) + " / " + rupiah(gg.target) + "</span></div>" +
         '<span class="font-bold text-[12px] ink-tertiary tabular-nums shrink-0">' + gp + "%</span></div>" +
-        '<div class="w-full h-2.5 rounded-full bg-muted-3 overflow-hidden"><div class="h-full rounded-full bg-tertiary" style="width:' + gp + '%"></div></div>' +
+        '<div class="w-full h-2 rounded-full bg-muted-3 overflow-hidden"><div class="h-full rounded-full bg-tertiary" style="width:' + gp + '%"></div></div>' +
         '<button type="button" data-action="add-saving" data-goal="' + gg.id + '" class="btn-primary w-full px-4 py-3 text-[13px]">' + ms("add_circle", "text-[17px]", false) + "<span>+ Catat Tabungan</span></button>" +
         "</article>";
     }).join("");
 
-    if (!g) {
-      return '<main class="screen relative min-h-screen w-full max-w-[390px] mx-auto pb-28 screen-enter" ' + bgStyle() + ">" +
-        '<header class="px-4 pt-5 pb-3"><h1 class="font-display font-bold text-[28px] ink">Patungan Berdua</h1></header>' +
-        '<p class="px-4 ink-muted text-[14px]">Belum ada target patungan.</p>' + bottomNav("patungan") + "</main>";
-    }
-
-    var mePct = g.saved ? Math.round((g.contributions.me / g.saved) * 100) : 0;
-    var partnerPct = g.saved ? Math.round((g.contributions.partner / g.saved) * 100) : 0;
-
-    return '<main class="screen relative min-h-screen w-full max-w-[390px] mx-auto overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
-      '<header class="relative z-10 px-4 pt-4 pb-3">' +
-      '<h1 class="font-display font-bold text-[28px] leading-[34px] ink">Patungan Berdua</h1>' +
-      '<p class="text-[14px] ink-muted">Nabung bareng buat wishlist impian</p>' +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+      '<div class="aurora -top-16 -left-16 w-64 h-64 bg-aurora-blush opacity-35"></div>' +
+      '<header class="relative z-10 px-5 pt-5 pb-4">' +
+      '<h1 class="font-display font-bold text-[30px] leading-[36px] ink">Patungan Berdua</h1>' +
+      '<p class="text-[14px] ink-muted mt-1">Nabung bareng buat wishlist impian</p>' +
       "</header>" +
 
-      '<div class="px-4 flex flex-col gap-4">' +
-      '<article class="surface-muted card-paper p-4 shadow-sm flex flex-col gap-4">' +
+      '<div class="relative z-10 px-5 flex flex-col gap-4">' +
+      '<article class="surface card-paper p-5 shadow-sm flex flex-col gap-5">' +
       '<div class="flex items-center gap-3">' +
-      '<div class="w-16 h-16 rounded-xl bg-muted flex items-center justify-center ink-muted shrink-0">' + ms("savings", "text-[26px]", false) + "</div>" +
-      '<div class="flex flex-col gap-1">' +
-      '<span class="self-start inline-flex items-center bg-tertiary-container ink-on-tertiary px-2 py-1 rounded-full font-bold text-[12px]">Target ' + esc(g.deadline) + "</span>" +
-      '<h2 class="font-headline font-semibold text-[20px] leading-[26px] ink">' + esc(g.title) + "</h2>" +
+      '<div class="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center ink-muted shrink-0">' + ms("savings", "text-[26px]", false) + "</div>" +
+      '<div class="flex flex-col gap-1.5">' +
+      '<span class="self-start inline-flex items-center bg-tertiary-container ink-on-tertiary px-2.5 py-1 rounded-full font-bold text-[11px]">Target ' + esc(g.deadline) + "</span>" +
+      '<h2 class="font-headline font-semibold text-[21px] leading-[27px] ink">' + esc(g.title) + "</h2>" +
       "</div></div>" +
 
-      '<div class="flex items-center gap-4 surface rounded-xl p-3">' +
+      '<div class="flex items-center gap-5 surface-muted rounded-2xl p-4">' +
       '<div class="relative w-24 h-24 shrink-0 flex items-center justify-center">' +
       '<svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">' +
-      '<circle cx="50" cy="50" r="40" fill="none" stroke="var(--muted-bg-3)" stroke-width="10"></circle>' +
-      '<circle cx="50" cy="50" r="40" fill="none" stroke="var(--tertiary)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"></circle>' +
+      '<circle cx="50" cy="50" r="40" fill="none" stroke="var(--muted-bg-3)" stroke-width="8"></circle>' +
+      '<circle cx="50" cy="50" r="40" fill="none" stroke="var(--tertiary)" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"></circle>' +
       "</svg>" +
       '<span class="absolute font-title font-bold text-[18px] ink tabular-nums">' + pct + "%</span></div>" +
       '<div class="flex flex-col gap-1">' +
-      '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Terkumpul</span>' +
-      '<span class="font-headline font-semibold text-[20px] leading-[26px] ink tabular-nums">' + rupiah(g.saved) + "</span>" +
+      '<span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Terkumpul</span>' +
+      '<span class="font-headline font-semibold text-[21px] leading-[27px] ink tabular-nums">' + rupiah(g.saved) + "</span>" +
       '<span class="text-[12px] ink-muted tabular-nums">dari target ' + rupiah(g.target) + "</span>" +
       "</div></div>" +
 
@@ -341,7 +368,7 @@
       contribRow(Store.get().profile.partner, g.contributions.partner, partnerPct, "var(--tertiary)") +
       "</div>" +
 
-      '<button type="button" data-action="add-saving" data-goal="' + g.id + '" class="btn-primary w-full px-5 py-3 text-[14px]">' +
+      '<button type="button" data-action="add-saving" data-goal="' + g.id + '" class="btn-primary w-full px-5 py-3.5 text-[14px]">' +
       ms("add_circle", "text-[18px]", false) + "<span>+ Catat Tabungan</span></button>" +
       "</article>" +
       secondary +
@@ -351,11 +378,11 @@
   }
 
   function contribRow(name, amount, pct, color) {
-    return '<div class="flex flex-col gap-1">' +
+    return '<div class="flex flex-col gap-1.5">' +
       '<div class="flex items-center justify-between gap-2">' +
       '<div class="flex items-center gap-2">' + avatar(28) + '<span class="font-bold text-[12px] ink">' + esc(name) + "</span></div>" +
       '<span class="font-bold text-[12px] ink tabular-nums">' + rupiah(amount) + "</span></div>" +
-      '<div class="w-full h-2.5 rounded-full bg-muted-3 overflow-hidden"><div class="h-full rounded-full" style="width:' + Math.max(pct, 4) + "%;background:" + color + '"></div></div></div>';
+      '<div class="w-full h-2 rounded-full bg-muted-3 overflow-hidden"><div class="h-full rounded-full" style="width:' + Math.max(pct, 4) + "%;background:" + color + '"></div></div></div>';
   }
 
   /* ======================================================================
@@ -367,116 +394,7 @@
     var wish = s.items.length;
     var done = s.items.filter(function (i) { return i.status === "dibeli"; }).length;
     var since = new Date(p.since);
-    var days = Math.max(1, Math.round((Date.now() - since.getTime()) / 86400000));
-
-    var dateRows = s.dates.map(function (d) {
-      var item = Store.getItem(d.itemId);
-      var nm = item ? item.title : "—";
-      return '<a href="#/item/' + d.itemId + '" class="surface card-paper p-3 flex items-center justify-between gap-3">' +
-        '<div class="flex items-center gap-3">' +
-        '<div class="w-12 h-12 shrink-0 rounded-xl bg-secondary-container ink-on-secondary flex flex-col items-center justify-center">' +
-        '<span class="font-bold text-[10px] uppercase tracking-wider">' + esc(d.month) + "</span>" +
-        '<span class="font-title font-bold text-[15px] leading-none tabular-nums">' + esc(d.day) + "</span></div>" +
-        '<div class="flex flex-col gap-1"><h3 class="font-title font-bold text-[15px] ink">' + esc(d.label) + (d.days ? " in " + d.days + " days" : "") + "</h3>" +
-        '<p class="text-[12px] ink-muted">Top wish: ' + esc(nm) + "</p></div></div>" +
-        '<div class="w-11 h-11 rounded-xl bg-muted flex items-center justify-center ink-muted shrink-0">' + ms("image", "text-[18px]", false) + "</div></a>";
-    }).join("");
-
-    var g = s.goals[0];
-    var pct = g ? Store.goalPct(g) : 0;
-    var circ = 2 * Math.PI * 40;
-    var offset = circ * (1 - pct / 100);
-
-    var goalsList = s.goals.map(function (gg, i) {
-      var other = i === 0 ? null : gg;
-      if (other) return "";
-      return "";
-    }).join("");
-
-    var secondary = s.goals.slice(1).map(function (gg) {
-      var gp = Store.goalPct(gg);
-      var item = Store.getItem(gg.itemId);
-      return '<article class="surface card-paper p-4 flex flex-col gap-3">' +
-        '<div class="flex items-center justify-between gap-3">' +
-        '<div class="flex items-center gap-2 min-w-0">' + (item ? avatar(40) : "") +
-        '<div class="flex flex-col gap-1 min-w-0"><h3 class="font-title font-bold text-[15px] ink truncate">' + esc(gg.title) + "</h3>" +
-        '<span class="text-[12px] ink-muted tabular-nums">' + rupiah(gg.saved) + " / " + rupiah(gg.target) + "</span></div></div>" +
-        '<span class="font-bold text-[12px] ink-tertiary tabular-nums shrink-0">' + gp + "%</span></div>" +
-        '<div class="w-full h-2.5 rounded-full bg-muted-3 overflow-hidden"><div class="h-full rounded-full bg-tertiary" style="width:' + gp + '%"></div></div>' +
-        '<button type="button" data-action="add-saving" data-goal="' + gg.id + '" class="btn-primary w-full px-4 py-3 text-[13px]">' + ms("add_circle", "text-[17px]", false) + "<span>+ Catat Tabungan</span></button>" +
-        "</article>";
-    }).join("");
-
-    if (!g) {
-      return '<main class="screen relative min-h-screen w-full max-w-[390px] mx-auto pb-28 screen-enter" ' + bgStyle() + ">" +
-        '<header class="px-4 pt-5 pb-3"><h1 class="font-display font-bold text-[28px] ink">Patungan Berdua</h1></header>' +
-        '<p class="px-4 ink-muted text-[14px]">Belum ada target patungan.</p>' + bottomNav("patungan") + "</main>";
-    }
-
-    var mePct = g.saved ? Math.round((g.contributions.me / g.saved) * 100) : 0;
-    var partnerPct = g.saved ? Math.round((g.contributions.partner / g.saved) * 100) : 0;
-
-    return '<main class="screen relative min-h-screen w-full max-w-[390px] mx-auto overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
-      '<header class="relative z-10 px-4 pt-4 pb-3">' +
-      '<h1 class="font-display font-bold text-[28px] leading-[34px] ink">Patungan Berdua</h1>' +
-      '<p class="text-[14px] ink-muted">Nabung bareng buat wishlist impian</p>' +
-      "</header>" +
-
-      '<div class="px-4 flex flex-col gap-4">' +
-      '<article class="surface-muted card-paper p-4 shadow-sm flex flex-col gap-4">' +
-      '<div class="flex items-center gap-3">' +
-      '<div class="w-16 h-16 rounded-xl bg-muted flex items-center justify-center ink-muted shrink-0">' + ms("savings", "text-[26px]", false) + "</div>" +
-      '<div class="flex flex-col gap-1">' +
-      '<span class="self-start inline-flex items-center bg-tertiary-container ink-on-tertiary px-2 py-1 rounded-full font-bold text-[12px]">Target ' + esc(g.deadline) + "</span>" +
-      '<h2 class="font-headline font-semibold text-[20px] leading-[26px] ink">' + esc(g.title) + "</h2>" +
-      "</div></div>" +
-
-      '<div class="flex items-center gap-4 surface rounded-xl p-3">' +
-      '<div class="relative w-24 h-24 shrink-0 flex items-center justify-center">' +
-      '<svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">' +
-      '<circle cx="50" cy="50" r="40" fill="none" stroke="var(--muted-bg-3)" stroke-width="10"></circle>' +
-      '<circle cx="50" cy="50" r="40" fill="none" stroke="var(--tertiary)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"></circle>' +
-      "</svg>" +
-      '<span class="absolute font-title font-bold text-[18px] ink tabular-nums">' + pct + "%</span></div>" +
-      '<div class="flex flex-col gap-1">' +
-      '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Terkumpul</span>' +
-      '<span class="font-headline font-semibold text-[20px] leading-[26px] ink tabular-nums">' + rupiah(g.saved) + "</span>" +
-      '<span class="text-[12px] ink-muted tabular-nums">dari target ' + rupiah(g.target) + "</span>" +
-      "</div></div>" +
-
-      '<div class="flex flex-col gap-3">' +
-      '<span class="font-bold text-[12px] ink">Kontribusi Masing-masing</span>' +
-      contribRow(Store.get().profile.name, g.contributions.me, mePct, "var(--primary)") +
-      contribRow(Store.get().profile.partner, g.contributions.partner, partnerPct, "var(--tertiary)") +
-      "</div>" +
-
-      '<button type="button" data-action="add-saving" data-goal="' + g.id + '" class="btn-primary w-full px-5 py-3 text-[14px]">' +
-      ms("add_circle", "text-[18px]", false) + "<span>+ Catat Tabungan</span></button>" +
-      "</article>" +
-      secondary +
-      "</div>" +
-      bottomNav("patungan") +
-      "</main>";
-  }
-
-  function contribRow(name, amount, pct, color) {
-    return '<div class="flex flex-col gap-1">' +
-      '<div class="flex items-center justify-between gap-2">' +
-      '<div class="flex items-center gap-2">' + avatar(28) + '<span class="font-bold text-[12px] ink">' + esc(name) + "</span></div>" +
-      '<span class="font-bold text-[12px] ink tabular-nums">' + rupiah(amount) + "</span></div>" +
-      '<div class="w-full h-2.5 rounded-full bg-muted-3 overflow-hidden"><div class="h-full rounded-full" style="width:' + Math.max(pct, 4) + "%;background:" + color + '"></div></div></div>';
-  }
-
-  /* ======================================================================
-     SCREEN: couple space / kita
-     ====================================================================== */
-  function kita() {
-    var s = Store.get();
-    var p = s.profile;
-    var wish = s.items.length;
-    var done = s.items.filter(function (i) { return i.status === "dibeli"; }).length;
-    var since = new Date(p.since);
-    var days = Math.max(1, Math.round((Date.now() - since.getTime()) / 86400000));
+    var days = isNaN(since.getTime()) ? 1 : Math.max(1, Math.round((Date.now() - since.getTime()) / 86400000));
 
     var dateRows = s.dates.map(function (d) {
       var item = Store.getItem(d.itemId);
@@ -492,33 +410,36 @@
 
     var g = s.goals[0];
     var gPct = g ? Store.goalPct(g) : 0;
+    var nextWish = s.items[0];
 
-    return '<main class="screen relative min-h-screen w-full max-w-[390px] mx-auto overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
-      '<div class="aurora -top-10 -right-10 w-48 h-48 bg-aurora-blush opacity-60"></div>' +
-      '<div class="aurora top-40 -left-12 w-48 h-48 bg-aurora-peach opacity-60"></div>' +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+      '<div class="aurora -top-14 -right-14 w-60 h-60 bg-aurora-blush opacity-40"></div>' +
+      '<div class="aurora top-44 -left-14 w-56 h-56 bg-aurora-peach opacity-40"></div>' +
 
-      '<header class="relative z-10 px-4 pt-4 pb-3">' +
-      '<h1 class="font-display font-bold text-[28px] leading-[34px] ink">Ruang Berdua</h1>' +
-      '<p class="text-[14px] ink-muted">Momen spesial, pengingat &amp; pengaturan</p>' +
+      '<header class="relative z-10 px-5 pt-5 pb-4">' +
+      '<h1 class="font-display font-bold text-[30px] leading-[36px] ink">Ruang Berdua</h1>' +
+      '<p class="text-[14px] ink-muted mt-1">Momen spesial, pengingat &amp; pengaturan</p>' +
       "</header>" +
 
-      '<div class="relative z-10 px-4 flex flex-col gap-4">' +
+      '<div class="relative z-10 px-5 flex flex-col gap-4">' +
       syncBanner() +
-      '<article class="surface card-paper p-4 shadow-sm flex flex-col gap-4">' +
+      '<article class="surface card-paper p-5 shadow-sm flex flex-col gap-4">' +
       '<div class="flex items-center justify-between gap-3">' +
       '<div class="flex items-center gap-3">' + pairAvatars() +
-      '<div class="flex flex-col gap-1"><h2 class="font-headline font-semibold text-[20px] leading-[26px] ink">' + esc(p.name) + " &amp; " + esc(p.partner) + "</h2>" +
+      '<div class="flex flex-col gap-1"><h2 class="font-headline font-semibold text-[21px] leading-[27px] ink">' + esc(p.name) + " &amp; " + esc(p.partner) + "</h2>" +
       '<span class="inline-flex items-center gap-1 ink-success font-bold text-[12px]">' + ms("link", "text-[13px]", true) + "<span>Connected • " + days + " hari</span></span></div></div>" +
       "</div>" +
-      '<div class="grid grid-cols-2 gap-3 pt-3 border-t border-line">' +
-      '<div class="surface-muted rounded-xl p-3 flex flex-col gap-1"><span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Total Wishes</span>' +
-      '<span class="font-headline font-semibold text-[24px] ink tabular-nums">' + wish + "</span></div>" +
-      '<div class="bg-tertiary-container rounded-xl p-3 flex flex-col gap-1"><span class="font-bold text-[12px] ink-on-tertiary uppercase tracking-wider">Fulfilled Dreams</span>' +
-      '<span class="font-headline font-semibold text-[24px] ink-on-tertiary tabular-nums">' + done + "</span></div>" +
+      '<div class="grid grid-cols-2 gap-3 pt-4 border-t border-line">' +
+      '<div class="surface-muted rounded-2xl p-4 flex flex-col gap-1"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Total Wishes</span>' +
+      '<span class="font-headline font-semibold text-[26px] ink tabular-nums">' + wish + "</span></div>" +
+      '<div class="bg-tertiary-container rounded-2xl p-4 flex flex-col gap-1"><span class="font-bold text-[11px] ink-on-tertiary uppercase tracking-wider">Fulfilled Dreams</span>' +
+      '<span class="font-headline font-semibold text-[26px] ink-on-tertiary tabular-nums">' + done + "</span></div>" +
       "</div></article>" +
 
       '<section class="flex flex-col gap-3">' +
-      '<h2 class="font-headline font-semibold text-[20px] ink">Tanggal Spesial</h2>' + dateRows + "</section>" +
+      '<h2 class="font-headline font-semibold text-[20px] ink">Tanggal Spesial</h2>' +
+      (dateRows || '<p class="text-[13px] ink-muted">Belum ada tanggal spesial. Tambahkan anniversary atau ulang tahun nanti.</p>') +
+      "</section>" +
 
       '<section class="flex flex-col gap-3">' +
       '<h2 class="font-headline font-semibold text-[20px] ink">Pengaturan &amp; Widget</h2>' +
@@ -535,16 +456,16 @@
       '<div class="p-4 border-t border-line flex flex-col gap-3">' +
       '<div class="flex items-center justify-between gap-3">' +
       '<div class="flex items-center gap-3">' + ms("widgets", "text-[20px] ink-muted", false) + '<span class="text-[14px] ink">Home Screen Widget</span></div>' +
-      '<span class="font-bold text-[12px] ink-primary">Aktif</span></div>' +
+      '<span class="font-bold text-[12px] ink-primary">' + (nextWish ? "Aktif" : "Kosong") + "</span></div>" +
       '<div class="bg-aurora-peach rounded-xl p-3 border border-line flex items-center justify-between gap-3">' +
-      '<div class="flex flex-col gap-1 min-w-0"><span class="font-bold text-[12px] ink-on-secondary uppercase tracking-wider">Next Weekend</span>' +
-      '<span class="font-title font-bold text-[15px] ink truncate">Hidden Gem Cafe Lembang</span>' +
-      '<span class="text-[12px] ink-muted tabular-nums">Patungan Glamping: ' + gPct + "%</span></div>" +
+      '<div class="flex flex-col gap-1 min-w-0"><span class="font-bold text-[11px] ink-on-secondary uppercase tracking-wider">Next Weekend</span>' +
+      '<span class="font-title font-bold text-[15px] ink truncate">' + esc(nextWish ? nextWish.title : "Belum ada wishlist") + "</span>" +
+      '<span class="text-[12px] ink-muted tabular-nums">' + (g ? "Patungan: " + gPct + "%" : "Belum ada target patungan") + "</span></div>" +
       '<div class="w-14 h-14 rounded-xl bg-muted flex items-center justify-center ink-muted shrink-0">' + ms("image", "text-[22px]", false) + "</div>" +
       "</div></div>" +
 
       '<div class="p-4 border-t border-line flex items-center justify-between gap-3">' +
-      '<span class="text-[12px] ink-muted">Reset data demo</span>' +
+      '<span class="text-[12px] ink-muted">Reset semua data</span>' +
       '<button type="button" data-action="reset" class="btn-ghost px-3 py-2 text-[12px]">Reset</button></div>' +
       "</div></section>" +
       "</div>" +
@@ -556,34 +477,28 @@
      SCREEN: add item
      ====================================================================== */
   function tambah() {
-    return '<main class="screen relative min-h-screen w-full max-w-[390px] mx-auto overflow-x-hidden flex flex-col justify-between pb-6 screen-enter" ' + bgStyle() + ">" +
-      '<div class="aurora -top-10 -right-10 w-48 h-48 bg-aurora-peach opacity-70"></div>' +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden flex flex-col justify-between pb-6 screen-enter" ' + bgStyle() + ">" +
+      '<div class="aurora -top-14 -right-14 w-60 h-60 bg-aurora-peach opacity-45"></div>' +
       '<div class="relative z-10 flex flex-col gap-4">' +
-      '<header class="px-4 pt-4 pb-1 flex items-center justify-between gap-3">' +
+      '<header class="px-5 pt-5 pb-1 flex items-center justify-between gap-3">' +
       '<a href="#/home" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("arrow_back", "text-[20px]", false) + "</a>" +
-      '<h1 class="font-headline font-semibold text-[20px] leading-[26px] ink">Tambah dari Link</h1>' +
+      '<h1 class="font-headline font-semibold text-[20px] leading-[26px] ink">Tambah Wishlist</h1>' +
       '<div class="w-10"></div></header>' +
 
-      '<section class="px-4 flex flex-col gap-2">' +
+      '<section class="px-5 flex flex-col gap-2">' +
       '<div class="flex items-center justify-between gap-2">' +
       '<span class="font-bold text-[12px] ink">Link yang Dibagikan</span>' +
-      '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-3 py-1 rounded-full font-bold text-[12px]">' + ms("auto_awesome", "text-[12px]", false) + "<span>Auto-Extracted</span></span></div>" +
+      '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-3 py-1 rounded-full font-bold text-[12px]">' + ms("auto_awesome", "text-[12px]", false) + "<span>Opsional</span></span></div>" +
       '<label class="relative flex items-center">' +
       ms("link", "absolute left-3 text-[18px] ink-primary", false) +
-      '<input id="add-url" type="url" value="https://vt.tiktok.com/ZS2k9xLm/" aria-label="Link TikTok, Instagram, atau Google Maps" class="ifield pl-10 pr-10">' +
-      ms("check_circle", "absolute right-3 text-[18px] ink-success", true) +
+      '<input id="add-url" type="url" value="" placeholder="https://vt.tiktok.com/..." aria-label="Link TikTok, Instagram, atau Google Maps" class="ifield pl-10">' +
       "</label></section>" +
 
-      '<section class="px-4">' +
+      '<section class="px-5">' +
       '<article class="surface card-paper p-4 shadow-sm flex flex-col gap-3">' +
-      '<div class="relative rounded-xl overflow-hidden bg-muted h-40 flex items-center justify-center">' +
-      ms("image", "text-[36px] ink-muted", false) +
-      '<span class="absolute top-3 left-3 inline-flex items-center gap-1 bg-inverse ink-on-inverse px-3 py-1 rounded-full font-bold text-[12px]">' +
-      ms("smart_display", "text-[13px]", false) + "<span>TikTok • @bandungfoodies</span></span></div>" +
-
       '<div class="flex flex-col gap-1">' +
-      '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Judul AI</span>' +
-      '<input id="add-title" type="text" value="" placeholder="Hidden Gem Cafe Lembang" aria-label="Judul Wishlist" class="ifield font-headline font-semibold text-[20px] px-3 py-2"></div>' +
+      '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Judul</span>' +
+      '<input id="add-title" type="text" value="" placeholder="Contoh: Kopi Tuku Weekend Box" aria-label="Judul Wishlist" class="ifield font-headline font-semibold text-[20px] px-3 py-2"></div>' +
 
       '<div class="flex flex-col gap-1">' +
       '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Kategori</span>' +
@@ -597,10 +512,10 @@
 
       '<div class="flex flex-col gap-1">' +
       '<span class="font-bold text-[12px] ink">Estimasi Harga</span>' +
-      '<input id="add-price" type="text" inputmode="numeric" value="" placeholder="185000" class="ifield font-title font-bold text-[15px] tabular-nums"></div>' +
+      '<input id="add-price" type="text" inputmode="numeric" value="" placeholder="100000" class="ifield font-title font-bold text-[15px] tabular-nums"></div>' +
       "</article></section>" +
 
-      '<section class="px-4">' +
+      '<section class="px-5">' +
       '<div class="surface-muted card-paper p-4 flex items-center justify-between gap-3">' +
       '<div class="flex items-start gap-3">' +
       '<div class="w-10 h-10 shrink-0 rounded-full bg-secondary-container ink-on-secondary flex items-center justify-center">' + ms("lock", "text-[18px]", true) + "</div>" +
@@ -610,7 +525,7 @@
       "</div></section>" +
       "</div>" +
 
-      '<footer class="relative z-10 px-4 pt-4">' +
+      '<footer class="relative z-10 px-5 pt-4">' +
       '<button type="button" data-action="save-item" class="btn-primary w-full px-5 py-4 text-[14px] shadow-md">' +
       ms("bookmark_add", "text-[18px]", false) + "<span>Simpan ke Wishlist Berdua</span></button>" +
       "</footer></main>";
@@ -623,7 +538,7 @@
     var p = Store.get().profile;
     return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">' +
       '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
-      '<section class="relative z-20 w-full max-w-[390px] surface rounded-t-3xl border-t border-line px-4 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
+      '<section class="relative z-20 w-full surface rounded-t-3xl border-t border-line px-5 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
       '<div class="flex items-center justify-between">' +
       '<div class="w-10"></div><div class="w-12 h-1.5 rounded-full bg-muted-3"></div>' +
       '<button type="button" data-action="close-modal" aria-label="Tutup modal" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
@@ -682,7 +597,7 @@
     if (!g) return "";
     return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true">' +
       '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
-      '<section data-goal="' + goalId + '" class="relative z-20 w-full max-w-[390px] surface rounded-t-3xl border-t border-line px-4 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
+      '<section data-goal="' + goalId + '" class="relative z-20 w-full surface rounded-t-3xl border-t border-line px-5 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
       '<div class="flex items-center justify-between">' +
       '<div class="w-10"></div><div class="w-12 h-1.5 rounded-full bg-muted-3"></div>' +
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
@@ -699,16 +614,12 @@
   }
 
   /* ======================================================================
-     export
-     ====================================================================== */
-
-  /* ======================================================================
      MODAL: add wishlist (from home FAB)
      ====================================================================== */
   function addModal() {
     return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true">' +
       '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
-      '<section class="relative z-20 w-full max-w-[390px] surface rounded-t-3xl border-t border-line px-4 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
+      '<section class="relative z-20 w-full surface rounded-t-3xl border-t border-line px-5 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
       '<div class="flex items-center justify-between">' +
       '<div class="w-10"></div><div class="w-12 h-1.5 rounded-full bg-muted-3"></div>' +
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
@@ -735,7 +646,7 @@
     });
     return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true">' +
       '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
-      '<section class="relative z-20 w-full max-w-[390px] max-h-[92vh] overflow-y-auto no-scrollbar surface rounded-t-3xl border-t border-line px-4 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
+      '<section class="relative z-20 w-full max-h-[92vh] overflow-y-auto no-scrollbar surface rounded-t-3xl border-t border-line px-5 pt-3 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
       '<div class="flex items-center justify-between">' +
       '<div class="w-10"></div><div class="w-12 h-1.5 rounded-full bg-muted-3"></div>' +
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
@@ -748,7 +659,7 @@
       '<span class="font-title font-bold text-[22px] ink tracking-widest tabular-nums">' + esc(code) + '</span></div>' +
       '<button type="button" data-action="share-code" class="btn-ghost px-3 py-2 text-[12px]">' + ms("share", "text-[16px]", false) + "<span>Bagikan</span></button></div>" +
       '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Pakai kode pasangan</span>' +
-      '<div class="flex gap-2"><input id="sync-code" type="text" placeholder="mis. DUA-849" class="ifield font-title font-bold tracking-widest uppercase">' +
+      '<div class="flex gap-2"><input id="sync-code" type="text" placeholder="mis. KITA-123" class="ifield font-title font-bold tracking-widest uppercase">' +
       '<button type="button" data-action="join-code" class="btn-primary px-4 py-2 text-[13px] shrink-0">Gabung</button></div></label></div>' +
 
       (rows ? '<div class="flex flex-col gap-2"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Kode yang pernah aktif di HP ini</span>' + rows + '</div>' : '') +

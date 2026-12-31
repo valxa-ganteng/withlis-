@@ -50,58 +50,59 @@
 
     /* theme tokens */
     :root {
-      --app-bg: #FEFCFB;
-      --app-fg: #393834;
-      --card: #FFFFFF;
-      --card-border: #BCB9B3;
-      --muted: #666460;
-      --muted-bg: #F7F3EE;
-      --muted-bg-2: #F1EDE8;
-      --muted-bg-3: #EBE8E2;
-      --primary: #A4483B;
-      --on-primary: #FFFFFF;
-      --primary-container: #FFAC9F;
-      --on-primary-container: #6F2118;
-      --secondary-container: #FFDBCE;
-      --on-secondary-container: #7F4028;
-      --tertiary: #3D6F4D;
-      --tertiary-container: #BEF5CA;
-      --on-tertiary-container: #2D5F3E;
-      --outline: #82807B;
-      --outline-variant: #BCB9B3;
-      --inverse: #0E0E0D;
-      --on-inverse: #FEFCFB;
-      --aurora-blush: #FADCD5;
-      --aurora-peach: #FDE8D7;
-      --success: #2E7D4F;
-      --scrim: rgba(14,14,13,.45);
+      /* vintage earth tones — minimalis modern */
+      --app-bg: #F6F2EC;
+      --app-fg: #3E3A34;
+      --card: #FDFBF7;
+      --card-border: #D8D1C4;
+      --muted: #8A8277;
+      --muted-bg: #EFEAE2;
+      --muted-bg-2: #E8E2D8;
+      --muted-bg-3: #DFD8CB;
+      --primary: #B0604A;
+      --on-primary: #FFF8F2;
+      --primary-container: #EBC3B0;
+      --on-primary-container: #5C2E20;
+      --secondary-container: #EAD9C6;
+      --on-secondary-container: #6B4E36;
+      --tertiary: #5F7A5C;
+      --tertiary-container: #D3DECE;
+      --on-tertiary-container: #33452F;
+      --outline: #A79D8E;
+      --outline-variant: #D8D1C4;
+      --inverse: #2E2A25;
+      --on-inverse: #F6F2EC;
+      --aurora-blush: #E9D3C5;
+      --aurora-peach: #EFDFC9;
+      --success: #556F4F;
+      --scrim: rgba(30,26,22,.48);
     }
     html.dark {
-      --app-bg: #0E0E0D;
-      --app-fg: #E8E5DD;
-      --card: #1A1A17;
-      --card-border: #494842;
-      --muted: #ADABA4;
-      --muted-bg: #1A1A17;
-      --muted-bg-2: #20201D;
-      --muted-bg-3: #262622;
-      --primary: #F79F92;
-      --on-primary: #5C221A;
-      --primary-container: #73342B;
-      --on-primary-container: #FFC2B8;
-      --secondary-container: #471602;
-      --on-secondary-container: #E09072;
-      --tertiary: #DDFFE2;
-      --tertiary-container: #2E5B3C;
-      --on-tertiary-container: #BEF5CA;
-      --outline: #77756F;
-      --outline-variant: #494842;
-      --inverse: #FDF9F6;
-      --on-inverse: #565553;
-      --aurora-blush: #3A2521;
-      --aurora-peach: #3A2C20;
-      --success: #7BD69A;
-      --scrim: rgba(0,0,0,.62);
+      --app-bg: #1B1916;
+      --app-fg: #E8E2D8;
+      --card: #24211D;
+      --card-border: #4A443B;
+      --muted: #A69E91;
+      --muted-bg: #24211D;
+      --muted-bg-2: #2B2823;
+      --muted-bg-3: #34302A;
+      --primary: #D98F78;
+      --on-primary: #3B1F15;
+      --primary-container: #6B3B2B;
+      --on-primary-container: #F2C6B2;
+      --secondary-container: #4B3A29;
+      --on-secondary-container: #E0C4A6;
+      --tertiary: #A8BF9F;
+      --tertiary-container: #3A4A35;
+      --on-tertiary-container: #D3DECE;
+      --outline: #8A8277;
+      --outline-variant: #4A443B;
+      --inverse: #F3EEE6;
+      --on-inverse: #3E3A34;
+      --aurora-blush: #3A2A22;
+      --aurora-peach: #3B3125;
+      --success: #9FBF95;
+      --scrim: rgba(0,0,0,.60);
     }
 
     body { background: var(--app-bg); color: var(--app-fg); font-family: 'PT Sans', system-ui, sans-serif; }
@@ -139,7 +140,7 @@
     .border-card { border: 1px dashed var(--outline-variant); }
     .ring-card { box-shadow: 0 0 0 2px var(--card); }
 
-    .card-paper { background: var(--card); border: 1px dashed var(--outline-variant); border-radius: 16px; }
+    .card-paper { background: var(--card); border: 1px solid var(--outline-variant); border-radius: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
     .ifield {
       width: 100%; background: var(--card); border: 1px solid var(--outline-variant);
       color: var(--app-fg); border-radius: 12px; padding: 10px 12px; font-size: 14px;
@@ -164,7 +165,7 @@
 
     /* bottom nav */
     .bottom-nav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
-      width: 100%; max-width: 390px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      width: 100%; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
     /* screen transitions */
     .screen-enter { animation: screenIn .24s cubic-bezier(.2,0,0,1); }

@@ -70,9 +70,11 @@
       });
     }
 
-    // invite button
-    var inv = document.getElementById("btn-invite");
-    if (inv) inv.addEventListener("click", function () { openModal(Screens.inviteModal()); });
+    // invite button (header + empty state)
+    ["btn-invite", "btn-invite-empty"].forEach(function (id) {
+      var inv = document.getElementById(id);
+      if (inv) inv.addEventListener("click", function () { openModal(Screens.inviteModal()); });
+    });
 
     // add-item form
     if (r.name === "tambah") {
@@ -125,8 +127,10 @@
       render();
     } else if (act === "reset") {
       Store.reset();
+      try { localStorage.removeItem("withlis.codes.v1"); } catch (e) {}
+      window.SyncCodes = [];
       render();
-      toast("Data direset ke demo");
+      toast("Semua data direset");
     } else if (act === "close-modal") {
       closeModal();
     } else if (act === "copy-code") {
