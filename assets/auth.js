@@ -302,7 +302,6 @@
       },
       updated_at: new Date().toISOString()
     };
-    var payload = [{ code: row.code, data: row.data, updated_at: row.updated_at }];
     var done = function (ok) {
       var list = localList();
       list.unshift({ code: code, name: name, email: email, at: row.data.at });
@@ -310,11 +309,15 @@
       return { code: code, ok: ok };
     };
     if (!URL_BASE) return Promise.resolve(done(false));
-    return fetch(URL_BASE + "/rest/v1/" + TABLE + "?on_conflict=code", {
+    // lewat RPC (lihat supabase/rls_ketat.sql); data.waitlist tidak punya profile
+    // jadi dibungkus profile.pairingCode == kode agar lolos validasi penyimpanan
+    row.data.profile = { pairingCode: code, since: row.data.at };
+    return fetch(URL_BASE + "/rest/v1/rpc/withlis_save", {
       method: "POST",
       headers: wlHeaders(),
-      body: JSON.stringify(payload)
-    }).then(function (r) { return r.ok; }).catch(function () { return false; }).then(done);
+      body: JSON.stringify({ p_code: code, p_data: row.data })
+    }).then(function (r) { if (!r.ok) return false; return r.json().then(function (v) { return v === true; }); })
+      .catch(function () { return false; }).then(done);
   }
 
   /* Cek kode waitlist → valid/tidak (dari Supabase, fallback lokal) */
@@ -327,14 +330,16 @@
       if (local[i].code === code) return Promise.resolve({ valid: true, local: true, name: local[i].name });
     }
     if (!URL_BASE) return Promise.resolve({ valid: false, reason: "offline" });
-    var url = URL_BASE + "/rest/v1/" + TABLE + "?code=eq." + encodeURIComponent(code) + "&select=code,data";
-    return fetch(url, { headers: { "apikey": ANON } })
+    // RPC hanya mengembalikan {valid, name}; isi baris tidak pernah dikirim ke browser
+    return fetch(URL_BASE + "/rest/v1/rpc/withlis_wl_check", {
+      method: "POST",
+      headers: { "apikey": ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_code: code })
+    })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
-        if (!rows || !rows.length) return { valid: false, reason: "notfound" };
-        var d = rows[0].data || {};
-        if (d.kind !== "waitlist") return { valid: false, reason: "notfound" };
-        return { valid: true, name: d.name || "" };
+        if (!rows || !rows.length || !rows[0].valid) return { valid: false, reason: "notfound" };
+        return { valid: true, name: rows[0].name || "" };
       })
       .catch(function () { return { valid: false, reason: "offline" }; });
   }

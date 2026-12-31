@@ -50,21 +50,29 @@
 
   function table(c) { return c.table || "withlis_space"; }
 
+  // RPC Supabase (SQL: supabase/rls_ketat.sql). Semua akses tabel lewat sini
+  // supaya role anon tidak bisa membaca tabel dengan select=* / filter bebas.
+  function rpc(c, fn, args) {
+    return fetch(base(c) + "/rpc/" + fn, {
+      method: "POST",
+      headers: headers(c),
+      cache: "no-store",
+      body: JSON.stringify(args || {})
+    }).then(function (r) { if (!r.ok) throw new Error("rpc " + fn + " " + r.status); return r.json(); });
+  }
+
   // fetch shared state for a pairing code. Melempar error kalau server gagal,
   // supaya "gagal ambil" tidak dianggap "belum ada data".
   function fetchSpace(code) {
     var c = config();
     if (!c) return Promise.reject(new Error("sync belum dikonfigurasi"));
-    var url = base(c) + "/" + table(c) + "?code=eq." + encodeURIComponent(code) + "&select=*";
-    return fetch(url, { headers: headers(c), cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("pull " + r.status); return r.json(); })
-      .then(function (rows) {
-        if (!rows || !rows.length) return null;
-        var row = rows[0];
-        // cek ulang: baris harus milik pairing code yang diminta
-        if (row.code && code && row.code !== code) return null;
-        return row.data || null;
-      });
+    return rpc(c, "withlis_get", { p_code: code }).then(function (rows) {
+      if (!rows || !rows.length) return null;
+      var row = rows[0];
+      // cek ulang: baris harus milik pairing code yang diminta
+      if (row.code && code && row.code !== code) return null;
+      return row.data || null;
+    });
   }
 
   function pull(code) {
@@ -130,9 +138,8 @@
     var code = state.profile && state.profile.pairingCode;
     if (!code) return Promise.resolve(false);
     var payload = [{ code: code, data: sharedCopy(state), updated_at: new Date().toISOString() }];
-    var url = base(c) + "/" + table(c) + "?on_conflict=code";
-    return fetch(url, { method: "POST", headers: headers(c), body: JSON.stringify(payload) })
-      .then(function (r) { if (!r.ok) throw new Error("push " + r.status); return true; })
+    return rpc(c, "withlis_save", { p_code: code, p_data: payload[0].data })
+      .then(function (ok) { return ok === true; })
       .catch(function (e) { console.warn("[sync] push failed", e); return false; });
   }
 
