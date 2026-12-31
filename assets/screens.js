@@ -620,7 +620,7 @@
       '<div class="flex items-center gap-3">' + pairAvatars() +
       '<div class="flex flex-col gap-1"><h2 class="font-headline font-semibold text-[21px] leading-[27px] ink">' + esc(p.name) + " &amp; " + esc(p.partner) + "</h2>" +
       '<span class="inline-flex items-center gap-1 ink-success font-bold text-[12px]">' + ms("link", "text-[13px]", true) + "<span>Connected • " + days + " hari</span></span></div></div>" +
-      '<button type="button" data-action="edit-profile" aria-label="Edit profil" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms(Store.accountLocked && Store.accountLocked() ? "lock" : "edit", "text-[18px]", false) + "</button>" +
+      '<button type="button" data-action="edit-profile" aria-label="Edit profil" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("edit", "text-[18px]", false) + "</button>" +
       "</div>" +
       '<div class="grid grid-cols-2 gap-3 pt-4 border-t border-line">' +
       '<div class="surface-muted rounded-2xl p-4 flex flex-col gap-1"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Total Wishes</span>' +
@@ -811,7 +811,10 @@
 
   function notifHint() {
     var st = window.Notify && Notify.permission ? Notify.permission() : "unsupported";
-    if (st === "granted") return "Izin notifikasi aktif — pembaruan dari pasangan muncul di layar HP kamu, walau app lagi nggak dibuka.";
+    var isNative = !!(window.WithlisNative && WithlisNative.notify);
+    if (st === "granted") return isNative
+      ? "Notifikasi aktif — wishlist, catatan, atau tabungan baru dari pasangan langsung muncul di layar HP, walau app lagi ditutup."
+      : "Izin notifikasi aktif — pembaruan dari pasangan muncul di layar HP kamu, walau app lagi nggak dibuka.";
     if (st === "denied") return "Notifikasi diblokir di pengaturan HP. Buka izin notifikasi Withlis biar bisa dapat kabar dari pasangan.";
     if (st === "unsupported") return "HP kamu belum mendukung notifikasi web. Update ke Chrome/Edge terbaru biar bisa.";
     return "Ketuk saklar Notifikasi lalu izinkan, biar kabar dari pasangan muncul di luar aplikasi.";
@@ -1009,13 +1012,14 @@
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
       '<div class="flex flex-col gap-1"><h1 class="font-headline font-semibold text-[24px] leading-[30px] ink">Edit Profil</h1>' +
       '<p class="text-[14px] ink-muted">' + (locked
-        ? "Nama dan foto kamu ikut akun Google (terkunci). Nama dan foto pasangan tetap bisa diatur."
+        ? "Nama dan foto kamu ikut akun Google (terkunci). Nama dan foto pasangan bisa kamu atur sendiri di HP ini."
         : "Nama dan foto profil kalian (foto biasa atau GIF).") + "</p></div>" +
       nameField +
       '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Nama pasangan</span>' +
       '<input id="pf-partner" type="text" value="' + esc(p.partner) + '" class="ifield"></label>' +
       picker("photo", "Foto profil kamu", p.photo || "") +
       picker("partnerPhoto", "Foto profil pasangan", p.partnerPhoto || "") +
+      '<p class="text-[11px] ink-muted leading-relaxed">' + ms("smartphone", "text-[13px]", false) + " Nama &amp; foto pasangan disimpan di HP ini saja — tidak ikut pindah ke HP pasangan.</p>" +
       '<button type="button" data-action="save-profile" class="btn-primary w-full px-5 py-3 text-[14px]">' + ms("save", "text-[18px]", false) + "<span>Simpan Profil</span></button>" +
       "</section></div>";
   }

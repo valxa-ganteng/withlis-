@@ -1,23 +1,48 @@
 /* ==========================================================================
    notify.js — Notifikasi aplikasi (dalam app & di luar app)
-   - Web Notifications API (bisa muncul di lock screen / notification bar)
-   - Service worker push handler (untuk web push / FCM bawaan Android shell)
-   - Deteksi perubahan dari partner → notifikasi otomatis
+   - Di APK Android: notifikasi native (NotificationManager) lewat jembatan
+     window.WithlisNative.notify — muncul di status bar walau app ditutup.
+     Perubahan dari pasangan dideteksi service latar belakang (NotifyService).
+   - Di browser/PWA: Web Notifications API + service worker.
    ========================================================================== */
 (function () {
   "use strict";
 
   var SEEN_KEY = "withlis.notify.seen.v1";
 
+  function native() {
+    try {
+      if (typeof window === "undefined" || !window.WithlisNative) return null;
+      return window.WithlisNative.notify ? window.WithlisNative : null;
+    } catch (e) { return null; }
+  }
+
   function supported() {
+    if (native()) return true;
     return typeof window !== "undefined" && "Notification" in window;
   }
 
   function permission() {
+    if (native()) {
+      try { return String(native().notifPermission()); } catch (e) { return "unsupported"; }
+    }
     return supported() ? Notification.permission : "unsupported";
   }
 
   function request(cb) {
+    if (native()) {
+      try { native().requestNotifPermission(); } catch (e) {}
+      // izin berubah lewat dialog sistem — cek ulang beberapa kali
+      var tries = 0;
+      var check = function () {
+        var p = permission();
+        if (p === "granted" || tries >= 4) { if (cb) cb(p === "granted", p); return; }
+        tries++;
+        setTimeout(check, 700);
+      };
+      setTimeout(check, 700);
+      return;
+    }
     if (!supported()) { if (cb) cb(false, "unsupported"); return; }
     if (Notification.permission === "granted") { if (cb) cb(true, "granted"); return; }
     if (Notification.permission === "denied") { if (cb) cb(false, "denied"); return; }
@@ -29,8 +54,13 @@
 
   /* Notifikasi system-level (bisa muncul di luar aplikasi) */
   function show(title, body, opts) {
-    if (!supported() || Notification.permission !== "granted") return false;
     opts = opts || {};
+    var nb = native();
+    if (nb) {
+      try { nb.notify(String(title || "Withlis"), String(body || ""), String(opts.url || "")); return true; }
+      catch (e) { /* lanjut ke web notification */ }
+    }
+    if (!supported() || Notification.permission !== "granted") return false;
     try {
       var n = new Notification(title, {
         body: body || "",
@@ -53,6 +83,11 @@
   /* Tampilkan lewat service worker (lebih andal di Android/PWA) */
   function showViaSW(title, body, opts) {
     opts = opts || {};
+    var nb = native();
+    if (nb) {
+      try { nb.notify(String(title || "Withlis"), String(body || ""), String(opts.url || "")); return true; }
+      catch (e) { /* fallback */ }
+    }
     if (!navigator.serviceWorker || !navigator.serviceWorker.ready) {
       return show(title, body, opts);
     }
@@ -121,6 +156,9 @@
   }
 
   function notifyDiff(remote) {
+    // Di APK, service latar belakang yang mengabarkan perubahan pasangan
+    // (supaya tidak dobel dengan notifikasi native).
+    if (native()) return [];
     if (!Store.get().profile.notify) return [];
     var list = diff(remote);
     var s = seen();
@@ -135,6 +173,8 @@
   /* Notifikasi lokal (dipakai event dalam app) */
   function local(title, body, url) {
     if (!Store.get().profile.notify) return false;
+    // Di APK aksi sendiri sudah ada toast — jangan spam notifikasi sistem.
+    if (native()) return true;
     return showViaSW(title, body, { url: url || "" });
   }
 

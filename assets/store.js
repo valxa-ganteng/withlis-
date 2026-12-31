@@ -23,6 +23,11 @@
   }
   function accountLocked() { return !!googleUser(); }
 
+  /* Data profil yang MENEMPEL DI HP INI saja (tidak ikut tersinkron):
+     nama + foto kamu, nama + foto pasangan, dan saklar notifikasi.
+     Jadi foto yang diatur di HP kedua tidak akan muncul di HP ini. */
+  var LOCAL_PROFILE_KEYS = ["name", "photo", "partner", "partnerPhoto", "notify"];
+
   function defaultState() {
     return {
       v: 1,
@@ -201,13 +206,12 @@
       if (!Array.isArray(merged.items)) merged.items = [];
       if (!Array.isArray(merged.goals)) merged.goals = [];
       if (!Array.isArray(merged.dates)) merged.dates = [];
-      // state dari server/HP lain tidak boleh menimpa nama/foto akun yang login
-      if (accountLocked() && state && state.profile) {
-        var au = googleUser();
-        var an = String(au.name || "").trim();
-        var aa = String(au.avatar || "").trim();
-        if (an) merged.profile.name = an;
-        if (aa) merged.profile.photo = aa;
+      // Profil (nama/foto kamu & pasangan) + saklar notifikasi milik HP ini
+      // tidak boleh ditimpa state dari HP lain.
+      if (state && state.profile) {
+        LOCAL_PROFILE_KEYS.forEach(function (k) {
+          if (merged.profile && state.profile[k] !== undefined) merged.profile[k] = state.profile[k];
+        });
       }
       state = merged;
       save(); emit();

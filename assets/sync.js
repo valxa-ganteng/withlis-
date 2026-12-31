@@ -67,13 +67,24 @@
       .catch(function (e) { console.warn("[sync] pull failed", e); return null; });
   }
 
+  /* Salinan state untuk dikirim ke server: tanpa data profil yang khusus
+     HP ini (nama/foto kamu, nama/foto pasangan, saklar notifikasi). */
+  function sharedCopy(state) {
+    var c;
+    try { c = JSON.parse(JSON.stringify(state || {})); } catch (e) { return state; }
+    if (c.profile) {
+      ["name", "photo", "partner", "partnerPhoto", "notify"].forEach(function (k) { delete c.profile[k]; });
+    }
+    return c;
+  }
+
   // push full state for a pairing code (upsert on code)
   function push(state) {
     var c = config();
     if (!c) return Promise.resolve(false);
     var code = state.profile && state.profile.pairingCode;
     if (!code) return Promise.resolve(false);
-    var payload = [{ code: code, data: state, updated_at: new Date().toISOString() }];
+    var payload = [{ code: code, data: sharedCopy(state), updated_at: new Date().toISOString() }];
     var url = base(c) + "/" + table(c) + "?on_conflict=code";
     return fetch(url, { method: "POST", headers: headers(c), body: JSON.stringify(payload) })
       .then(function (r) { if (!r.ok) throw new Error("push " + r.status); return true; })
@@ -129,17 +140,53 @@
 
   /* Terapkan state dari pasangan tanpa reload halaman (layar ikut segar
      lewat Store.subscribe di app.js). */
+  var applyingRemote = false;
   function applyRemote(remote) {
     if (!remote) return;
     if (window.Notify && Notify.notifyDiff) {
       try { Notify.notifyDiff(remote); } catch (e) {}
     }
-    if (Store.replace) {
-      Store.replace(remote);
-    } else {
-      try { localStorage.setItem("withlis.state.v1", JSON.stringify(remote)); } catch (e) {}
-      location.reload();
-    }
+    applyingRemote = true;
+    try {
+      if (Store.replace) {
+        Store.replace(remote);
+      } else {
+        try { localStorage.setItem("withlis.state.v1", JSON.stringify(remote)); } catch (e) {}
+        location.reload();
+      }
+    } finally { applyingRemote = false; }
+  }
+
+  /* ---------- jembatan ke shell Android (notifikasi latar belakang) ---------- */
+  function nativeCall(name, args) {
+    try {
+      var n = window.WithlisNative;
+      if (!n || !n[name]) return;
+      n[name].apply(n, args || []);
+    } catch (e) {}
+  }
+
+  function snapshotOf(s) {
+    s = s || {};
+    var items = s.items || [];
+    var notes = 0;
+    items.forEach(function (i) { notes += (i.notes || []).length; });
+    var saved = 0;
+    (s.goals || []).forEach(function (g) { saved += Number(g.saved) || 0; });
+    return JSON.stringify({
+      items: items.length,
+      notes: notes,
+      saved: saved,
+      dates: (s.dates || []).length
+    });
+  }
+
+  function nativeWatch() {
+    var c = config();
+    var p = Store.get().profile || {};
+    var code = p.pairingCode;
+    if (!c || !code) { nativeCall("unwatch", []); return; }
+    nativeCall("watch", [code, c.url, c.anonKey, p.notify ? "1" : "0"]);
   }
 
   function init() {
@@ -158,7 +205,15 @@
       });
       startPolling();
     }
-    Store.subscribe(function () { schedulePush(); if (window.WithlisWidget && WithlisWidget.sync) WithlisWidget.sync(); });
+    nativeWatch();
+    Store.subscribe(function () {
+      // perubahan dari HP ini → snapshot native ikut diperbarui supaya
+      // perubahan sendiri tidak memicu notifikasi
+      if (!applyingRemote) nativeCall("watchSnapshot", [snapshotOf(Store.get())]);
+      nativeWatch();
+      schedulePush();
+      if (window.WithlisWidget && WithlisWidget.sync) WithlisWidget.sync();
+    });
   }
 
   window.Sync = {
