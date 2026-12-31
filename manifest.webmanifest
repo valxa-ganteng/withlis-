@@ -1,0 +1,16 @@
+{
+  "name": "Withlis — Bucket List Berdua",
+  "short_name": "Withlis",
+  "description": "Wishlist & patungan berdua — simpan link TikTok, Reels, dan tempat favorit kalian.",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FEFCFB",
+  "theme_color": "#A4483B",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

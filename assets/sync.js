@@ -1,0 +1,109 @@
+/* ==========================================================================
+   sync.js — optional online sync via Supabase REST (shared space per code)
+   Cloudflare/GitHub-hosted app + Supabase free tier = works for two phones.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var CONFIG_KEY = "withlis.supabase.v1";
+
+  function config() {
+    try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || "null"); } catch (e) { return null; }
+  }
+  function setConfig(c) { localStorage.setItem(CONFIG_KEY, JSON.stringify(c)); }
+
+  function headers(c) {
+    return {
+      "apikey": c.anonKey,
+      "Authorization": "Bearer " + c.anonKey,
+      "Content-Type": "application/json",
+      "Prefer": "resolution=merge-duplicates,return=minimal"
+    };
+  }
+
+  function base(c) { return c.url.replace(/\/+$/, "") + "/rest/v1"; }
+
+  function table(c) { return c.table || "withlis_space"; }
+
+  // fetch shared state for a pairing code
+  function pull(code) {
+    var c = config();
+    if (!c) return Promise.resolve(null);
+    var url = base(c) + "/" + table(c) + "?code=eq." + encodeURIComponent(code) + "&select=*";
+    return fetch(url, { headers: headers(c) })
+      .then(function (r) { if (!r.ok) throw new Error("pull " + r.status); return r.json(); })
+      .then(function (rows) {
+        if (!rows || !rows.length) return null;
+        var row = rows[0];
+        return row.data || null;
+      })
+      .catch(function (e) { console.warn("[sync] pull failed", e); return null; });
+  }
+
+  // push full state for a pairing code (upsert on code)
+  function push(state) {
+    var c = config();
+    if (!c) return Promise.resolve(false);
+    var code = state.profile && state.profile.pairingCode;
+    if (!code) return Promise.resolve(false);
+    var payload = [{ code: code, data: state, updated_at: new Date().toISOString() }];
+    var url = base(c) + "/" + table(c) + "?on_conflict=code";
+    return fetch(url, { method: "POST", headers: headers(c), body: JSON.stringify(payload) })
+      .then(function (r) { if (!r.ok) throw new Error("push " + r.status); return true; })
+      .catch(function (e) { console.warn("[sync] push failed", e); return false; });
+  }
+
+  var pushTimer = null;
+  function schedulePush() {
+    var c = config();
+    if (!c) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { push(Store.get()); }, 800);
+  }
+
+  var pullTimer = null;
+  function startPolling() {
+    var c = config();
+    if (!c) return;
+    clearInterval(pullTimer);
+    pullTimer = setInterval(function () {
+      var code = Store.get().profile.pairingCode;
+      pull(code).then(function (remote) {
+        if (!remote) return;
+        var local = Store.get();
+        if (remote.savedAt && local.savedAt && remote.savedAt > local.savedAt) {
+          // adopt remote (partner changed something)
+          localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
+          location.reload();
+        }
+      });
+    }, 8000);
+  }
+
+  function init() {
+    var c = config();
+    if (c) {
+      // pull once on load, then poll
+      var code = Store.get().profile.pairingCode;
+      pull(code).then(function (remote) {
+        if (remote && remote.savedAt) {
+          var local = Store.get();
+          if (!local.savedAt || remote.savedAt > local.savedAt) {
+            localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
+            location.reload();
+          }
+        }
+      });
+      startPolling();
+    }
+    Store.subscribe(function () { schedulePush(); });
+  }
+
+  window.Sync = {
+    init: init,
+    config: config,
+    setConfig: setConfig,
+    pull: pull,
+    push: push
+  };
+})();
