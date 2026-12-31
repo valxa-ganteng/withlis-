@@ -607,12 +607,15 @@
     var t = String(caption || "");
     t = t.replace(/https?:\/\/\S+/gi, " ");
     t = t.replace(/[\p{So}\p{Sk}\p{Cf}\uFE0F\u200D]/gu, " ");
+    // hashtag dibuang dari judul (tetap ada di caption/desc)
+    t = t.replace(/#[\p{L}\p{N}_]+/gu, " ");
+    t = t.replace(/@[\p{L}\p{N}_.]+/gu, " ");
     t = t.replace(/\s+/g, " ").trim();
     if (!t) return "";
     var first = t.split(/(?<=[.!?])\s+/)[0] || t;
     var words = first.split(/\s+/).filter(Boolean);
     if (words.length > 10) words = words.slice(0, 10);
-    var out = words.join(" ").replace(/^[#@\-–—:;,]+/, "").replace(/[#@\-–—:;,]+$/, "").trim();
+    var out = words.join(" ").replace(/^[\-–—:;,]+/, "").replace(/[\-–—:;,]+$/, "").trim();
     if (out.length > 70) out = out.slice(0, 67).trim() + "…";
     return out;
   }
