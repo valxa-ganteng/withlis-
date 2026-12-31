@@ -83,8 +83,16 @@
       return '<div class="relative w-full bg-black overflow-hidden" style="aspect-ratio:' + ratio + '">' +
         '<video src="' + esc(v) + '"' +
         (poster ? ' poster="' + esc(poster) + '"' : "") +
-        ' controls playsinline preload="metadata" ' +
+        ' controls playsinline webkit-playsinline preload="metadata" ' +
         'class="absolute inset-0 w-full h-full object-contain bg-black"></video>' +
+        "</div>";
+    }
+
+    // Foto (slide TikTok / carousel IG) atau hanya thumbnail
+    var gallery = it.images && it.images.length ? it.images : (poster ? [poster] : []);
+    if (gallery.length) {
+      return '<div class="relative w-full bg-black overflow-hidden" style="aspect-ratio:' + ratio + '">' +
+        '<img src="' + esc(gallery[0]) + '" alt="' + esc(it.title || "") + '" class="absolute inset-0 w-full h-full object-contain" onerror="this.style.opacity=0">' +
         "</div>";
     }
 
@@ -99,9 +107,12 @@
     return "";
   }
 
-  /* Punya video yang bisa diputar bersih? */
+  /* Punya video yang bisa diputar bersih? (video .mp4 / YouTube / foto slide) */
   function hasCleanVideo(it) {
-    return !!(cleanVideoUrl(it) || ytEmbed(it));
+    if (!it) return false;
+    if (cleanVideoUrl(it) || ytEmbed(it)) return true;
+    if (it.images && it.images.length) return true;
+    return false;
   }
 
   /* Link Google Maps universal untuk nama tempat. */
@@ -136,7 +147,15 @@
       ms("location_on", "text-[13px]", true) +
       '<span class="truncate">' + esc(label) + "</span></span>";
 
-    if (compact) return badge;
+    if (compact) {
+      /* Di kartu: badge lokasi + tombol pintas "Buka di Google Maps" (stopPropagation
+         karena kartu dibungkus <a> ke detail). */
+      var open = maps
+        ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" onclick="event.stopPropagation();event.preventDefault();window.open(this.href,\'_blank\',\'noopener\');" class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-full bg-primary ink-on-primary font-bold text-[11px]">' +
+          brand("maps", 12) + "<span>Buka di Google Maps</span></a>"
+        : "";
+      return '<div class="flex flex-col gap-1.5">' + badge + open + "</div>";
+    }
 
     var btn = maps
       ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
@@ -238,7 +257,7 @@
   }
 
   function itemImage(it, h) {
-    var t = thumbOf(it);
+    var t = thumbOf(it) || (it.images && it.images[0]) || "";
     if (t) {
       return '<img src="' + esc(t) + '" alt="' + esc(it.title) + '" loading="lazy" class="w-full ' + h + ' object-cover" onerror="this.style.opacity=0">';
     }
@@ -294,13 +313,15 @@
           ? '<div class="relative w-full bg-black" style="aspect-ratio:9/16">' +
             (isYouTube(it)
               ? '<iframe src="' + esc(ytEmbed(it)) + '" title="' + esc(it.title) + '" class="absolute inset-0 w-full h-full" style="border:0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
-              : '<video src="' + esc(cleanVideoUrl(it)) + '"' + (thumbOf(it) ? ' poster="' + esc(thumbOf(it)) + '"' : "") +
-                ' controls playsinline preload="none" class="absolute inset-0 w-full h-full object-contain bg-black"></video>') +
+              : (cleanVideoUrl(it)
+                ? '<video src="' + esc(cleanVideoUrl(it)) + '"' + (thumbOf(it) ? ' poster="' + esc(thumbOf(it)) + '"' : "") +
+                  ' controls playsinline webkit-playsinline preload="none" class="absolute inset-0 w-full h-full object-contain bg-black"></video>'
+                : '<img src="' + esc((it.images && it.images[0]) || thumbOf(it)) + '" alt="' + esc(it.title) + '" class="absolute inset-0 w-full h-full object-contain">')) +
             "</div>"
           : itemImage(it, "h-40")) +
         '<span class="absolute top-2 left-2 inline-flex items-center gap-1 bg-inverse ink-on-inverse px-2 py-1 rounded-full font-bold text-[12px]">' +
         brand(it.source, 12) + "<span>" + src + "</span></span>" +
-        (playable ? '<span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="w-11 h-11 rounded-full bg-black/45 ink-on-inverse flex items-center justify-center">' + ms("play_arrow", "text-[26px]", true) + "</span></span>" : "") +
+        (playable && cleanVideoUrl(it) ? '<span class="absolute top-2 right-2 pointer-events-none inline-flex items-center justify-center w-8 h-8 rounded-full bg-black/55 ink-on-inverse">' + ms("play_arrow", "text-[20px]", true) + "</span>" : "") +
         "</div>" +
         '<div class="px-1 pb-1 flex flex-col gap-1">' +
         '<h2 class="font-title font-bold text-[15px] ink leading-snug">' + esc(it.title) + "</h2>" +
@@ -658,26 +679,29 @@
      SCREEN: add item
      ====================================================================== */
   function tambah() {
-    return '<main class="screen relative min-h-screen w-full overflow-x-hidden flex flex-col justify-between pb-6 screen-enter" ' + bgStyle() + ">" +
+    var chips = ['kuliner', 'liburan', 'barang', 'kado'].map(function (k, i) {
+      var on = i === 0;
+      return '<button type="button" data-cat="' + k + '" class="px-3.5 py-2 rounded-full font-bold text-[12px] transition-colors ' +
+        (on ? "bg-primary ink-on-primary" : "surface-muted ink-muted border border-line") + '">' + catLabel(k) + "</button>";
+    }).join("");
+
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden flex flex-col pb-6 screen-enter" ' + bgStyle() + ">" +
       '<div class="aurora -top-14 -right-14 w-60 h-60 bg-aurora-peach opacity-45"></div>' +
-      '<div class="relative z-10 flex flex-col gap-4">' +
+      '<div class="relative z-10 flex flex-col gap-4 pb-28">' +
       '<header class="px-5 pt-5 pb-1 flex items-center justify-between gap-3">' +
       '<a href="#/home" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("arrow_back", "text-[20px]", false) + "</a>" +
-      '<h1 class="font-headline font-semibold text-[20px] leading-[26px] ink">Tambah Wishlist</h1>' +
+      '<h1 class="font-headline font-semibold text-[22px] leading-[26px] ink">Tambah Wishlist</h1>' +
       '<div class="w-10"></div></header>' +
 
-      '<section class="px-5 flex flex-col gap-2">' +
+      '<section class="px-5 flex flex-col gap-2.5">' +
       '<div class="flex items-center justify-between gap-2">' +
-      '<span class="font-bold text-[12px] ink">Tempel Link / Bagikan dari Aplikasi</span>' +
-      '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-3 py-1 rounded-full font-bold text-[12px]">' + ms("auto_awesome", "text-[12px]", false) + "<span>Auto</span></span></div>" +
+      '<span class="font-bold text-[12px] ink inline-flex items-center gap-1.5">' + ms("link", "text-[16px] ink-primary", false) + "Tempel Link / Bagikan dari Aplikasi</span>" +
+      '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-3 py-1 rounded-full font-bold text-[11px]">' + ms("auto_awesome", "text-[12px]", false) + "<span>Auto</span></span></div>" +
       '<label class="relative flex items-center">' +
-      ms("link", "absolute left-3 text-[18px] ink-primary", false) +
-      '<input id="add-url" type="url" value="" placeholder="https://vt.tiktok.com/... atau link IG / Maps" aria-label="Link TikTok, Instagram, atau Google Maps" class="ifield pl-10">' +
+      '<input id="add-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="" placeholder="https://vt.tiktok.com/... · instagram.com/reel/... · Maps" aria-label="Link TikTok, Instagram, atau Google Maps" class="ifield pl-4 pr-10 py-3 text-[13px]">' +
+      '<button type="button" id="btn-paste-link" aria-label="Tempel dari clipboard" class="absolute right-1.5 inline-flex items-center justify-center w-9 h-9 rounded-full bg-secondary-container ink-on-secondary">' + ms("content_paste", "text-[17px]", false) + "</button>" +
       "</label>" +
-      '<div class="flex items-center gap-2 pt-1">' +
-      '<button type="button" id="btn-paste-link" class="btn-ghost flex-1 px-3 py-2.5 text-[12px]">' + ms("content_paste", "text-[15px]", false) + "<span>Tempel dari Clipboard</span></button>" +
-      '<button type="button" id="btn-share-link" class="btn-ghost flex-1 px-3 py-2.5 text-[12px]">' + ms("share", "text-[15px]", false) + "<span>Bagikan Link</span></button>" +
-      "</div>" +
+      '<p class="text-[11px] ink-muted leading-snug">Didukung: TikTok, Instagram Reels &amp; share link, YouTube, Google Maps, Shopee. Video, caption &amp; lokasi diambil otomatis.</p>' +
       '<div id="link-preview" class="hidden surface card-paper p-3 flex-col gap-3"></div>' +
       "</section>" +
 
@@ -685,30 +709,32 @@
       '<article class="surface card-paper p-4 shadow-sm flex flex-col gap-4">' +
       '<div class="flex flex-col gap-1.5">' +
       '<label class="font-bold text-[11px] ink-muted uppercase tracking-wider" for="add-title">Judul</label>' +
-      '<input id="add-title" type="text" value="" placeholder="Contoh: Kopi Tuku Weekend Box" aria-label="Judul Wishlist" class="ifield font-headline font-semibold text-[18px] leading-[24px] px-3 py-2.5"></div>' +
+      '<input id="add-title" type="text" value="" placeholder="Contoh: Kopi Tuku Weekend Box" aria-label="Judul Wishlist" class="ifield font-headline font-semibold text-[17px] leading-[24px] px-3 py-2.5"></div>' +
 
       '<div class="flex flex-col gap-1.5">' +
       '<label class="font-bold text-[11px] ink-muted uppercase tracking-wider" for="add-desc">Caption / Catatan</label>' +
-      '<textarea id="add-desc" rows="2" placeholder="Otomatis dari caption TikTok / Instagram" aria-label="Caption" class="ifield text-[13px] leading-[19px] px-3 py-2.5"></textarea></div>' +
+      '<textarea id="add-desc" rows="3" placeholder="Otomatis dari caption TikTok / Instagram" aria-label="Caption" class="ifield text-[13px] leading-[19px] px-3 py-2.5 resize-none"></textarea></div>' +
+
+      '<div class="flex flex-col gap-1.5">' +
+      '<label class="font-bold text-[11px] ink-muted uppercase tracking-wider" for="add-location">Lokasi <span class="normal-case tracking-normal font-normal">(opsional — auto dari caption)</span></label>' +
+      '<div class="relative flex items-center">' +
+      ms("location_on", "absolute left-3 text-[18px] ink-primary", false) +
+      '<input id="add-location" type="text" value="" placeholder="Nama tempat / kafe / kota" aria-label="Lokasi" class="ifield pl-10 px-3 py-2.5 text-[13px]"></div></div>' +
 
       '<div class="flex flex-col gap-2">' +
       '<span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Kategori</span>' +
-      '<div class="flex flex-wrap gap-2" id="add-cats">' +
-      ['kuliner', 'liburan', 'barang', 'kado'].map(function (k, i) {
-        var on = i === 0;
-        return '<button type="button" data-cat="' + k + '" class="px-3 py-1.5 rounded-full font-bold text-[12px] ' +
-          (on ? "bg-secondary-container ink-on-secondary" : "surface-muted ink-muted border border-line") + '">' + catLabel(k) + "</button>";
-      }).join("") +
-      "</div></div>" +
+      '<div class="flex flex-wrap gap-2" id="add-cats">' + chips + "</div></div>" +
 
       '<div class="flex flex-col gap-1.5">' +
       '<label class="font-bold text-[11px] ink-muted uppercase tracking-wider" for="add-price">Estimasi Harga</label>' +
-      '<input id="add-price" type="text" inputmode="numeric" value="" placeholder="100000" class="ifield font-title font-bold text-[15px] tabular-nums px-3 py-2.5"></div>' +
+      '<div class="relative flex items-center">' +
+      '<span class="absolute left-3 text-[13px] font-bold ink-muted">Rp</span>' +
+      '<input id="add-price" type="text" inputmode="numeric" value="" placeholder="100000" class="ifield pl-9 font-title font-bold text-[15px] tabular-nums px-3 py-2.5"></div></div>' +
       "</article></section>" +
 
       "</div>" +
 
-      '<footer class="relative z-10 px-5 pt-4">' +
+      '<footer class="fixed left-0 right-0 bottom-0 z-20 px-5 pt-3 pb-4" style="background:linear-gradient(to top, var(--app-bg) 70%, transparent)">' +
       '<button type="button" data-action="save-item" class="btn-primary w-full px-5 py-4 text-[14px] shadow-md">' +
       ms("bookmark_add", "text-[18px]", false) + "<span>Simpan ke Wishlist Berdua</span></button>" +
       "</footer></main>";
@@ -798,11 +824,33 @@
         '<div class="w-10 h-10 rounded-full bg-secondary-container ink-on-secondary overflow-hidden shrink-0 flex items-center justify-center font-title font-bold">' +
         (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="" class="w-full h-full object-cover">' : esc(nm.slice(0, 1))) + "</div>" +
         '<div class="flex flex-col min-w-0"><span class="font-bold text-[14px] ink truncate">' + esc(nm) + "</span>" +
-        '<span class="text-[12px] ink-muted truncate">' + esc(u.email || "") + "</span></div></div>" +
+        '<span class="text-[12px] ink-muted truncate">' + esc(u.email || (u.local ? "Mode lokal (HP ini saja)" : "")) + "</span></div></div>" +
         '<button type="button" data-action="logout" class="btn-ghost w-full px-4 py-3 text-[13px]">' + ms("logout", "text-[17px]", false) + "<span>Keluar</span></button>";
     } else {
-      body = '<button type="button" data-action="login-google" class="w-full px-4 py-3 text-[14px] rounded-full font-bold inline-flex items-center justify-center gap-2 surface ink border border-line active:scale-[.98] transition-transform">' +
+      var st = window.Auth && Auth.loadSettings ? Auth.loadSettings() : {};
+      var providerOff = st.googleDisabled === true;
+      var notice = providerOff
+        ? '<div class="rounded-2xl p-3 bg-aurora-peach border border-line flex items-start gap-2">' +
+          ms("info", "text-[18px] ink-primary", false) +
+          '<div class="flex flex-col gap-1">' +
+          '<span class="font-bold text-[12px] ink">Login Google belum aktif di server</span>' +
+          '<span class="text-[12px] ink-muted leading-relaxed">Provider Google belum dinyalakan di Supabase. Sementara ini kamu tetap bisa pakai Withlis: <b>sinkron lewat kode pasangan</b> atau <b>login email (OTP)</b>. Kalau kamu admin, aktifkan di Supabase → Authentication → Providers → Google.</span>' +
+          "</div></div>"
+        : "";
+      body = notice +
+        '<button type="button" data-action="login-google" class="w-full px-4 py-3 text-[14px] rounded-full font-bold inline-flex items-center justify-center gap-2 surface ink border border-line active:scale-[.98] transition-transform">' +
         googleIcon() + "<span>Masuk dengan Google</span></button>" +
+        '<div class="flex flex-col gap-1.5">' +
+        '<span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Atau masuk pakai email (kode OTP 6 angka)</span>' +
+        '<div class="flex gap-2">' +
+        '<input id="otp-email" type="email" inputmode="email" autocomplete="email" placeholder="nama@email.com" class="ifield flex-1 text-[13px]">' +
+        '<button type="button" data-action="otp-send" class="btn-ghost px-3 py-2 text-[12px] shrink-0">' + ms("send", "text-[15px]", false) + "<span>Kirim</span></button>" +
+        "</div>" +
+        '<div class="flex gap-2">' +
+        '<input id="otp-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 angka" class="ifield flex-1 text-[13px] tracking-[0.3em] tabular-nums">' +
+        '<button type="button" data-action="otp-verify" class="btn-primary px-3 py-2 text-[12px] shrink-0">Verifikasi</button>' +
+        "</div></div>" +
+        '<button type="button" data-action="login-local" class="btn-ghost w-full px-4 py-3 text-[13px]">' + ms("smartphone", "text-[17px]", false) + "<span>Lanjut tanpa akun (mode lokal)</span></button>" +
         '<button type="button" data-action="open-waitlist" class="btn-ghost w-full px-4 py-3 text-[13px]">' + ms("confirmation_number", "text-[17px]", false) + "<span>Punya kode undangan? Gabung waitlist</span></button>";
     }
     return '<section class="flex flex-col gap-3">' +

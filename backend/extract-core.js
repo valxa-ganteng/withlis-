@@ -70,6 +70,16 @@ export function detectPlatform(url) {
   return null;
 }
 
+/** Ambil jenis + id post Instagram dari URL (reel/p/tv), termasuk share link. */
+export function instagramIdOf(url) {
+  const m = String(url || "").match(
+    /instagram\.com\/(?:[^\/\?#]+\/)?(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i
+  );
+  if (!m) return null;
+  const type = m[1].toLowerCase().startsWith("reel") ? "reel" : m[1].toLowerCase();
+  return { type, id: m[2] };
+}
+
 export function extractYoutubeId(url) {
   const u = String(url || "");
   let m = u.match(/[?&]v=([A-Za-z0-9_-]{11})/);
@@ -275,18 +285,34 @@ async function fetchTikTok(url) {
   };
 }
 
-/** Instagram — ambil og:video / og:image / og:description dari HTML publik. */
+/** Instagram — ambil og:video / og:image / og:description dari HTML publik.
+ *  Mendukung juga link pendek `instagram.com/share/...` (dicek lewat /embed/).
+ *  Kalau IG memaksa login wall → fallback ke oEmbed API publik. */
 async function fetchInstagram(url) {
-  const r = await fetch(url, {
-    headers: {
-      "User-Agent": UA_MOBILE,
-      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "Accept-Language": "en-US,en;q=0.9",
-    },
-    redirect: "follow",
-  });
-  const html = await r.text();
-  if (!html || html.length < 500) return { ok: false, reason: "ig_empty" };
+  const info = instagramIdOf(url);
+  const targets = [];
+  if (info) {
+    targets.push(`https://www.instagram.com/${info.type}/${info.id}/`);
+    targets.push(`https://www.instagram.com/${info.type}/${info.id}/embed/captioned/`);
+  }
+  targets.push(url);
+
+  let html = "";
+  for (const target of targets) {
+    try {
+      const r = await fetch(target, {
+        headers: {
+          "User-Agent": UA_MOBILE,
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        redirect: "follow",
+      });
+      const body = await r.text();
+      if (body && body.length > 500) { html = body; break; }
+    } catch (_) { /* coba target berikutnya */ }
+  }
+  if (!html) return { ok: false, reason: "ig_empty" };
 
   const grab = (prop) => {
     const re1 = new RegExp(
@@ -311,8 +337,29 @@ async function fetchInstagram(url) {
     if (m) videoUrl = m[1].replace(/\\u0026/g, "&").replace(/\\\//g, "/");
   }
 
-  const thumbnail = grab("og:image");
-  const caption = grab("og:description") || grab("og:title");
+  let thumbnail = grab("og:image");
+  let caption = grab("og:description") || grab("og:title");
+  let author = "";
+
+  // oEmbed publik Instagram (caption + thumbnail) — cadangan saat og: kosong
+  if ((!caption || !thumbnail) && info) {
+    try {
+      const oe = await fetch(
+        `https://graph.facebook.com/v18.0/instagram_oembed?url=${encodeURIComponent(
+          `https://www.instagram.com/${info.type}/${info.id}/`
+        )}`,
+        { headers: { "User-Agent": UA_DESKTOP } }
+      );
+      if (oe.ok) {
+        const j = await oe.json();
+        if (j) {
+          if (!caption && j.title) caption = stripTags(j.title);
+          if (!thumbnail && j.thumbnail_url) thumbnail = j.thumbnail_url;
+          if (j.author_name) author = j.author_name;
+        }
+      }
+    } catch (_) { /* abaikan */ }
+  }
 
   // login wall → tidak ada metadata
   if (!caption && !thumbnail && !videoUrl) {
@@ -329,7 +376,7 @@ async function fetchInstagram(url) {
       thumbnail,
       video_url: "",
       video_size: 0,
-      author: "",
+      author,
     };
   }
   return {
@@ -341,7 +388,7 @@ async function fetchInstagram(url) {
     thumbnail,
     video_url: videoUrl,
     video_size: 0,
-    author: "",
+    author,
   };
 }
 

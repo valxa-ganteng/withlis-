@@ -37,17 +37,29 @@ supabase/schema.sql   # DDL tabel withlis_space + bucket storage wishlist-media
 Tempel link TikTok / Instagram / YouTube → app mengambil video bersih (tanpa watermark),
 thumbnail, judul, caption, dan **mendeteksi nama tempat** di caption untuk link Google Maps.
 
-- **TikTok** — `tikwm.com` (CORS `*`), dapat `.mp4` tanpa watermark + cover + judul.
+- **TikTok** — `tikwm.com` (CORS `*`) dengan `&hd=1`: ambil `hdplay` (`.mp4` tanpa
+  watermark), cover, judul, author. Slide foto TikTok (`images[]`) ikut ditangani.
 - **YouTube** — oEmbed + thumbnail HD (`maxresdefault` → `hqdefault`), diputar lewat
   iframe `youtube-nocookie.com/embed/<id>?modestbranding=1&rel=0&controls=1`.
-- **Instagram** — `og:video` / `og:image` / `og:description` (tanpa login). Kalau akun
-  privat / login wall, app jatuh mulus ke input manual.
-- **Lokasi** — parser caption: penanda `📍`, `Lokasi:`, `Alamat:`, `Address:` dan frasa
-  `di <Nama Tempat>`; hasil → `locationName` + `mapsUrl`
+- **Instagram** — `instagram.com/share/...` di-resolve dulu ke URL kanonik (bridge native
+  → fetch → microlink). Lalu coba `og:video` / `og:image` / `og:description` dari HTML
+  publik. **Catatan 2026:** Instagram memasang `X-Frame-Options: DENY` di halaman utama
+  *dan* `/embed/`, serta menampilkan gate "Watch this reel in the app" untuk pengunjung
+  tanpa login — jadi video `.mp4` biasanya tidak bisa diambil otomatis. App tidak
+  memblokir: cover/caption kalau ada tetap dipakai, kalau tidak user diarahkan mengisi
+  judul + caption manual (field lokasi tetap tersedia).
+- **Lokasi** — parser caption: penanda `📍`, `Lokasi:`, `Alamat:`, `Address:`, `Tempat:`
+  dan frasa `di` / `ke` / `kawasan` + `Nama Tempat` (kapital), plus suffix tempat
+  (Cafe, Warung, Pantai, Villa, …) dan hint kota (Jakarta, Bandung, Bali, Labuan Bajo, …).
+  Hasil → `locationName` + `mapsUrl`
   (`https://www.google.com/maps/search/?api=1&query=...`). Tanpa API berbayar.
-- **Pemutar** — `<video poster controls playsinline preload="metadata">` untuk TikTok/IG,
-  iframe minimalis untuk YouTube. Kartu wishlist menampilkan badge lokasi + tombol
-  **Buka di Google Maps**.
+  Field **Lokasi** di form Tambah bisa diisi manual dan selalu menang atas hasil deteksi.
+- **Pemutar** — `<video controls playsinline webkit-playsinline preload="metadata">` untuk
+  TikTok/IG (poster cover), iframe minimalis untuk YouTube, galeri untuk slide foto.
+  Kartu wishlist menampilkan badge lokasi + tombol **Buka di Google Maps**, dan video
+  bisa langsung diputar di kartu (tap untuk play).
+- **Backend mati** — kalau Edge Function belum di-deploy (404 / CORS gagal), endpoint
+  di-skip 5 menit (`backendDeadUntil`) supaya parse berikutnya tidak lambat.
 
 ### Deploy backend (opsional tapi disarankan)
 
@@ -83,7 +95,7 @@ window.WITHLIS_SUPABASE = { url: "https://<ref>.supabase.co", key: "sb_publishab
 
 Jalankan `supabase/schema.sql` di Supabase → SQL Editor → Run (sekali saja).
 
-### Login Google
+### Login
 
 Provider Google **belum aktif** di project Supabase default. Untuk mengaktifkannya:
 
@@ -92,10 +104,23 @@ Provider Google **belum aktif** di project Supabase default. Untuk mengaktifkann
    (OAuth client type = Web, Authorized redirect URI =
    `https://<ref>.supabase.co/auth/v1/callback`)
 3. Tambahkan redirect URL app di Supabase → Authentication → URL Configuration:
-   `https://valxa-ganteng.github.io/withlis-/`
+   `https://valxa-ganteng.github.io/withlis-/` (dan `https://localhost` untuk APK)
 
 Aplikasi memakai alur **OAuth 2.0 Authorization Code + PKCE** (tanpa client secret di
 browser), jadi otomatis aman untuk PWA + APK.
+
+**Kalau provider Google belum aktif** (kondisi sekarang), tombol *Masuk dengan Google*
+tidak lagi melempar user ke halaman error Supabase:
+
+- Sebelum redirect, `Auth.checkGoogleProvider()` memanggil `GET /auth/v1/settings` dan
+  membaca `external.google`. Kalau `false`, app menyimpan `googleDisabled` dan
+  menampilkan kartu panduan **"Login Google belum aktif di server"** — tanpa white screen.
+- Tersedia **login Email OTP** (`POST /auth/v1/otp` → `POST /auth/v1/verify`): user
+  memasukkan email, dapat kode 6 digit, lalu verifikasi. Tidak butuh provider eksternal.
+- Tersedia **"Lanjut tanpa akun (mode lokal)"** — session lokal (`user.local = true`),
+  data tetap tersimpan di perangkat dan sinkron lewat kode pairing.
+- Error dari Supabase di URL (`?error=...` / `?error_description=...`) dibersihkan dari
+  address bar dan ditampilkan sebagai toast, bukan crash.
 
 ## Waitlist
 
@@ -120,9 +145,20 @@ Notifikasi memakai Web Notifications API + service worker (`sw.js`):
   memicu notifikasi saat sinkronisasi polling mendeteksi state remote yang lebih baru.
 - `sw.js` juga punya handler `push` untuk web push / FCM dari shell Android.
 
-## Widget Android
+## Widget & Share Android
 
-Widget membaca ringkasan dari `localStorage` lewat jembatan `WithlisNative.updateWidget`.
+- Widget membaca ringkasan dari `localStorage` lewat jembatan `WithlisNative.updateWidget`.
+- Tombol **Bagikan** TikTok/IG/Maps di Android mengirim teks lewat `ACTION_SEND`; shell
+  native memanggil `window.WithlisOnShare(text)` atau menulis
+  `localStorage["withlis.share.pending"]` yang dibaca saat app dibuka → langsung diisi ke
+  form Tambah dan di-parse otomatis.
+- `WithlisNative.resolveUrl(url, cbId)` dipakai untuk mengikuti redirect link pendek
+  (`vm.tiktok.com`, `instagram.com/share/...`) — callback lewat `window.__withlisResolve`.
+
+## Service worker
+
+`sw.js` cache `withlis-v7` (naik dari v6): aset app di-precache, request jaringan
+fallback ke cache. Naikkan versi kalau ada perubahan aset besar.
 
 ## Menjalankan lokal
 

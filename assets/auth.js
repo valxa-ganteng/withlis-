@@ -49,20 +49,133 @@
   }
 
   /* ---------- OAuth Google ---------- */
+  var SETTINGS_KEY = "withlis.auth.settings.v1";
+
+  function loadSettings() {
+    try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function saveSettings(s) {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s || {})); } catch (e) {}
+  }
+
+  function authHeaders() {
+    return { "apikey": ANON, "Authorization": "Bearer " + ANON, "Content-Type": "application/json" };
+  }
+
+  /**
+   * Cek ke Supabase apakah provider Google sudah aktif (/auth/v1/settings).
+   * Mengembalikan { enabled, external: [] }. Tidak pernah reject.
+   */
+  function checkGoogleProvider() {
+    if (!URL_BASE || !ANON) return Promise.resolve({ enabled: false, reason: "no_config" });
+    return fetch(URL_BASE + "/auth/v1/settings", { headers: { "apikey": ANON } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) return { enabled: false, reason: "settings_unavailable" };
+        var ext = j.external || {};
+        var enabled = !!(ext.google === true || (ext.google && ext.google.enabled));
+        var list = [];
+        for (var k in ext) { if (ext[k] === true || (ext[k] && ext[k].enabled)) list.push(k); }
+        return { enabled: enabled, external: list };
+      })
+      .catch(function () { return { enabled: false, reason: "offline" }; });
+  }
+
+  function safeRedirect() {
+    return location.origin + location.pathname;
+  }
+
+  /**
+   * Sign in Google. Sebelum redirect, cek dulu apakah provider aktif.
+   * Kalau provider BELUM aktif di Supabase → TIDAK redirect (tidak pernah
+   * berakhir di halaman error putih); balik Promise.reject dengan
+   * err.code = "provider_disabled" supaya UI menampilkan panduan + fallback.
+   */
   function signInGoogle() {
-    if (!URL_BASE) return Promise.reject(new Error("Supabase belum dikonfigurasi"));
-    var verifier = randomStr(48);
-    return sha256(verifier).then(function (challenge) {
-      try {
-        sessionStorage.setItem(PKCE_KEY, verifier);
-      } catch (e) {}
-      var redirect = location.origin + location.pathname;
-      var url = URL_BASE + "/auth/v1/authorize?provider=google" +
-        "&code_challenge=" + encodeURIComponent(challenge) +
-        "&code_challenge_method=s256" +
-        "&redirect_to=" + encodeURIComponent(redirect);
-      location.href = url;
+    if (!URL_BASE) {
+      var e0 = new Error("Supabase belum dikonfigurasi");
+      e0.code = "no_config";
+      return Promise.reject(e0);
+    }
+    return checkGoogleProvider().then(function (st) {
+      if (!st.enabled) {
+        var err = new Error("Provider Google belum aktif di Supabase");
+        err.code = "provider_disabled";
+        err.external = st.external || [];
+        throw err;
+      }
+      var verifier = randomStr(48);
+      return sha256(verifier).then(function (challenge) {
+        try { sessionStorage.setItem(PKCE_KEY, verifier); } catch (e) {}
+        var url = URL_BASE + "/auth/v1/authorize?provider=google" +
+          "&redirect_to=" + encodeURIComponent(safeRedirect()) +
+          "&code_challenge=" + encodeURIComponent(challenge) +
+          "&code_challenge_method=s256";
+        location.href = url;
+        return { redirecting: true };
+      });
     });
+  }
+
+  /* Fallback: login email OTP (magic link / kode 6 digit) lewat Supabase —
+     jalan walau provider Google belum aktif, asal Email provider aktif. */
+  function signInEmailOtp(email) {
+    email = String(email || "").trim();
+    if (!email || email.indexOf("@") < 1) return Promise.reject(new Error("Email belum valid"));
+    if (!URL_BASE) return Promise.reject(new Error("Supabase belum dikonfigurasi"));
+    return fetch(URL_BASE + "/auth/v1/otp", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ email: email, create_user: true, gotrue_meta_security: {} })
+    }).then(function (r) {
+      if (r.ok) return { ok: true };
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        var e = new Error(j.msg || j.message || j.error_description || ("http_" + r.status));
+        e.code = (j.error_code || j.error || "").toString();
+        throw e;
+      });
+    });
+  }
+
+  function verifyEmailOtp(email, token) {
+    email = String(email || "").trim();
+    token = String(token || "").replace(/\D/g, "");
+    if (!email || token.length !== 6) return Promise.reject(new Error("Kode OTP harus 6 angka"));
+    return fetch(URL_BASE + "/auth/v1/verify", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ type: "email", email: email, token: token })
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.access_token) throw new Error("Kode salah atau kedaluwarsa");
+        var u = j.user || {};
+        var meta = u.user_metadata || {};
+        var session = {
+          access_token: j.access_token,
+          refresh_token: j.refresh_token || "",
+          user: {
+            id: u.id || "",
+            email: u.email || email,
+            name: meta.full_name || meta.name || (u.email || email).split("@")[0],
+            avatar: meta.avatar_url || meta.picture || ""
+          }
+        };
+        saveSession(session);
+        return session;
+      });
+  }
+
+  /* Mode offline / lokal (tanpa akun): cukup simpan nama panggilan di HP. */
+  function signInLocal(name) {
+    name = String(name || "").trim() || "Pasangan";
+    var session = {
+      local: true,
+      access_token: "",
+      refresh_token: "",
+      user: { id: "local", email: "", name: name, avatar: "" }
+    };
+    saveSession(session);
+    return session;
   }
 
   function exchangeCode(code) {
@@ -184,12 +297,28 @@
   /* ---------- boot: tangani callback OAuth (?code=...) ---------- */
   function init() {
     var params = new URLSearchParams(location.search || "");
+    var hashQ = (location.hash || "").indexOf("#?") === 0 ? new URLSearchParams(location.hash.slice(2)) : null;
     var code = params.get("code");
-    if (code && params.get("state") !== null) {
+    var errDesc = params.get("error_description") || params.get("error") || (hashQ && hashQ.get("error_description")) || "";
+    var codeVerifier = params.get("code_verifier") || "";
+
+    // Provider belum aktif / ditolak Supabase → jangan tampilkan halaman putih,
+    // simpan alasannya lalu bersihkan URL.
+    if (errDesc) {
+      saveSettings({ lastError: String(errDesc), at: Date.now() });
+      try {
+        var cleanErr = location.origin + location.pathname + "#/kita";
+        history.replaceState(null, "", cleanErr);
+      } catch (e) {}
+      return Promise.resolve(user());
+    }
+
+    if (code) {
+      if (codeVerifier) { try { sessionStorage.setItem(PKCE_KEY, codeVerifier); } catch (e) {} }
       return exchangeCode(code).then(function (s) {
         // bersihkan query dari URL
         try {
-          var clean = location.origin + location.pathname + (location.hash || "#/kita");
+          var clean = location.origin + location.pathname + (location.hash && location.hash.indexOf("#/") === 0 ? location.hash : "#/kita");
           history.replaceState(null, "", clean);
         } catch (e) {}
         return s;
@@ -202,11 +331,17 @@
     init: init,
     user: user,
     signInGoogle: signInGoogle,
+    checkGoogleProvider: checkGoogleProvider,
+    signInEmailOtp: signInEmailOtp,
+    verifyEmailOtp: verifyEmailOtp,
+    signInLocal: signInLocal,
     signOut: signOut,
     joinWaitlist: joinWaitlist,
     checkCode: checkCode,
     normCode: normCode,
     genCode: genCode,
-    localList: localList
+    localList: localList,
+    loadSettings: loadSettings,
+    saveSettings: saveSettings
   };
 })();

@@ -82,8 +82,8 @@
       cats.forEach(function (b) {
         b.addEventListener("click", function () {
           cats.forEach(function (x) {
-            x.className = "px-3 py-1 rounded-full font-bold text-[12px] " +
-              (x === b ? "bg-secondary-container ink-on-secondary" : "surface-muted ink-muted border border-line");
+            x.className = "px-3.5 py-2 rounded-full font-bold text-[12px] transition-colors " +
+              (x === b ? "bg-primary ink-on-primary" : "surface-muted ink-muted border border-line");
           });
         });
       });
@@ -188,8 +188,45 @@
       openModal(Screens.inviteModal());
     } else if (act === "login-google") {
       if (!window.Auth || !Auth.signInGoogle) { toast("Login belum siap"); return; }
-      toast("Mengarahkan ke Google…");
-      Auth.signInGoogle().catch(function () { toast("Login Google belum tersedia — aktifkan provider Google di Supabase"); });
+      if (el) { el.disabled = true; el.style.opacity = ".6"; }
+      Auth.signInGoogle().then(function (res) {
+        if (res && res.redirecting) toast("Mengarahkan ke Google…");
+      }).catch(function (err) {
+        var code = err && err.code;
+        if (code === "provider_disabled") {
+          if (Auth.saveSettings) Auth.saveSettings({ googleDisabled: true, at: Date.now() });
+          render();
+          toast("Login Google belum aktif — pakai email OTP / mode lokal dulu ya");
+        } else {
+          toast((err && err.message) || "Login Google gagal — coba lagi");
+        }
+      });
+    } else if (act === "otp-send") {
+      var oe = (document.getElementById("otp-email") || {}).value || "";
+      if (!window.Auth || !Auth.signInEmailOtp) { toast("Belum tersedia"); return; }
+      toast("Mengirim kode…");
+      Auth.signInEmailOtp(oe).then(function () {
+        toast("Kode 6 angka sudah dikirim ke email 📩");
+        var c = document.getElementById("otp-code"); if (c) c.focus();
+      }).catch(function (err) {
+        var msg = (err && err.message) || "Gagal kirim kode";
+        if (/not.*enabled|disabled|signup/i.test(msg)) msg = "Login email belum aktif di server";
+        toast(msg);
+      });
+    } else if (act === "otp-verify") {
+      var ve = (document.getElementById("otp-email") || {}).value || "";
+      var vc = (document.getElementById("otp-code") || {}).value || "";
+      Auth.verifyEmailOtp(ve, vc).then(function (s) {
+        if (!s) throw new Error("Kode salah atau kedaluwarsa");
+        render();
+        toast("Berhasil masuk ✨");
+      }).catch(function (err) { toast((err && err.message) || "Verifikasi gagal"); });
+    } else if (act === "login-local") {
+      if (window.Auth && Auth.signInLocal) {
+        Auth.signInLocal(Store.get().profile.name);
+        render();
+        toast("Mode lokal aktif — data tetap di HP ini");
+      }
     } else if (act === "logout") {
       if (window.Auth) Auth.signOut();
       render();
@@ -334,25 +371,49 @@
       return '<div class="flex items-center gap-3">' + badge +
         '<span class="text-[13px] ink-muted">Membaca link ' + p.platform + '…</span></div>';
     }
-    var hasVideo = !!(p.videoUrl || p.youtubeEmbed);
+    var video = p.videoUrl || "";
+    var yt = p.youtubeEmbed || "";
+    var hasVideo = !!(video || yt);
     var loc = p.locationName || p.location_name || "";
-    return '<div class="flex items-start gap-3">' +
-      (p.thumb || p.poster
-        ? '<div class="w-14 h-14 rounded-xl overflow-hidden bg-muted shrink-0"><img src="' + esc(p.thumb || p.poster) + '" alt="" class="w-full h-full object-cover" onerror="this.style.opacity=0"></div>'
-        : '<div class="w-14 h-14 rounded-xl bg-muted shrink-0 flex items-center justify-center ink-muted">' + badge + "</div>") +
-      '<div class="flex flex-col gap-1 min-w-0">' +
-      '<span class="inline-flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider ink-primary">' + badge + esc(p.platform) + (p.kind === "video" ? " · Video" : p.kind === "reel" ? " · Reel" : "") + "</span>" +
-      '<span class="font-title font-bold text-[14px] ink leading-snug">' + esc(title) + "</span>" +
+    var maps = p.mapsUrl || "";
+    var thumb = p.thumb || p.poster || "";
+    var media = "";
+    if (video) {
+      media = '<div class="relative w-full rounded-xl overflow-hidden bg-black" style="aspect-ratio:9/16;max-height:260px">' +
+        '<video src="' + esc(video) + '"' + (thumb ? ' poster="' + esc(thumb) + '"' : "") +
+        ' controls playsinline webkit-playsinline preload="metadata" class="absolute inset-0 w-full h-full object-contain"></video></div>';
+    } else if (yt) {
+      media = '<div class="relative w-full rounded-xl overflow-hidden bg-black" style="aspect-ratio:16/9">' +
+        '<iframe src="' + esc(yt) + '" title="' + esc(title) + '" class="absolute inset-0 w-full h-full" style="border:0" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>';
+    } else if (thumb) {
+      media = '<div class="w-16 h-16 rounded-xl overflow-hidden bg-muted shrink-0"><img src="' + esc(thumb) + '" alt="" class="w-full h-full object-cover" onerror="this.style.opacity=0"></div>';
+    }
+    var head = '<div class="flex items-start gap-3">' +
+      (video || yt ? "" : (thumb
+        ? media
+        : '<div class="w-16 h-16 rounded-xl bg-muted shrink-0 flex items-center justify-center ink-muted">' + badge + "</div>")) +
+      '<div class="flex flex-col gap-1 min-w-0 flex-1">' +
+      '<span class="inline-flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider ink-primary">' + badge + esc(p.platform || "Link") +
+      (p.kind === "video" ? " · Video" : p.kind === "reel" ? " · Reel" : p.kind === "photo" ? " · Foto" : "") + "</span>" +
+      '<span class="font-title font-bold text-[14px] ink leading-snug line-clamp-2">' + esc(title) + "</span>" +
       (p.desc ? '<span class="text-[12px] ink-muted line-clamp-2">' + esc(p.desc) + "</span>" : "") +
       (hasVideo
         ? '<span class="text-[11px] ink-success font-bold inline-flex items-center gap-1">' + ms("play_circle", "text-[13px]", true) + "Video bersih siap diputar</span>"
-        : ((p.source === "tiktok" || p.source === "instagram")
-          ? '<span class="text-[11px] ink-muted inline-flex items-center gap-1">' + ms("info", "text-[13px]", false) + "Video belum bisa diambil — isi manual ya</span>"
-          : "")) +
-      (loc
-        ? '<span class="text-[11px] ink-primary font-bold inline-flex items-center gap-1">' + ms("location_on", "text-[13px]", true) + esc(loc) + "</span>"
-        : "") +
+        : ((p.source === "instagram" || p.reason === "ig_login_required")
+          ? '<span class="text-[11px] ink-muted inline-flex items-start gap-1">' + ms("info", "text-[13px] shrink-0", false) + "<span>Instagram membatasi akses tanpa login. Judul &amp; caption sudah bisa kamu isi manual — atau tempel link TikTok/YouTube biar otomatis.</span></span>"
+          : ((p.source === "tiktok")
+            ? '<span class="text-[11px] ink-muted inline-flex items-center gap-1">' + ms("info", "text-[13px]", false) + "Video belum bisa diambil otomatis — isi judul &amp; caption manual ya</span>"
+            : ""))) +
       "</div></div>";
+
+    var foot = "";
+    if (loc || maps) {
+      foot += '<div class="flex items-center gap-2 flex-wrap">' +
+        (loc ? '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-2.5 py-1 rounded-full font-bold text-[11px]">' + ms("location_on", "text-[13px]", true) + '<span class="truncate max-w-[200px]">' + esc(loc) + "</span></span>" : "") +
+        (maps ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary ink-on-primary font-bold text-[11px]">' + (brandSvg ? brandSvg("maps", 12) : "") + "<span>Buka di Google Maps</span></a>" : "") +
+        "</div>";
+    }
+    return media + head + foot;
   }
 
   function setPreview(p, status) {
@@ -367,9 +428,11 @@
     _linkMeta = p;
     var t = document.getElementById("add-title");
     var d = document.getElementById("add-desc");
+    var l = document.getElementById("add-location");
     if (t && !t.value.trim() && p.title) t.value = p.title;
-    if (d && !d.value.trim() && p.desc) d.value = p.desc;
-    if (p.thumb) setPreview(p, "ok");
+    if (d && !d.value.trim() && (p.desc || p.caption)) d.value = p.desc || p.caption;
+    if (l && !l.value.trim() && (p.locationName || p.location_name)) l.value = p.locationName || p.location_name;
+    if (p.thumb || p.videoUrl || p.youtubeEmbed) setPreview(p, "ok");
   }
 
   function mapPlatform(p) {
@@ -405,7 +468,7 @@
       cats.forEach(function (b) { if (b.getAttribute("data-cat") === "barang") b.click(); });
     }
 
-    // 1) Backend extractor (video bersih + lokasi) — paralel dengan parser lokal
+    // 1) Backend extractor + ekstraktor publik (tikwm/IG) — paralel dengan parser lokal
     var mediaJob = fetchMediaFor(raw);
 
     // 2) Parser lokal (judul/caption/thumbnail)
@@ -420,6 +483,8 @@
 
     localJob.then(function (q) {
       if (seq !== _linkResolveSeq) return;
+      // Jangan timpa hasil extractor yang sudah lebih kaya
+      if (_linkMeta && (_linkMeta.videoUrl || _linkMeta.youtubeEmbed)) return;
       var merged = {
         source: q.source || p.source,
         platform: q.platform || p.platform,
@@ -432,6 +497,11 @@
         mapsUrl: q.mapsUrl || "",
         url: q.url || raw
       };
+      // kalau sudah ada lokasi dari extractor, pertahankan
+      if (_linkMeta && _linkMeta.locationName) {
+        merged.locationName = _linkMeta.locationName;
+        merged.mapsUrl = _linkMeta.mapsUrl || merged.mapsUrl;
+      }
       _linkMeta = merged;
       setPreview(merged, "ok");
       applyResolved(merged);
@@ -450,12 +520,14 @@
         thumb: res.poster || cur.thumb || "",
         handle: res.author || cur.handle || "",
         embed: cur.embed || "",
-        videoUrl: res.videoUrl || "",
+        videoUrl: res.videoUrl || cur.videoUrl || "",
+        images: res.images || [],
         youtubeEmbed: res.youtubeEmbed || "",
         youtubeId: res.youtubeId || "",
-        locationName: res.locationName || "",
+        locationName: res.locationName || cur.locationName || "",
         mapsUrl: res.mapsUrl || cur.mapsUrl || "",
-        url: raw
+        reason: res.reason || "",
+        url: res.url || raw
       };
       _linkMeta = merged;
       setPreview(merged, "ok");
@@ -508,7 +580,9 @@
     var priceRaw = (document.getElementById("add-price").value || "0").replace(/[^\d]/g, "");
     var url = (document.getElementById("add-url").value || "").trim();
     var desc = (document.getElementById("add-desc").value || "").trim();
-    var activeCat = document.querySelector("#add-cats button.bg-secondary-container");
+    var locEl = document.getElementById("add-location");
+    var locManual = locEl ? (locEl.value || "").trim() : "";
+    var activeCat = document.querySelector("#add-cats button.bg-primary, #add-cats button.bg-secondary-container");
     var cat = activeCat ? activeCat.getAttribute("data-cat") : "kuliner";
 
     var p = null;
@@ -527,6 +601,15 @@
       else if (/maps|goo\.gl|g\.co/i.test(url)) source = "maps";
     }
 
+    // Lokasi: input manual menang; kalau kosong pakai hasil deteksi caption.
+    var locName = locManual || (meta && (meta.locationName || meta.location_name)) || "";
+    var mapsUrl = "";
+    if (source === "maps") {
+      mapsUrl = (meta && (meta.mapsUrl || meta.url)) || url || "";
+    } else if (locName) {
+      mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(locName);
+    }
+
     Store.addItem({
       title: title,
       category: cat,
@@ -535,10 +618,11 @@
       handle: (meta && meta.handle) || "",
       image: (meta && meta.thumb) || "",
       thumb: (meta && meta.thumb) || "",
+      images: (meta && meta.images) || [],
       place: source === "maps" ? ((meta && meta.title) || title) : "",
       address: source === "maps" ? ((meta && meta.desc) || "") : "",
-      mapsUrl: source === "maps" ? ((meta && (meta.mapsUrl || meta.url)) || url) : ((meta && meta.mapsUrl) || ""),
-      locationName: (meta && (meta.locationName || meta.location_name)) || "",
+      mapsUrl: mapsUrl,
+      locationName: locName,
       videoUrl: (meta && (meta.videoUrl || meta.video_url)) || "",
       youtubeEmbed: (meta && (meta.youtubeEmbed || meta.youtube_embed)) || "",
       youtubeId: (meta && (meta.youtubeId || meta.youtube_id)) || "",

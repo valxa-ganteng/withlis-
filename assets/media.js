@@ -4,26 +4,29 @@
    Tanggung jawab:
      1. Memanggil backend extractor (Supabase Edge Function / Vercel API)
         → video bersih .mp4, thumbnail, caption, nama tempat, link Maps.
-     2. Kalau backend tidak tersedia / gagal → fallback ke parser lokal
-        (regex + keyword) supaya aplikasi tetap jalan mulus.
+     2. Kalau backend tidak tersedia / gagal → fallback ke ekstraktor publik
+        bebas CORS langsung dari browser:
+          • TikTok    → tikwm.com (hdplay / play = mp4 tanpa watermark)
+          • YouTube   → thumbnail HD + iframe embed minimalis
+          • Instagram → unduh HTML publik (og:video / og:image / caption)
      3. Selalu menyertakan opsi input manual (tidak pernah memblokir user).
 
    Konfigurasi backend (opsional, ada di localStorage):
      withlis.extractor.v1 = { url: "https://xxx.supabase.co/functions/v1/withlis-extract" }
-   Kalau kosong → pakai default Supabase Edge Function Withlis.
    ========================================================================== */
 (function () {
   "use strict";
 
   var CONFIG_KEY = "withlis.extractor.v1";
 
-  /* Default: Supabase Edge Function Withlis (deploy via README).
-     Kalau belum di-deploy, extractor otomatis nonaktif & fallback ke parser lokal. */
+  /* Default: Supabase Edge Function Withlis. Kalau belum di-deploy (404),
+     backend otomatis di-skip selama sesi ini dan fallback lokal dipakai. */
   var DEFAULT_ENDPOINTS = [
     "https://yurrdewwffpptssxjqba.supabase.co/functions/v1/withlis-extract"
   ];
 
-  var TIMEOUT_MS = 22000;
+  var TIMEOUT_MS = 12000;
+  var backendDeadUntil = 0; // jangan coba backend lagi kalau baru saja 404
 
   function endpoints() {
     var list = [];
@@ -42,6 +45,7 @@
     return String(s || "")
       .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&#x27;/g, "'")
+      .replace(/&#x2F;/g, "/")
       .replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(Number(d)); });
   }
 
@@ -67,21 +71,24 @@
 
   var RE_MARKER =
     /(?:\u{1F4CD}|\b(?:lokasi|alamat|address|location|spot|tempat)\b)\s*[:\-–—]?\s*([^,;\n\r]{2,90})/iu;
-  var RE_DI = /\b(?:di|at|kawasan)\s+((?:[A-Z][\p{L}\p{N}'&.-]*)(?:\s+[A-Z][\p{L}\p{N}'&.-]*){0,3})/u;
+  var RE_DI = /\b(?:di|at|kawasan|ke)\s+((?:[A-Z][\p{L}\p{N}'&.-]*)(?:\s+[A-Z][\p{L}\p{N}'&.-]*){0,3})/u;
   var PLACE_SUFFIX =
-    /(?:Cafe|Kafe|Coffee|Restaurant|Restoran|Resto|Bakery|Gery|Bakso|Warung|Kedai|Rumah Makan|Hotel|Resort|Mall|Plaza|Pasar|Taman|Park|Museum|Galeri|Gallery|Kebun|Hutan|Pantai|Beach|Gunung|Kawah|Village|Kampung|Desa|Sekolah|Universitas|Kampus|Rumah|Bistro|Studio|Store|Group|Center|Centre|Tower|House|Outlet|Roastery)\b/iu;
+    /(?:Cafe|Kafe|Coffee|Restaurant|Restoran|Resto|Bakery|Gery|Bakso|Warung|Kedai|Rumah Makan|Hotel|Resort|Mall|Plaza|Pasar|Taman|Park|Museum|Galeri|Gallery|Kebun|Hutan|Pantai|Beach|Gunung|Kawah|Village|Kampung|Desa|Sekolah|Universitas|Kampus|Rumah|Bistro|Studio|Store|Group|Center|Centre|Tower|House|Outlet|Roastery|Bar|Hangar|Gudang|Beras|Pangan|Mainan|Villa|Homestay|Guesthouse|Cottage)\b/iu;
   var GENERIC_PLACE_WORD =
-    /^(?:Kafe|Cafe|Coffee|Restoran|Restaurant|Resto|Rumah Makan|Warung|Kedai|Bakery|Bakso|Gery|Mart|Shop|Toko|Store|Hotel|Resort|Mall|Plaza|Pasar|Taman|Park|Museum|Galeri|Gallery|Kebun|Hutan|Pantai|Beach|Gunung|Kawah|Village|Kampung|Desa|Sekolah|Universitas|Kampus|Rumah|Bistro|Studio|Group|Center|Centre|Tower|House|Outlet|Roastery)\b/i;
+    /^(?:Kafe|Cafe|Coffee|Restoran|Restaurant|Resto|Rumah Makan|Warung|Kedai|Bakery|Bakso|Gery|Mart|Shop|Toko|Store|Hotel|Resort|Mall|Plaza|Pasar|Taman|Park|Museum|Galeri|Gallery|Kebun|Hutan|Pantai|Beach|Gunung|Kawah|Village|Kampung|Desa|Sekolah|Universitas|Kampus|Rumah|Bistro|Studio|Group|Center|Centre|Tower|House|Outlet|Roastery|Hangar|Gudang|Beras|Pangan|Mainan|Villa)\b/i;
   var NOISE_WORDS = {
     "the": 1, "this": 1, "that": 1, "these": 1, "those": 1, "kalian": 1, "kita": 1,
     "anda": 1, "saya": 1, "yuk": 1, "yok": 1, "here": 1, "there": 1, "video": 1,
     "fyp": 1, "viral": 1, "cantik": 1, "bagus": 1, "enak": 1, "murah": 1,
-    "instagram": 1, "tiktok": 1, "recommend": 1, "cobain": 1, "coba": 1
+    "instagram": 1, "tiktok": 1, "recommend": 1, "rekomen": 1, "cobain": 1,
+    "coba": 1, "comodity": 1, "pasti": 1, "worth": 1, "worthit": 1, "dibagian": 1,
+    "bagian": 1, "sini": 1, "situ": 1, "tempat": 1, "sana": 1, "rumah": 1, "kamar": 1
   };
   var CITY_HINT =
-    /\b(Labuan Bajo|Jakarta|Bandung|Surabaya|Yogyakarta|Yogya|Surakarta|Semarang|Makassar|Medan|Bekasi|Tangerang|Depok|Bogor|Cirebon|Palu|Manado|Ambon|Banda|Papua|Bali|Lombok|Sumbawa|Komodo|Bromo|Ijen|Mandalika|Labuan|Danau|Tanjung|Karang|Banyuwangi|Jember|Probolinggo|Pasuruan|Sidoarjo|Malang|Kediri|Nganjuk|Madiun|Lima|Cebu|Manila|Bangkok|Singapore|Johor|Kuala Lumpur|Kota|Kabupaten|Kecamatan|Desa)\b/gi;
+    /\b(Labuan Bajo|Jakarta|Bandung|Surabaya|Yogyakarta|Yogya|Surakarta|Semarang|Makassar|Medan|Bekasi|Tangerang|Depok|Bogor|Cirebon|Palu|Manado|Ambon|Banda|Papua|Bali|Lombok|Sumbawa|Komodo|Bromo|Ijen|Mandalika|Labuan|Danau|Tanjung|Karang|Banyuwangi|Jember|Probolinggo|Pasuruan|Sidoarjo|Malang|Kediri|Nganjuk|Madiun|Lima|Cebu|Manila|Bangkok|Singapore|Johor|Kuala Lumpur|Kota|Kabupaten|Kecamatan|Desa|Bintaro|BSD|Kemang|Senayan|Sudirman|Blok M|Kuta|Ubud|Canggu|Seminyak|Sanur|Nusa Dua)\b/gi;
 
-  function isPlausiblePlace(name) {
+  function isPlausiblePlace(name, opts) {
+    var strict = opts && opts.strict;
     var n = String(name || "").trim();
     if (!n || n.length < 3 || n.length > 70) return false;
     var words = n.split(/\s+/);
@@ -90,7 +97,7 @@
     if (allNoise) return false;
     if (PLACE_SUFFIX.test(n)) return true;
     if (/^[\p{Lu}]/u.test(n)) return true;
-    if (GENERIC_PLACE_WORD.test(n) && words.length >= 2) return true;
+    if (!strict && GENERIC_PLACE_WORD.test(n) && words.length >= 2) return true;
     return false;
   }
 
@@ -123,7 +130,7 @@
         .replace(/^(?:adalah|yaitu|at|di)\s+/i, "")
         .split(/\s+(?:dan|yang|dengan|buka|hari|weekend|malam|siang|pagi|sore|jam)\s+/i)[0]
         .trim();
-      if (isPlausiblePlace(name)) {
+      if (isPlausiblePlace(name, { strict: false })) {
         var c1 = pickCity(raw, name);
         return { name: c1 ? name + ", " + c1 : name, city: c1, method: "marker" };
       }
@@ -132,7 +139,7 @@
     var m2 = RE_DI.exec(raw);
     if (m2) {
       var n2 = m2[1].trim();
-      if (isPlausiblePlace(n2) && !NOISE_WORDS[n2.toLowerCase()]) {
+      if (isPlausiblePlace(n2, { strict: false }) && !NOISE_WORDS[n2.toLowerCase()]) {
         var c2 = pickCity(raw, n2);
         return { name: c2 ? n2 + ", " + c2 : n2, city: c2, method: "phrase" };
       }
@@ -164,49 +171,71 @@
     };
   }
 
-  /* ------------------------------------------------------ backend call */
+  /* ------------------------------------------------------ http helpers */
 
-  function fetchWithTimeout(url, opts, ms) {
+  /* fetch dengan timeout + abort. PENTING: selalu window.fetch (bukan nama lokal). */
+  function fetchAbortable(url, opts, ms) {
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || TIMEOUT_MS);
-    var opt = opts || {};
+    var opt = {};
+    for (var k in (opts || {})) opt[k] = opts[k];
     if (ctl) opt.signal = ctl.signal;
-    // PENTING: pakai window.fetch — fungsi lokal bernama "fetch" akan
-    // memblokir referensi global dan memicu rekursi tak terbatas.
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || TIMEOUT_MS);
     return window.fetch(url, opt).then(function (r) {
       clearTimeout(timer);
-      if (!r.ok) throw new Error("http_" + r.status);
-      return r.json();
+      return r;
     }, function (e) {
       clearTimeout(timer);
       throw e;
     });
   }
 
-  /**
-   * Panggil backend extractor. Coba endpoint berurutan; balik null kalau semua gagal.
-   */
+  function fetchJson(url, opts, ms) {
+    return fetchAbortable(url, opts, ms).then(function (r) {
+      if (!r.ok) { var err = new Error("http_" + r.status); err.status = r.status; throw err; }
+      return r.json();
+    });
+  }
+
+  /* ----------------------------------------------- platform detectors */
+
+  function isTikTok(u) { return /tiktok\.com|douyin\.com/i.test(String(u || "")); }
+  function isInstagram(u) { return /instagram\.com|instagr\.am/i.test(String(u || "")); }
+  function isYouTube(u) { return /youtube\.com|youtu\.be/i.test(String(u || "")); }
+
+  function instagramIdOf(u) {
+    var m = String(u || "").match(/instagram\.com\/(?:[^\/\?#]+\/)?(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+    return m ? { type: (m[1].toLowerCase().indexOf("reel") === 0 ? "reel" : m[1].toLowerCase()), id: m[2] } : null;
+  }
+
+  /* ------------------------------------------------------ backend call */
+
   function callBackend(url) {
+    if (Date.now() < backendDeadUntil) return Promise.resolve(null);
     var list = endpoints();
     var i = 0;
     function attempt() {
       if (i >= list.length) return Promise.resolve(null);
       var ep = list[i++];
-      return fetchWithTimeout(ep, {
+      return fetchJson(ep, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: url })
       }, TIMEOUT_MS).then(function (j) {
         if (j && j.ok) return j;
         throw new Error((j && j.reason) || "bad_response");
-      }).catch(function () {
+      }).catch(function (e) {
+        // 404 / network error → tandai backend mati sebentar supaya tidak lambat
+        if (e && (e.status === 404 || e.name === "AbortError" || e.name === "TypeError" || e.message === "Failed to fetch")) {
+          backendDeadUntil = Date.now() + 5 * 60 * 1000;
+          return null;
+        }
         return attempt();
       });
     }
     return attempt();
   }
 
-  /* -------------------------------------------------------------- public */
+  /* ------------------------------------------------------ public API */
 
   /**
    * Ambil media + lokasi dari sebuah URL.
@@ -225,7 +254,6 @@
           location_name: data.location_name || "",
           maps_url: data.maps_url || ""
         };
-        // Kalau backend tidak menemukan lokasi, coba lagi di frontend
         if (!loc.location_name) {
           var l2 = resolveLocation(data.caption || data.title || "");
           loc.location_name = l2.location_name;
@@ -248,31 +276,43 @@
           reason: ""
         };
       }
-      // Backend tidak tersedia / gagal → tetap coba ambil caption lokal
       return localFallback(u, data && data.reason);
     }, function () {
       return localFallback(u, "network_error");
     });
   }
 
-  /* ------------------------------------------------------ client fallback
-     TikTok: endpoint tikwm.com mengizinkan CORS → bisa dipanggil langsung
-     dari browser tanpa backend. dipakai kalau backend extractor tidak ada. */
+  /* ------------------------------------------------------ TikTok (tikwm) */
 
+  function absoluteTikwm(u) {
+    if (!u) return "";
+    if (/^https?:\/\//i.test(u)) return u;
+    return "https://www.tikwm.com" + (u.charAt(0) === "/" ? "" : "/") + u;
+  }
+
+  /**
+   * tikwm.com → CORS `*`, gratis, tanpa key.
+   * `hd=1` → field `hdplay` (mp4 HD tanpa watermark); fallback `play`.
+   */
   function fetchTikwmDirect(url) {
-    var api = "https://www.tikwm.com/api/?url=" + encodeURIComponent(url);
-    return window.fetch(api, { headers: { Accept: "application/json" } })
-      .then(function (r) { if (!r.ok) throw new Error("http_" + r.status); return r.json(); })
+    var api = "https://www.tikwm.com/api/?url=" + encodeURIComponent(url) + "&hd=1";
+    return fetchJson(api, { headers: { Accept: "application/json" } }, TIMEOUT_MS)
       .then(function (j) {
         if (!j || j.code !== 0 || !j.data) throw new Error("tikwm_parse");
         var d = j.data;
+        var images = [];
+        if (Array.isArray(d.images)) {
+          images = d.images.map(absoluteTikwm).filter(Boolean);
+        }
+        var video = d.hdplay || d.play || d.wmplay || "";
         return {
           ok: true,
           backend: false,
           platform: "tiktok",
-          kind: "video",
-          videoUrl: d.play || d.wmplay || "",
-          poster: d.cover || d.origin_cover || d.ai_dynamic_cover || "",
+          kind: video ? "video" : (images.length ? "photo" : "video"),
+          videoUrl: video,
+          poster: d.cover || d.origin_cover || d.ai_dynamic_cover || images[0] || "",
+          images: images,
           title: cleanCaption(d.title || ""),
           caption: d.title || "",
           author: d.author ? (d.author.unique_id || d.author.nickname || "") : "",
@@ -285,26 +325,22 @@
       });
   }
 
-  function isTikTok(u) { return /tiktok\.com|douyin\.com/i.test(String(u || "")); }
+  /* ------------------------------------------------------ YouTube direct */
 
-  function isYouTube(u) { return /youtube\.com|youtu\.be/i.test(String(u || "")); }
-
-  /* YouTube: thumbnail & embed bisa disusun langsung dari video ID
-     (tidak butuh API) → bisa dipakai sebagai fallback client-side. */
   function youtubeIdOf(u) {
     var s = String(u || "");
     var m = s.match(/[?&]v=([A-Za-z0-9_-]{11})/) ||
             s.match(/youtu\.be\/([A-Za-z0-9_-]{11})/) ||
-            s.match(/(?:embed|shorts|v)\/([A-Za-z0-9_-]{11})/);
+            s.match(/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/);
     return m ? m[1] : "";
   }
 
   function fetchYoutubeDirect(url) {
     var id = youtubeIdOf(url);
     if (!id) return Promise.resolve(null);
-    return window.fetch("https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg", { method: "HEAD" })
+    return fetchAbortable("https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg", { method: "HEAD" }, 6000)
       .then(function (r) {
-        var thumb = r.ok
+        var thumb = (r.ok && Number(r.headers.get("content-length") || 1) > 5000)
           ? "https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg"
           : "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
         return {
@@ -328,58 +364,309 @@
       .catch(function () { return null; });
   }
 
-  /**
-   * Fallback lokal: pakai TikTok direct (CORS-ok) lalu LinkParser
-   * (microlink / oembed) untuk sumber lain. Tidak pernah gagal total —
-   * kalau tidak ada metadata, tetap return objek dengan reason supaya UI
-   * bisa fallback ke input manual.
-   */
-  function localFallback(url, reason) {
-    // 1) TikTok langsung (CORS-friendly)
-    var tt = isTikTok(url)
-      ? fetchTikwmDirect(url).then(function (res) {
-          var loc = resolveLocation(res.caption || res.title || "");
-          res.locationName = loc.location_name;
-          res.mapsUrl = loc.maps_url;
-          return res;
-        }).catch(function () { return null; })
-      : Promise.resolve(null);
+  /* ------------------------------------------------------ Instagram */
 
-    return tt.then(function (direct) {
-      if (direct) return direct;
+  /* Instagram memblokir scraping server-side: halaman utama memasang
+     X-Frame-Options: DENY dan versi login-less hanya menampilkan "Watch this
+     reel in the app". Dua jalur yang masih bisa dipakai dari browser:
+       1) embed resmi /embed/captioned/ (boleh di-iframe) → og:image + caption
+       2) fetch halaman utama (redirect follow) → og:description/og:image
+     Video .mp4 biasanya baru muncul kalau user sudah login di browser itu;
+     kalau tidak, kita tampilkan cover + caption dan user bisa tempel link. */
 
-      // 2) YouTube langsung (thumbnail + embed, tanpa API)
-      var yt = isYouTube(url)
-        ? fetchYoutubeDirect(url).then(function (res) {
-            if (!res) return null;
-            var loc = resolveLocation(res.caption || res.title || "");
-            res.locationName = loc.location_name;
-            res.mapsUrl = loc.maps_url;
-            return res;
-          })
-        : Promise.resolve(null);
+  var IG_FRAME_ID = "withlis-ig-probe";
 
-      return yt.then(function (ydirect) {
-        if (ydirect) return ydirect;
-        return linkParserFallback(url, reason);
+  function igEmbedUrl(canon) {
+    var info = instagramIdOf(canon);
+    if (!info) return canon;
+    return "https://www.instagram.com/" + info.type + "/" + info.id +
+      "/embed/captioned/?cr=1&v=14&wp=540&rd=https%3A%2F%2Fwithlis.app";
+  }
+
+  function probeInstagramInFrame(canon, timeoutMs) {
+    return new Promise(function (resolve) {
+      var doc = document;
+      var body = doc.body || doc.getElementsByTagName("body")[0];
+      if (!body) { resolve(null); return; }
+
+      var old = doc.getElementById(IG_FRAME_ID);
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+
+      var iframe = doc.createElement("iframe");
+      iframe.id = IG_FRAME_ID;
+      iframe.setAttribute("aria-hidden", "true");
+      iframe.setAttribute("title", "probe");
+      iframe.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px;top:0;";
+      iframe.src = igEmbedUrl(canon);
+      body.appendChild(iframe);
+
+      var done = false;
+      function finish(res) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {}
+        resolve(res);
+      }
+
+      var timer = setTimeout(function () { finish(null); }, timeoutMs || 9000);
+
+      iframe.onload = function () {
+        var tries = 0;
+        (function poll() {
+          tries++;
+          var res = readIgFrame(iframe);
+          if (res) { finish(res); return; }
+          if (tries > 12) { finish(null); return; }
+          setTimeout(poll, 400);
+        })();
+      };
+      iframe.onerror = function () { finish(null); };
+    });
+  }
+
+  function readIgFrame(iframe) {
+    var d;
+    try { d = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document); } catch (e) { return null; }
+    if (!d) return null;
+    var meta = function (prop) {
+      var el = d.querySelector('meta[property="' + prop + '"]') || d.querySelector('meta[name="' + prop + '"]');
+      return el ? el.getAttribute("content") || "" : "";
+    };
+    var caption = meta("og:description") || meta("description") || "";
+    var thumb = meta("og:image");
+    if (!caption && !thumb) return null;
+    // embed IG menaruh caption di .Caption / .CaptionComments
+    if (!caption) {
+      try {
+        var cap = d.querySelector(".Caption, .CaptionComments, .EmbeddedCaption");
+        if (cap) caption = (cap.textContent || "").trim();
+      } catch (e) {}
+    }
+    var video = "";
+    try {
+      var vids = d.querySelectorAll("video");
+      for (var i = 0; i < vids.length; i++) {
+        var src = vids[i].getAttribute("src") || "";
+        if (/^https?:/.test(src)) { video = src; break; }
+      }
+    } catch (e) {}
+    return {
+      ok: true,
+      backend: false,
+      platform: "instagram",
+      kind: video ? "video" : (thumb ? "photo" : "reel"),
+      videoUrl: video || "",
+      poster: thumb || "",
+      title: cleanCaption(caption).slice(0, 300),
+      caption: caption || "",
+      author: "",
+      youtubeEmbed: "",
+      youtubeId: "",
+      locationName: "",
+      mapsUrl: "",
+      reason: ""
+    };
+  }
+
+  /* Resolve link pendek instagram.com/share/... → URL kanonik.
+     Di Android, bridge native (WithlisNative.resolveUrl) mengikuti redirect
+     sungguhan; di web kita coba fetch (kalau CORS mengizinkan) lalu microlink. */
+  function resolveInstagramUrl(raw) {
+    var u = String(raw || "");
+    if (instagramIdOf(u)) return Promise.resolve(u);
+
+    var jobs = [];
+    // 1) Bridge native Android
+    if (window.WithlisNative && window.WithlisNative.resolveUrl) {
+      jobs.push(new Promise(function (resolve) {
+        var done = false;
+        function fin(v) { if (!done) { done = true; resolve(v || ""); } }
+        var cbId = "ig" + Date.now();
+        try {
+          window.__withlisResolve = function (finalUrl) { fin(finalUrl); };
+          window.WithlisNative.resolveUrl(u, cbId);
+          setTimeout(function () { fin(""); }, 5000);
+        } catch (e) { fin(""); }
+      }));
+    }
+    // 2) fetch biasa (IG kadang 301 tanpa CORS; kalau gagal → null)
+    jobs.push(fetchAbortable(u, { redirect: "follow" }, 6000)
+      .then(function (r) { return r.url || ""; })
+      .catch(function () { return ""; }));
+    // 3) microlink (CORS ok, mengikuti redirect)
+    jobs.push(window.LinkParser && LinkParser.microlink
+      ? LinkParser.microlink(u).then(function (d) { return (d && d.url) || ""; }).catch(function () { return ""; })
+      : Promise.resolve(""));
+
+    return Promise.all(jobs).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var v = list[i];
+        if (v && instagramIdOf(v)) return v;
+      }
+      return u;
+    });
+  }
+
+  function grabMeta(html, prop) {
+    var re1 = new RegExp('<meta[^>]+property=["\']' + prop + '["\'][^>]+content=["\']([^"\']*)["\']', "i");
+    var re2 = new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]+property=["\']' + prop + '["\']', "i");
+    var m = html.match(re1) || html.match(re2);
+    return m ? decodeEntities(m[1]) : "";
+  }
+
+  function unescapeJson(s) {
+    return String(s || "")
+      .replace(/\\u0026/g, "&").replace(/\\\//g, "/").replace(/\\u003D/g, "=")
+      .replace(/\\u0025/g, "%").replace(/&amp;/g, "&");
+  }
+
+  /* Parse HTML publik IG: og:video / og:image / caption, plus JSON video_url. */
+  function parseInstagramHtml(html) {
+    if (!html || html.length < 500) return null;
+    var video = grabMeta(html, "og:video") || grabMeta(html, "og:video:secure_url");
+    if (!video) {
+      var mv = html.match(/"video_url":"([^"]+?)"/) || html.match(/"contentUrl":"([^"]+?)"/);
+      if (mv) video = unescapeJson(mv[1]);
+    }
+    var thumb = grabMeta(html, "og:image");
+    var caption = grabMeta(html, "og:description") || grabMeta(html, "og:title");
+    var title = "";
+    var mt = caption.match(/^["“](.+?)["”]/) || caption.match(/"([^"]{6,})"/);
+    if (mt) title = mt[1];
+    if (!title) title = cleanCaption(caption);
+    var author = "";
+    var ma = caption.match(/@([a-zA-Z0-9_.]+)/) || caption.match(/on Instagram[:\s]+["“]?(.+?)[:—]/);
+    if (ma) author = ma[1].replace(/^@/, "");
+    if (!caption && !thumb && !video) return null;
+    return {
+      ok: true,
+      backend: false,
+      platform: "instagram",
+      kind: video ? "video" : "photo",
+      videoUrl: video || "",
+      poster: thumb || "",
+      title: (title || "").slice(0, 300),
+      caption: caption || "",
+      author: author,
+      youtubeEmbed: "",
+      youtubeId: "",
+      locationName: "",
+      mapsUrl: "",
+      reason: ""
+    };
+  }
+
+  function fetchInstagramDirect(rawUrl) {
+    return resolveInstagramUrl(rawUrl).then(function (canon) {
+      var info = instagramIdOf(canon);
+      var candidates = [];
+      if (info) {
+        candidates.push("https://www.instagram.com/" + info.type + "/" + info.id + "/");
+        candidates.push("https://www.instagram.com/" + info.type + "/" + info.id + "/embed/captioned/");
+      }
+      candidates.push(canon);
+
+      function tryAt(i) {
+        if (i >= candidates.length) return Promise.resolve(null);
+        var target = candidates[i];
+        return fetchAbortable(target, {
+          headers: { Accept: "text/html,application/xhtml+xml" },
+          redirect: "follow"
+        }, 9000).then(function (r) { return r.text(); }).then(function (html) {
+          var parsed = parseInstagramHtml(html);
+          if (parsed && (parsed.videoUrl || parsed.poster || parsed.caption)) return parsed;
+          return tryAt(i + 1);
+        }).catch(function () { return tryAt(i + 1); });
+      }
+
+      /* Instagram (2026): halaman utama & embed sama-sama X-Frame-Options: DENY
+         dan versi tanpa-login hanya menampilkan gate "Watch this reel in the app".
+         Jadi kita coba fetch HTML publik (redirect follow); kalau kosong, kembalikan
+         partial supaya UI menampilkan panduan tempel caption/link manual.
+         Bridge native (WithlisNative.resolveUrl) dipakai di resolveInstagramUrl. */
+      return tryAt(0).then(function (res) {
+        if (res) { res.url = canon; return res; }
+        return {
+          ok: true,
+          partial: true,
+          backend: false,
+          platform: "instagram",
+          kind: "reel",
+          videoUrl: "",
+          poster: "",
+          title: "",
+          caption: "",
+          author: "",
+          youtubeEmbed: "",
+          youtubeId: "",
+          locationName: "",
+          mapsUrl: "",
+          url: canon,
+          reason: "ig_login_required"
+        };
       });
     });
   }
 
+  /* ------------------------------------------------------ fallback chain */
+
+  function attachLocation(res) {
+    if (!res) return res;
+    if (!res.locationName) {
+      var loc = resolveLocation(res.caption || res.title || "");
+      res.locationName = loc.location_name;
+      res.mapsUrl = loc.maps_url;
+    }
+    return res;
+  }
+
+  function localFallback(url, reason) {
+    // 1) TikTok langsung (tikwm, CORS ok)
+    if (isTikTok(url)) {
+      return fetchTikwmDirect(url).then(attachLocation).catch(function () {
+        return linkParserFallback(url, reason);
+      });
+    }
+
+    // 2) YouTube langsung (thumbnail + embed, tanpa API)
+    if (isYouTube(url)) {
+      return fetchYoutubeDirect(url).then(function (res) {
+        if (!res) return linkParserFallback(url, reason);
+        return attachLocation(res);
+      });
+    }
+
+    // 3) Instagram: HTML publik → fallback LinkParser (caption/thumb) → manual
+    if (isInstagram(url)) {
+      return fetchInstagramDirect(url).then(function (res) {
+        if (res && (res.videoUrl || res.poster || res.caption)) return attachLocation(res);
+        return linkParserFallback(url, reason).then(function (fb) {
+          if (fb && fb.ok) return fb;
+          return res || fb;
+        });
+      }).catch(function () {
+        return linkParserFallback(url, reason);
+      });
+    }
+
+    return linkParserFallback(url, reason);
+  }
+
   function linkParserFallback(url, reason) {
     if (!window.LinkParser) {
-      return { ok: false, reason: reason || "no_parser" };
+      return Promise.resolve({ ok: false, reason: reason || "no_parser" });
     }
     var p;
     try { p = LinkParser.parse(url); } catch (e) { p = null; }
-    if (!p) return { ok: false, reason: reason || "parse_failed" };
+    if (!p) return Promise.resolve({ ok: false, reason: reason || "parse_failed" });
 
-    var work = Promise.resolve(null);
+    var work;
     try {
       work = LinkParser.resolve ? LinkParser.resolve(url) : LinkParser.enrich(p);
     } catch (e) { work = Promise.resolve(null); }
 
-    return work.then(function (q) {
+    return Promise.resolve(work).then(function (q) {
       var meta = q && q.kind !== "short" ? q : p;
       var caption = (meta.desc || meta.title || "");
       var loc = resolveLocation(caption);
@@ -412,7 +699,12 @@
     extractPlaceFromText: extractPlaceFromText,
     cleanCaption: cleanCaption,
     buildMapsUrl: buildMapsUrl,
+    fetchTikwmDirect: fetchTikwmDirect,
+    fetchInstagramDirect: fetchInstagramDirect,
+    parseInstagramHtml: parseInstagramHtml,
+    resolveInstagramUrl: resolveInstagramUrl,
     setEndpoint: function (u) {
+      backendDeadUntil = 0;
       try { localStorage.setItem(CONFIG_KEY, JSON.stringify({ url: u })); } catch (e) {}
     },
     getEndpoint: function () {
