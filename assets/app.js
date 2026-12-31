@@ -334,15 +334,24 @@
       return '<div class="flex items-center gap-3">' + badge +
         '<span class="text-[13px] ink-muted">Membaca link ' + p.platform + '…</span></div>';
     }
+    var hasVideo = !!(p.videoUrl || p.youtubeEmbed);
+    var loc = p.locationName || p.location_name || "";
     return '<div class="flex items-start gap-3">' +
-      (p.thumb
-        ? '<div class="w-14 h-14 rounded-xl overflow-hidden bg-muted shrink-0"><img src="' + esc(p.thumb) + '" alt="" class="w-full h-full object-cover" onerror="this.style.opacity=0"></div>'
+      (p.thumb || p.poster
+        ? '<div class="w-14 h-14 rounded-xl overflow-hidden bg-muted shrink-0"><img src="' + esc(p.thumb || p.poster) + '" alt="" class="w-full h-full object-cover" onerror="this.style.opacity=0"></div>'
         : '<div class="w-14 h-14 rounded-xl bg-muted shrink-0 flex items-center justify-center ink-muted">' + badge + "</div>") +
       '<div class="flex flex-col gap-1 min-w-0">' +
       '<span class="inline-flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider ink-primary">' + badge + esc(p.platform) + (p.kind === "video" ? " · Video" : p.kind === "reel" ? " · Reel" : "") + "</span>" +
       '<span class="font-title font-bold text-[14px] ink leading-snug">' + esc(title) + "</span>" +
       (p.desc ? '<span class="text-[12px] ink-muted line-clamp-2">' + esc(p.desc) + "</span>" : "") +
-      (p.source === "tiktok" || p.source === "instagram" ? '<span class="text-[11px] ink-success font-bold inline-flex items-center gap-1">' + ms("play_circle", "text-[13px]", true) + "Video bisa diputar di detail wishlist</span>" : "") +
+      (hasVideo
+        ? '<span class="text-[11px] ink-success font-bold inline-flex items-center gap-1">' + ms("play_circle", "text-[13px]", true) + "Video bersih siap diputar</span>"
+        : ((p.source === "tiktok" || p.source === "instagram")
+          ? '<span class="text-[11px] ink-muted inline-flex items-center gap-1">' + ms("info", "text-[13px]", false) + "Video belum bisa diambil — isi manual ya</span>"
+          : "")) +
+      (loc
+        ? '<span class="text-[11px] ink-primary font-bold inline-flex items-center gap-1">' + ms("location_on", "text-[13px]", true) + esc(loc) + "</span>"
+        : "") +
       "</div></div>";
   }
 
@@ -363,6 +372,26 @@
     if (p.thumb) setPreview(p, "ok");
   }
 
+  function mapPlatform(p) {
+    var s = String(p || "").toLowerCase();
+    if (s === "tiktok") return "tiktok";
+    if (s === "instagram") return "instagram";
+    if (s === "youtube") return "youtube";
+    if (s === "maps") return "maps";
+    return "link";
+  }
+
+  /**
+   * Ambil media + lokasi dari backend extractor (WithlisMedia).
+   * Selalu fallback ke parser lokal; tidak pernah menggagalkan form.
+   */
+  function fetchMediaFor(rawUrl) {
+    if (!window.WithlisMedia) return Promise.resolve(null);
+    return WithlisMedia.fetch(rawUrl).then(function (res) {
+      return (res && res.ok) ? res : null;
+    }).catch(function () { return null; });
+  }
+
   function parseLinkField(raw) {
     var p = window.LinkParser ? LinkParser.parse(raw) : null;
     if (!p) return;
@@ -375,21 +404,64 @@
     } else if (p.source === "shopee") {
       cats.forEach(function (b) { if (b.getAttribute("data-cat") === "barang") b.click(); });
     }
+
+    // 1) Backend extractor (video bersih + lokasi) — paralel dengan parser lokal
+    var mediaJob = fetchMediaFor(raw);
+
+    // 2) Parser lokal (judul/caption/thumbnail)
+    var localJob;
     if (p.source === "link" || p.kind === "short") {
-      // short link: try resolving before showing "no preview"
-      LinkParser.resolve(p.url).then(function (q) {
-        if (seq !== _linkResolveSeq) return;
-        if (q && q.kind !== "short") { _linkMeta = q; setPreview(q, "ok"); applyResolved(q); }
-      });
-      return;
+      localJob = LinkParser.resolve(p.url).then(function (q) {
+        return (q && q.kind !== "short") ? q : p;
+      }).catch(function () { return p; });
+    } else {
+      localJob = LinkParser.enrich(p).then(function (q) { return q || p; }).catch(function () { return p; });
     }
-    _linkMeta = p;
-    LinkParser.enrich(p).then(function (q) {
+
+    localJob.then(function (q) {
       if (seq !== _linkResolveSeq) return;
-      setPreview(q, "ok");
-      applyResolved(q);
+      var merged = {
+        source: q.source || p.source,
+        platform: q.platform || p.platform,
+        kind: q.kind || p.kind,
+        title: q.title || "",
+        desc: q.desc || "",
+        thumb: q.thumb || "",
+        handle: q.handle || "",
+        embed: q.embed || "",
+        mapsUrl: q.mapsUrl || "",
+        url: q.url || raw
+      };
+      _linkMeta = merged;
+      setPreview(merged, "ok");
+      applyResolved(merged);
     });
-    setPreview(p, "ok");
+
+    // Hasil extractor menimpa kalau lebih kaya (video bersih + lokasi)
+    mediaJob.then(function (res) {
+      if (!res || seq !== _linkResolveSeq) return;
+      var cur = _linkMeta || {};
+      var merged = {
+        source: res.platform ? mapPlatform(res.platform) : (cur.source || p.source),
+        platform: res.platform || cur.platform,
+        kind: res.kind || cur.kind,
+        title: res.title || cur.title || "",
+        desc: res.caption || cur.desc || "",
+        thumb: res.poster || cur.thumb || "",
+        handle: res.author || cur.handle || "",
+        embed: cur.embed || "",
+        videoUrl: res.videoUrl || "",
+        youtubeEmbed: res.youtubeEmbed || "",
+        youtubeId: res.youtubeId || "",
+        locationName: res.locationName || "",
+        mapsUrl: res.mapsUrl || cur.mapsUrl || "",
+        url: raw
+      };
+      _linkMeta = merged;
+      setPreview(merged, "ok");
+      applyResolved(merged);
+      if (res.locationName) toast("Lokasi terdeteksi 📍 " + res.locationName);
+    });
   }
 
   function bindTambah() {
@@ -465,7 +537,11 @@
       thumb: (meta && meta.thumb) || "",
       place: source === "maps" ? ((meta && meta.title) || title) : "",
       address: source === "maps" ? ((meta && meta.desc) || "") : "",
-      mapsUrl: source === "maps" ? ((meta && (meta.mapsUrl || meta.url)) || url) : "",
+      mapsUrl: source === "maps" ? ((meta && (meta.mapsUrl || meta.url)) || url) : ((meta && meta.mapsUrl) || ""),
+      locationName: (meta && (meta.locationName || meta.location_name)) || "",
+      videoUrl: (meta && (meta.videoUrl || meta.video_url)) || "",
+      youtubeEmbed: (meta && (meta.youtubeEmbed || meta.youtube_embed)) || "",
+      youtubeId: (meta && (meta.youtubeId || meta.youtube_id)) || "",
       url: (meta && meta.url) || url,
       embed: (meta && meta.embed) || "",
       desc: desc,

@@ -80,6 +80,10 @@
     addItem: function (item) {
       item.id = item.id || uid();
       item.notes = item.notes || [];
+      // normalisasi field media & lokasi (aman untuk item lama)
+      if (!item.videoUrl && item.video_url) item.videoUrl = item.video_url;
+      if (!item.locationName && item.location_name) item.locationName = item.location_name;
+      if (!item.mapsUrl && item.maps_url) item.mapsUrl = item.maps_url;
       state.items.unshift(item);
       save(); emit();
       return item;

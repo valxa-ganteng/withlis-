@@ -12,15 +12,66 @@ assets/
   store.js            # state (localStorage, versioned)
   icons.js            # Material Symbols + brand SVG (TikTok/IG/Maps/Shopee)
   link.js             # parser link TikTok/IG/Maps/Shopee + oEmbed/microlink
+  media.js            # extractor media + lokasi (backend / fallback lokal)
   screens.js          # semua template layar (home, item, patungan, kita, tambah, modal)
   sync.js             # sync Supabase per kode pairing
   auth.js             # login Google (OAuth PKCE) + waitlist kode undangan
   notify.js           # notifikasi dalam & luar aplikasi
   widget.js           # jembatan home screen widget Android
   app.js              # router + interaksi
+  icon-192.png        # ikon PWA (foto, 1:1)
+  icon-512.png
+  icon-maskable-192.png / icon-maskable-512.png   # versi safe-zone 78%
+  apple-touch-icon.png / favicon-16.png / favicon-32.png
+  icon.svg / icon-maskable.svg                    # fallback (foto di-embed)
 sw.js                 # service worker (offline + push handler)
-supabase/schema.sql   # DDL untuk tabel withlis_space
+manifest.webmanifest  # manifest PWA (any + maskable)
+backend/extract-core.js                 # inti extractor (dipakai Edge Function & Vercel)
+supabase/functions/withlis-extract/index.ts  # Edge Function (Deno)
+api/extract.js        # alternatif Vercel serverless (/api/extract)
+supabase/schema.sql   # DDL tabel withlis_space + bucket storage wishlist-media
 ```
+
+## Media & Lokasi Otomatis (v2.3)
+
+Tempel link TikTok / Instagram / YouTube → app mengambil video bersih (tanpa watermark),
+thumbnail, judul, caption, dan **mendeteksi nama tempat** di caption untuk link Google Maps.
+
+- **TikTok** — `tikwm.com` (CORS `*`), dapat `.mp4` tanpa watermark + cover + judul.
+- **YouTube** — oEmbed + thumbnail HD (`maxresdefault` → `hqdefault`), diputar lewat
+  iframe `youtube-nocookie.com/embed/<id>?modestbranding=1&rel=0&controls=1`.
+- **Instagram** — `og:video` / `og:image` / `og:description` (tanpa login). Kalau akun
+  privat / login wall, app jatuh mulus ke input manual.
+- **Lokasi** — parser caption: penanda `📍`, `Lokasi:`, `Alamat:`, `Address:` dan frasa
+  `di <Nama Tempat>`; hasil → `locationName` + `mapsUrl`
+  (`https://www.google.com/maps/search/?api=1&query=...`). Tanpa API berbayar.
+- **Pemutar** — `<video poster controls playsinline preload="metadata">` untuk TikTok/IG,
+  iframe minimalis untuk YouTube. Kartu wishlist menampilkan badge lokasi + tombol
+  **Buka di Google Maps**.
+
+### Deploy backend (opsional tapi disarankan)
+
+Tanpa backend, TikTok & YouTube sudah jalan dari browser (fallback lokal). Untuk
+Instagram + penyimpanan permanen ke Supabase Storage, deploy salah satu:
+
+**Supabase Edge Function**
+
+```bash
+supabase functions deploy withlis-extract --no-verify-jwt
+supabase secrets set SUPABASE_SERVICE_ROLE_KEY=<service_role_key>
+```
+
+**Vercel** — file `api/extract.js` otomatis jadi `/api/extract`; set env
+`SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di dashboard Vercel.
+
+Lalu di Supabase → SQL Editor jalankan bagian **STORAGE** di `supabase/schema.sql`
+(membuat bucket publik `wishlist-media`, limit 20 MB, read-only untuk anon; tulis hanya
+lewat service role). Tanpa `SUPABASE_SERVICE_ROLE_KEY`, extractor tetap mengembalikan URL
+CDN langsung.
+
+Frontend memanggil endpoint default
+`https://<ref>.supabase.co/functions/v1/withlis-extract`; bisa diganti lewat
+`WithlisMedia.setEndpoint(url)` (tersimpan di `localStorage` key `withlis.extractor.v1`).
 
 ## Konfigurasi Supabase
 
@@ -51,6 +102,13 @@ browser), jadi otomatis aman untuk PWA + APK.
 Pendaftaran waitlist menghasilkan kode berbentuk `WL-XX-XXX`. Kode disimpan di tabel
 `withlis_space` dengan `data.kind = 'waitlist'`. Kode bisa dicek dari app lewat
 menu **Akun → Gabung waitlist**.
+
+## Ikon aplikasi
+
+Ikon memakai foto (1:1, fokus wajah berdua). Ukuran tersedia: `icon-192`, `icon-512`,
+`apple-touch-icon` (180), `favicon-16/32`, `icon-maskable-192/512` (isi 78% di atas latar
+krem agar aman di safe-zone Android). `manifest.webmanifest` mendaftarkan `any` +
+`maskable` terpisah, dan `index.html` memuat semua `<link rel="icon">` / `apple-touch-icon`.
 
 ## Notifikasi
 

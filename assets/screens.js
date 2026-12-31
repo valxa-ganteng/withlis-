@@ -27,6 +27,128 @@
     return it.source === "instagram" || it.source === "tiktok" ? !!it.embed : false;
   }
 
+  /* ======================================================================
+     MEDIA — pemutar video bersih + badge lokasi
+     ====================================================================== */
+
+  /* URL video .mp4 bersih (tidak ada watermark / UI aplikasi asal). */
+  function cleanVideoUrl(it) {
+    if (!it) return "";
+    return it.videoUrl || it.video_url || it.cleanVideo || "";
+  }
+
+  /* URL pemutar YouTube minimalis (modestbranding=1&rel=0&controls=1). */
+  function ytEmbed(it) {
+    if (!it) return "";
+    if (it.youtubeEmbed) return it.youtubeEmbed;
+    if (it.embed && /youtube/i.test(it.embed)) return it.embed;
+    var id = it.youtubeId || it.youtube_id || "";
+    if (!id) {
+      var m = String(it.url || "").match(/[?&]v=([A-Za-z0-9_-]{11})/) ||
+              String(it.url || "").match(/youtu\.be\/([A-Za-z0-9_-]{11})/) ||
+              String(it.url || "").match(/shorts\/([A-Za-z0-9_-]{11})/);
+      if (m) id = m[1];
+    }
+    if (!id) return "";
+    return "https://www.youtube-nocookie.com/embed/" + id +
+      "?modestbranding=1&rel=0&controls=1&playsinline=1&iv_load_policy=3";
+  }
+
+  function isYouTube(it) {
+    if (!it) return false;
+    if (it.source === "youtube") return true;
+    return /youtube\.com|youtu\.be/i.test(it.url || "");
+  }
+
+  /* Pemutar video bersih: HTML5 <video> untuk TikTok/IG, iframe untuk YouTube. */
+  function mediaPlayer(it, opts) {
+    opts = opts || {};
+    var cls = opts.cls || "w-full";
+    var ratio = opts.ratio || "9/16";
+    var poster = thumbOf(it);
+
+    if (isYouTube(it)) {
+      var src = ytEmbed(it);
+      if (!src) return "";
+      return '<div class="relative w-full bg-black overflow-hidden" style="aspect-ratio:' + ratio + '">' +
+        '<iframe src="' + esc(src) + '" title="' + esc(it.title || "Video") + '" ' +
+        'class="absolute inset-0 w-full h-full" style="border:0" frameborder="0" ' +
+        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
+        'allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+        "</div>";
+    }
+
+    var v = cleanVideoUrl(it);
+    if (v) {
+      return '<div class="relative w-full bg-black overflow-hidden" style="aspect-ratio:' + ratio + '">' +
+        '<video src="' + esc(v) + '"' +
+        (poster ? ' poster="' + esc(poster) + '"' : "") +
+        ' controls playsinline preload="metadata" ' +
+        'class="absolute inset-0 w-full h-full object-contain bg-black"></video>' +
+        "</div>";
+    }
+
+    // Tidak ada video bersih → pakai embed lama (kalau ada)
+    if (hasEmbed(it)) {
+      return '<div class="relative w-full bg-black" style="aspect-ratio:' + ratio + '">' +
+        '<iframe src="' + esc(it.embed) + '" title="' + esc(it.title) + '" ' +
+        'class="absolute inset-0 w-full h-full" style="border:0" frameborder="0" ' +
+        'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>' +
+        "</div>";
+    }
+    return "";
+  }
+
+  /* Punya video yang bisa diputar bersih? */
+  function hasCleanVideo(it) {
+    return !!(cleanVideoUrl(it) || ytEmbed(it));
+  }
+
+  /* Link Google Maps universal untuk nama tempat. */
+  function mapsUrlOf(it) {
+    if (!it) return "";
+    if (it.mapsUrl) return it.mapsUrl;
+    if (it.maps_url) return it.maps_url;
+    if (it.locationName || it.location_name) {
+      return "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(it.locationName || it.location_name);
+    }
+    if (it.source === "maps") return it.mapsUrl || it.url || "";
+    return "";
+  }
+
+  function locationNameOf(it) {
+    if (!it) return "";
+    return it.locationName || it.location_name || (it.source === "maps" ? (it.place || "") : "");
+  }
+
+  /* Badge lokasi + tombol "Buka di Google Maps". */
+  function locationBadge(it, opts) {
+    opts = opts || {};
+    var name = locationNameOf(it);
+    var maps = mapsUrlOf(it);
+    if (!name && !maps) return "";
+    var label = name || "Lihat di Google Maps";
+    var compact = opts.compact;
+
+    var badge =
+      '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-2 py-1 rounded-full font-bold text-[11px] max-w-full">' +
+      ms("location_on", "text-[13px]", true) +
+      '<span class="truncate">' + esc(label) + "</span></span>";
+
+    if (compact) return badge;
+
+    var btn = maps
+      ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
+        brand("maps", 14) + "<span>Buka di Google Maps</span></a>"
+      : "";
+
+    return '<div class="flex flex-col gap-2">' +
+      '<div class="flex items-center gap-2 flex-wrap">' + badge + "</div>" +
+      (btn ? '<div class="flex gap-2">' + btn + "</div>" : "") +
+      "</div>";
+  }
+
   function rupiah(n) {
     n = Math.round(Number(n) || 0);
     return "Rp " + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -165,16 +287,25 @@
     function card(it) {
       var src = SOURCE_LABEL[it.source] || "Link";
       var ico = SOURCE_ICON[it.source] || "link";
+      var playable = hasCleanVideo(it);
       return '<a href="#/item/' + it.id + '" class="wish-card block surface card-paper p-2 shadow-sm flex flex-col gap-2 active:scale-[.98] transition-transform" data-category="' + it.category + '">' +
         '<div class="relative rounded-xl overflow-hidden bg-muted">' +
-        itemImage(it, "h-40") +
+        (playable
+          ? '<div class="relative w-full bg-black" style="aspect-ratio:9/16">' +
+            (isYouTube(it)
+              ? '<iframe src="' + esc(ytEmbed(it)) + '" title="' + esc(it.title) + '" class="absolute inset-0 w-full h-full" style="border:0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+              : '<video src="' + esc(cleanVideoUrl(it)) + '"' + (thumbOf(it) ? ' poster="' + esc(thumbOf(it)) + '"' : "") +
+                ' controls playsinline preload="none" class="absolute inset-0 w-full h-full object-contain bg-black"></video>') +
+            "</div>"
+          : itemImage(it, "h-40")) +
         '<span class="absolute top-2 left-2 inline-flex items-center gap-1 bg-inverse ink-on-inverse px-2 py-1 rounded-full font-bold text-[12px]">' +
         brand(it.source, 12) + "<span>" + src + "</span></span>" +
-        (hasEmbed(it) ? '<span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="w-11 h-11 rounded-full bg-black/45 ink-on-inverse flex items-center justify-center">' + ms("play_arrow", "text-[26px]", true) + "</span></span>" : "") +
+        (playable ? '<span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="w-11 h-11 rounded-full bg-black/45 ink-on-inverse flex items-center justify-center">' + ms("play_arrow", "text-[26px]", true) + "</span></span>" : "") +
         "</div>" +
         '<div class="px-1 pb-1 flex flex-col gap-1">' +
         '<h2 class="font-title font-bold text-[15px] ink leading-snug">' + esc(it.title) + "</h2>" +
         '<p class="text-[12px] ink-muted tabular-nums">' + rupiah(it.price) + "</p>" +
+        (locationNameOf(it) ? locationBadge(it, { compact: true }) : "") +
         statusPill(it) +
         "</div></a>";
     }
@@ -262,10 +393,8 @@
 
       '<div class="px-5 flex flex-col gap-5">' +
       '<section class="relative rounded-3xl overflow-hidden bg-inverse shadow-md">' +
-      (hasEmbed(it)
-        ? '<div class="relative w-full bg-black" style="aspect-ratio:' + (it.source === "tiktok" ? "9/16" : "9/16") + '">' +
-          '<iframe src="' + esc(it.embed) + '" title="' + esc(it.title) + '" class="absolute inset-0 w-full h-full" style="border:0" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>' +
-          "</div>"
+      (hasCleanVideo(it)
+        ? mediaPlayer(it, { ratio: "9/16" })
         : itemImage(it, "h-72")) +
       '<div class="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/70 ink-on-inverse px-3 py-1.5 rounded-full font-bold text-[12px]">' +
       brand(it.source, 14) + "<span>" + (SOURCE_LABEL[it.source] || "Link") + "</span></div>" +
@@ -287,8 +416,8 @@
         ? '<div class="flex gap-2 pt-1">' +
           '<a href="' + esc(it.url) + '" target="_blank" rel="noopener" class="btn-ghost flex-1 px-4 py-2.5 text-[12px]">' +
           brand(it.source, 14) + "<span>Buka di " + (SOURCE_LABEL[it.source] || "Link") + "</span></a>" +
-          (it.source === "maps"
-            ? '<a href="' + esc(it.mapsUrl || it.url) + '" target="_blank" rel="noopener" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
+          ((it.source === "maps" || mapsUrlOf(it))
+            ? '<a href="' + esc(mapsUrlOf(it) || it.url) + '" target="_blank" rel="noopener" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
               brand("maps", 14) + "<span>Buka Google Maps</span></a>"
             : '<button type="button" data-action="copy-link" data-url="' + esc(it.url) + '" class="btn-ghost px-4 py-2.5 text-[12px]">' + ms("content_copy", "text-[15px]", false) + "<span>Salin Link</span></button>") +
           "</div>"
@@ -299,6 +428,7 @@
           '<p class="text-[13px] ink leading-relaxed whitespace-pre-line break-words">' + esc(it.desc) + "</p>" +
           "</article>"
         : "") +
+      (locationNameOf(it) ? locationBadge(it) : "") +
       "</section>" +
 
       (hasPlace

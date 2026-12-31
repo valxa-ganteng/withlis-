@@ -60,6 +60,8 @@
       .then(function (rows) {
         if (!rows || !rows.length) return null;
         var row = rows[0];
+        // cek ulang: baris harus milik pairing code yang diminta
+        if (row.code && code && row.code !== code) return null;
         return row.data || null;
       })
       .catch(function (e) { console.warn("[sync] pull failed", e); return null; });
@@ -97,6 +99,15 @@
     pushTimer = setTimeout(function () { push(Store.get()); }, 800);
   }
 
+  /* pulled state hanya valid kalau pairing code-nya sama dengan yang diminta.
+     Tanpa guard ini, state lokal bisa tertimpa baris milik pasangan lain
+     (mis. saat code berganti / cache lama masih ada). */
+  function isSamePair(remote, code) {
+    if (!remote || !code) return false;
+    var rc = remote && remote.profile && remote.profile.pairingCode;
+    return !!rc && rc === code;
+  }
+
   var pullTimer = null;
   function startPolling() {
     var c = config();
@@ -106,6 +117,7 @@
       var code = Store.get().profile.pairingCode;
       pull(code).then(function (remote) {
         if (!remote) return;
+        if (!isSamePair(remote, code)) return;   // guard: jangan timpa state lain
         var local = Store.get();
         if (remote.savedAt && local.savedAt && remote.savedAt > local.savedAt) {
           // adopt remote (partner changed something)
@@ -131,7 +143,7 @@
       // pull once on load, then poll
       var code = Store.get().profile.pairingCode;
       pull(code).then(function (remote) {
-        if (remote && remote.savedAt) {
+        if (remote && remote.savedAt && isSamePair(remote, code)) {
           var local = Store.get();
           if (!local.savedAt || remote.savedAt > local.savedAt) {
             localStorage.setItem("withlis.state.v1", JSON.stringify(remote));

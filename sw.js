@@ -1,5 +1,5 @@
 /* Withlis service worker — offline-first app shell */
-var CACHE = "withlis-v5";
+var CACHE = "withlis-v6";
 var ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ var ASSETS = [
   "./assets/store.js",
   "./assets/icons.js",
   "./assets/link.js",
+  "./assets/media.js",
   "./assets/screens.js",
   "./assets/sync.js",
   "./assets/auth.js",
@@ -15,7 +16,14 @@ var ASSETS = [
   "./assets/app.js",
   "./assets/widget.js",
   "./assets/icon.svg",
-  "./assets/icon-maskable.svg"
+  "./assets/icon-maskable.svg",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
+  "./assets/apple-touch-icon.png",
+  "./assets/icon-maskable-192.png",
+  "./assets/icon-maskable-512.png",
+  "./assets/favicon-32.png",
+  "./assets/favicon-16.png"
 ];
 
 self.addEventListener("install", function (e) {
