@@ -143,12 +143,91 @@
     }
   }
 
+  /* ---------- hujan lapisan depan: mengenai kartu wishlist ---------- */
+  var front = null, fx = null, FW = 0, FH = 0, falling = [], splashes = [], trickles = [];
+  function frontOff() {
+    if (front) front.remove();
+    front = fx = null; FW = FH = 0;
+  }
+  function frontOn() {
+    front = document.createElement("canvas");
+    front.id = "rain-front";
+    front.setAttribute("aria-hidden", "true");
+    /* di atas layar, di bawah modal (z 80); sentuhan tembus ke tombol */
+    front.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50";
+    document.body.appendChild(front);
+    fx = front.getContext("2d");
+  }
+  function drawFront(dt) {
+    if (!front) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w !== FW || h !== FH) {
+      FW = front.width = w; FH = front.height = h;
+      falling = []; splashes = []; trickles = [];
+    }
+    fx.clearRect(0, 0, FW, FH);
+    var cards = Array.prototype.map.call(document.querySelectorAll(".wish-card"), function (c) { return c.getBoundingClientRect(); })
+      .filter(function (r) { return r.width && r.bottom > 0 && r.top < FH; });
+    if (!cards.length) return;
+    var dark = document.documentElement.classList.contains("dark");
+    var ink = dark ? "210,228,255" : "70,105,165";
+    var amount = rainAmount();
+    fx.lineCap = "round";
+
+    /* tetes yang jatuh ke tepi atas kartu */
+    while (falling.length < Math.round(10 * cards.length * amount)) {
+      var c = cards[Math.floor(Math.random() * cards.length)];
+      falling.push({ x: rnd(c.left + 6, c.right - 6), y: c.top - rnd(20, 260), v: rnd(520, 820), card: c.left });
+    }
+    falling = falling.filter(function (d) {
+      var card = cards.filter(function (r) { return Math.abs(r.left - d.card) < 2 && d.x >= r.left && d.x <= r.right; })[0];
+      if (!card) return false;
+      d.y += d.v * dt;
+      if (d.y >= card.top) {
+        for (var i = 0; i < 4; i++) splashes.push({ x: d.x, y: card.top, vx: rnd(-70, 70), vy: rnd(-150, -50), life: 1, floor: card.top });
+        return false;
+      }
+      fx.strokeStyle = "rgba(" + ink + ",.75)"; fx.lineWidth = 1.8;
+      fx.beginPath(); fx.moveTo(d.x + 2, d.y - 18); fx.lineTo(d.x, d.y); fx.stroke();
+      return true;
+    });
+
+    /* cipratan */
+    splashes = splashes.filter(function (s) {
+      s.life -= dt * 3.2; s.vy += 620 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (s.life <= 0 || s.y > s.floor + 4) return false;
+      fx.fillStyle = "rgba(" + ink + "," + (.85 * s.life) + ")";
+      fx.beginPath(); fx.arc(s.x, s.y, 1.5, 0, 6.283); fx.fill();
+      return true;
+    });
+
+    /* air yang mengalir turun di permukaan kartu */
+    if (trickles.length < Math.round(6 * cards.length * amount) && Math.random() < .2) {
+      var k = cards[Math.floor(Math.random() * cards.length)];
+      trickles.push({ dx: rnd(8, k.width - 8), dy: rnd(0, k.height * .5), r: rnd(1.6, 3.2), v: rnd(12, 46), card: k.left, run: 0, life: rnd(2.5, 5) });
+    }
+    trickles = trickles.filter(function (t) {
+      var r = cards.filter(function (q) { return Math.abs(q.left - t.card) < 2; })[0];
+      t.life -= dt; t.dy += t.v * dt; t.run = Math.min(26, t.run + t.v * dt);
+      if (!r || t.life <= 0 || t.dy > r.height - 4) return false;
+      var x = r.left + t.dx, y = r.top + t.dy, a = Math.min(1, t.life);
+      fx.strokeStyle = "rgba(" + ink + "," + (.22 * a) + ")"; fx.lineWidth = t.r;
+      fx.beginPath(); fx.moveTo(x, Math.max(r.top, y - t.run)); fx.lineTo(x, y); fx.stroke();
+      fx.fillStyle = "rgba(" + ink + "," + (.45 * a) + ")";
+      fx.beginPath(); fx.ellipse(x, y, t.r, t.r * 1.35, 0, 0, 6.283); fx.fill();
+      fx.fillStyle = "rgba(255,255,255," + (.9 * a) + ")";
+      fx.beginPath(); fx.arc(x - t.r * .3, y - t.r * .4, t.r * .32, 0, 6.283); fx.fill();
+      return true;
+    });
+  }
+
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (now - last < 32) return; // cukup 30 fps
     var dt = Math.min(.05, (now - last) / 1000 || .033);
     last = now;
     draw(now / 1000, dt);
+    drawFront(dt);
   }
 
   function resize(el) {
@@ -165,6 +244,8 @@
     el.className = "bg-" + v;
     el.style.backgroundImage = v === "foto" && read(PHOTO) ? "url(" + read(PHOTO) + ")" : "";
     el.textContent = ""; canvas = null; mode = v; W = H = 0;
+    frontOff();
+    if (v === "hujan") frontOn();
     if (v !== "bokeh" && v !== "hujan" && v !== "sinar") return;
     canvas = document.createElement("canvas");
     el.appendChild(canvas);
