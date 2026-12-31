@@ -6,6 +6,57 @@
   function read(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
   function get() { return read(KEY) || "bokeh"; }
 
+  /* ---------- "Ikut Cuaca": lokasi HP → Open-Meteo ---------- */
+  var WKEY = "withlis.weather.v1", weather = null, note = "Menunggu lokasi…", fetching = false;
+  try { weather = JSON.parse(read(WKEY) || "null"); } catch (e) {}
+  function isRain(c) { return (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95; }
+  function weatherMode() {
+    if (!weather) return "bokeh";
+    if (isRain(weather.code)) return "hujan";
+    return weather.day && weather.code <= 1 ? "sinar" : "bokeh";
+  }
+  /* 0.35 gerimis … 1 deras */
+  function rainAmount() {
+    if (get() !== "cuaca" || !weather) return 1;
+    return Math.max(.35, Math.min(1, .35 + (weather.rain || 0) / 4));
+  }
+  function label() {
+    if (!weather) return note;
+    var c = weather.code;
+    var name = isRain(c) ? (c >= 95 ? "Hujan petir" : "Hujan") : c <= 1 ? "Cerah" : c <= 48 ? "Berawan" : "Salju";
+    return name + " · " + Math.round(weather.temp) + "°C" + (note ? " · " + note : "");
+  }
+  function changed() { window.dispatchEvent(new Event("withlis-weather")); }
+  function fail(msg) { fetching = false; note = msg; changed(); }
+  function located(lat, lon) {
+    if (lat == null || lon == null) { fail("Izin lokasi belum diberikan atau GPS mati"); return; }
+    /* dibulatkan ±1 km, cukup untuk cuaca */
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + (+lat).toFixed(2) + "&longitude=" + (+lon).toFixed(2) +
+      "&current=weather_code,precipitation,temperature_2m,is_day";
+    fetch(url).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) {
+      var c = d.current;
+      weather = { code: c.weather_code, rain: c.precipitation, temp: c.temperature_2m, day: !!c.is_day, at: Date.now() };
+      try { localStorage.setItem(WKEY, JSON.stringify(weather)); } catch (e) {}
+      fetching = false; note = "";
+      if (get() === "cuaca") apply();
+      changed();
+    }).catch(function () { fail("Cuaca gagal dimuat, cek internet"); });
+  }
+  window.__withlisLocation = located;
+  function updateWeather(force) {
+    if (get() !== "cuaca" || fetching) return;
+    if (!force && weather && Date.now() - weather.at < 15 * 60000) return;
+    fetching = true;
+    if (window.WithlisNative && WithlisNative.requestLocation) WithlisNative.requestLocation();
+    else if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function (p) { located(p.coords.latitude, p.coords.longitude); },
+        function () { located(null, null); }, { timeout: 15000, maximumAge: 600000 });
+    } else located(null, null);
+    /* jangan macet kalau tidak pernah dijawab */
+    setTimeout(function () { fetching = false; }, 30000);
+  }
+  setInterval(function () { if (!document.hidden) updateWeather(false); }, 60000);
+
   var canvas = null, ctx = null, W = 0, H = 0, mode = "", parts = [], raf = 0, last = 0;
   var tiltX = 0, tiltY = 0;
   var COLORS = ["176,112,220", "240,140,190", "150,120,230", "255,180,140", "130,190,255"];
@@ -28,7 +79,8 @@
       for (i = 0; i < 30; i++) { z = i / 30; parts.push({ x: rnd(0, W), y: rnd(0, H), z: z, c: i % 5, p: rnd(0, 6.28) }); }
     } else if (mode === "hujan") {
       for (i = 0; i < 9; i++) parts.push({ lamp: true, x: rnd(0, W), y: rnd(H * .15, H * .85), z: rnd(.3, 1), c: i % 5, p: rnd(0, 6.28) });
-      for (i = 0; i < 140; i++) { z = i / 140; parts.push({ x: rnd(0, W), y: rnd(0, H), z: z }); }
+      var drops = Math.round(140 * rainAmount());
+      for (i = 0; i < drops; i++) { z = i / drops; parts.push({ x: rnd(0, W), y: rnd(0, H), z: z }); }
       for (i = 0; i < 22; i++) parts.push({ bead: true, x: rnd(0, W), y: rnd(0, H), r: rnd(2, 5), v: rnd(0, 1) < .3 ? rnd(8, 30) : 0 });
     }
   }
@@ -102,7 +154,7 @@
   function apply() {
     var el = document.getElementById("bg");
     if (!el) return;
-    var v = get();
+    var v = get() === "cuaca" ? weatherMode() : get();
     cancelAnimationFrame(raf); raf = 0;
     el.className = "bg-" + v;
     el.style.backgroundImage = v === "foto" && read(PHOTO) ? "url(" + read(PHOTO) + ")" : "";
@@ -119,6 +171,7 @@
   document.addEventListener("visibilitychange", function () {
     cancelAnimationFrame(raf); raf = 0;
     if (!document.hidden && canvas) raf = requestAnimationFrame(loop);
+    if (!document.hidden) updateWeather(false);
   });
   window.addEventListener("resize", function () { var el = document.getElementById("bg"); if (el) resize(el); });
   /* HP dimiringkan → lapisan depan bergeser lebih jauh (efek 3D). */
@@ -128,7 +181,7 @@
     tiltY = Math.max(-1, Math.min(1, (e.beta - 45) / 40));
   });
 
-  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); }
+  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); if (v === "cuaca") updateWeather(true); }
   function setPhoto(file, done) {
     var fr = new FileReader();
     fr.onload = function () {
@@ -146,6 +199,8 @@
     };
     fr.readAsDataURL(file);
   }
-  window.Background = { get: get, set: set, setPhoto: setPhoto, apply: apply };
+  window.Background = { get: get, set: set, setPhoto: setPhoto, apply: apply, status: label };
   apply();
+  /* tunggu skrip lain siap sebelum minta lokasi */
+  window.addEventListener("load", function () { updateWeather(true); });
 })();

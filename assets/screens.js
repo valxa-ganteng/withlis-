@@ -306,8 +306,8 @@
 
       /* Satu kartu utuh. Jangan bungkus kartu dengan <a>: link di dalam link
          dipecah browser jadi potongan-potongan terpisah. */
-      return '<article class="wish-card surface card-paper overflow-hidden shadow-md" data-category="' + it.category + '">' +
-        '<div class="px-3 py-2 flex items-center justify-between gap-2">' +
+      return '<article class="wish-card surface card-paper overflow-hidden shadow-md" data-id="' + esc(it.id) + '" data-category="' + it.category + '">' +
+        '<div class="wish-head px-3 py-2 flex items-center justify-between gap-2">' +
         '<span class="inline-flex items-center gap-1.5 min-w-0 font-bold text-[12px] ink-muted">' + brand(it.source, 14) +
         '<span class="truncate">' + esc(src + (it.handle ? " • " + it.handle : "")) + "</span></span>" +
         statusPill(it) + "</div>" +
@@ -316,7 +316,7 @@
           ? mediaPlayer(it, { ratio: "9/16" })
           : '<a href="' + href + '" class="block">' + itemImage(it, "h-56") + "</a>") +
 
-        '<a href="' + href + '" class="block px-3 pt-2 pb-2">' +
+        '<a href="' + href + '" class="wish-text block px-3 pt-2 pb-2">' +
         '<h2 class="font-headline font-semibold text-[17px] leading-[21px] ink">' + esc(it.title) + "</h2>" +
         (it.desc && it.desc !== it.title
           ? '<p class="text-[12px] ink-muted leading-snug mt-0.5 break-words" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(it.desc) + "</p>"
@@ -324,14 +324,14 @@
         "</a>" +
 
         (maps
-          ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="mx-3 mb-2 flex items-center gap-2 bg-tertiary-container ink-on-tertiary rounded-lg px-2.5 py-1.5 font-bold text-[12px]">' +
+          ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="wish-maps mx-3 mb-2 flex items-center gap-2 bg-tertiary-container ink-on-tertiary rounded-lg px-2.5 py-1.5 font-bold text-[12px]">' +
             ms("location_on", "text-[18px]", true) +
             '<span class="truncate flex-1">' + esc(place || "Lokasi") + "</span>" +
-            '<span class="shrink-0">Buka Maps</span>' + ms("chevron_right", "text-[16px]", false) + "</a>"
+            '<span class="maps-go shrink-0">Buka Maps</span>' + ms("chevron_right", "text-[16px]", false) + "</a>"
           : "") +
 
         (last
-          ? '<a href="' + href + '" class="mx-3 mb-2 block surface-muted rounded-lg px-2.5 py-1.5 text-[12px] ink truncate"><b>' +
+          ? '<a href="' + href + '" class="wish-note mx-3 mb-2 block surface-muted rounded-lg px-2.5 py-1.5 text-[12px] ink truncate"><b>' +
             esc(noteIsMine(last) ? p.name : p.partner) + "</b> " + esc(last.text) + "</a>"
           : "") +
 
@@ -354,7 +354,10 @@
         '<a href="#/tambah" class="btn-primary w-full px-5 py-3 text-[14px] mt-1">' + ms("add", "text-[18px]", false) + "<span>Tambah Wishlist Pertama</span></a>" +
         "</div></section>";
     } else {
-      content = '<div class="relative z-10 px-3 flex flex-col gap-4">' + s.items.map(card).join("") +
+      content = '<div class="relative z-10 px-3"><div class="wish-grid">' +
+        [0, 1].map(function (col) {
+          return '<div class="wish-col">' + s.items.filter(function (_, i) { return i % 2 === col; }).map(card).join("") + "</div>";
+        }).join("") + "</div>" +
         '<p id="empty-cat" hidden class="text-center text-[13px] ink-muted py-8">Belum ada wishlist di kategori ini.</p></div>';
     }
 
@@ -614,6 +617,22 @@
     return "Sudah " + since + " hari · ke-" + nth + " dalam " + left + " hari";
   }
 
+  /* Izin supaya pemantau notifikasi tidak dimatikan HP (hanya di APK). */
+  function backgroundRun() {
+    var n = window.WithlisNative;
+    if (!n || !n.batteryExempt) return "";
+    var ok = false;
+    try { ok = n.batteryExempt(); } catch (e) {}
+    return '<div class="p-4 border-b border-line flex flex-col gap-2">' +
+      '<span class="text-[14px] ink">Jalan di Latar Belakang</span>' +
+      '<p class="text-[12px] ink-muted">Biar notifikasi nggak mati sendiri. Di Xiaomi/Redmi, nyalakan juga Mulai Otomatis.</p>' +
+      '<div class="flex gap-2 flex-wrap">' +
+      '<button type="button" data-action="bg-battery" class="px-3 py-1.5 rounded-full font-bold text-[12px] ' +
+      (ok ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">' + (ok ? "Baterai: diizinkan" : "Izinkan baterai") + "</button>" +
+      '<button type="button" data-action="bg-autostart" class="px-3 py-1.5 rounded-full font-bold text-[12px] surface ink border border-line">Mulai Otomatis</button>' +
+      "</div></div>";
+  }
+
   function kita() {
     var s = Store.get();
     var p = s.profile;
@@ -680,12 +699,17 @@
 
       '<div class="p-4 border-b border-line flex flex-col gap-2"><span class="text-[14px] ink">Latar Belakang</span>' +
       '<div class="flex gap-2 flex-wrap">' +
-      [["polos", "Polos"], ["bokeh", "Bokeh"], ["hujan", "Hujan"], ["sinar", "Sinar"]].map(function (b) {
+      [["polos", "Polos"], ["bokeh", "Bokeh"], ["hujan", "Hujan"], ["sinar", "Sinar"], ["cuaca", "Ikut Cuaca"]].map(function (b) {
         return '<button type="button" data-action="set-bg" data-bg="' + b[0] + '" class="px-3 py-1.5 rounded-full font-bold text-[12px] ' +
           (window.Background.get() === b[0] ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">' + b[1] + "</button>";
       }).join("") +
       '<label class="px-3 py-1.5 rounded-full font-bold text-[12px] cursor-pointer ' + (window.Background.get() === "foto" ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">Foto buram' +
-      '<input type="file" accept="image/*" id="bg-file" class="hidden"></label></div></div>' +
+      '<input type="file" accept="image/*" id="bg-file" class="hidden"></label></div>' +
+      (window.Background.get() === "cuaca"
+        ? '<p class="text-[12px] ink-muted">' + esc(window.Background.status()) + ' · <a class="underline" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>'
+        : "") +
+      "</div>" +
+      backgroundRun() +
 
       '<div class="flex items-center justify-between gap-3 p-4">' +
       '<div class="flex items-center gap-3">' + ms("dark_mode", "text-[20px] ink-muted", false) + '<span class="text-[14px] ink">Dark Mode</span></div>' +

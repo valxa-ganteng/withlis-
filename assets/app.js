@@ -115,6 +115,15 @@
             card.style.display = show ? "" : "none";
             if (!show) card.querySelectorAll("video").forEach(function (v) { v.pause(); });
           });
+          /* susun ulang yang tampil supaya dua kolomnya tetap seimbang */
+          var cols = document.querySelectorAll(".wish-col");
+          if (cols.length === 2) {
+            var order = Store.get().items.map(function (i) { return i.id; });
+            var all = Array.prototype.slice.call(document.querySelectorAll(".wish-card"));
+            all.sort(function (a, b) { return order.indexOf(a.getAttribute("data-id")) - order.indexOf(b.getAttribute("data-id")); });
+            var n = 0;
+            all.forEach(function (c) { cols[c.style.display === "none" ? 0 : n++ % 2].appendChild(c); });
+          }
           var empty = document.getElementById("empty-cat");
           if (empty) empty.hidden = Array.prototype.some.call(document.querySelectorAll(".wish-card"), function (c) { return c.style.display !== "none"; });
         });
@@ -408,6 +417,10 @@
     } else if (act === "set-bg") {
       Background.set(el.getAttribute("data-bg"));
       render({ keepScroll: true });
+    } else if (act === "bg-battery") {
+      try { WithlisNative.requestBatteryExempt(); } catch (e) {}
+    } else if (act === "bg-autostart") {
+      try { WithlisNative.openAutostart(); } catch (e) {}
     } else if (act === "gif-open") {
       openGifBox();
     } else if (act === "edit-item") {
@@ -1126,6 +1139,11 @@
     render();
     toast("Login Google gagal: " + (msg || "coba lagi"));
   };
+
+  /* status cuaca berubah, atau balik dari layar izin HP → segarkan menu Kita */
+  function refreshKita() { if (parseHash().name === "kita") refreshWhenIdle(); }
+  window.addEventListener("withlis-weather", refreshKita);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshKita(); });
 
   applyTheme();
   render();

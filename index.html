@@ -180,10 +180,20 @@
     html.dark { color-scheme: dark; }
     html.dark .bg-aurora-peach { background-color: var(--aurora-peach); }
 
-    /* kartu wishlist di beranda: ramping, di tengah, video utuh 9:16 */
-    .wish-card { width: 72%; max-width: 310px; align-self: center; }
-    .wish-card .rounded-full { white-space: nowrap; }
-    .wish-actions > * { flex-direction: column; gap: 2px; font-size: 10.5px; line-height: 13px; text-align: center; padding-left: 2px; padding-right: 2px; }
+    /* beranda: dua kolom seperti tangga */
+    .wish-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+    .wish-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .wish-col + .wish-col { margin-top: 36px; }
+    .wish-card { width: 100%; }
+    .wish-card .wish-head { flex-direction: column; align-items: flex-start; gap: 5px; padding: 8px; }
+    .wish-card .wish-head > span { max-width: 100%; font-size: 10.5px; white-space: nowrap; }
+    .wish-card .wish-text { padding: 7px 8px; }
+    .wish-card h2 { font-size: 14px; line-height: 17px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .wish-card p { font-size: 11px; }
+    .wish-card .wish-maps { margin: 0 6px 6px; padding: 6px 7px; gap: 4px; font-size: 10.5px; }
+    .wish-card .wish-maps .maps-go { display: none; }
+    .wish-card .wish-note { margin: 0 6px 6px; font-size: 11px; }
+    .wish-actions > * { flex-direction: column; justify-content: flex-start; gap: 2px; min-width: 0; font-size: 9px; line-height: 11px; text-align: center; padding: 7px 1px; }
     .detail-media { width: 76%; max-width: 330px; align-self: center; }
 
     /* latar belakang */
