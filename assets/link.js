@@ -138,11 +138,21 @@
 
     if (window.WithlisNative && window.WithlisNative.resolveUrl) {
       return new Promise(function (resolve) {
+        var cbId = "r" + Date.now() + Math.floor(Math.random() * 1000);
         try {
-          window.WithlisNative.resolveUrl(p.url, function (finalUrl) {
+          window.__withlisResolve = function (finalUrl) {
+            try { delete window.__withlisResolve; } catch (e) {}
             var q = parse(finalUrl || "");
             resolve(q && q.kind !== "short" ? q : p);
-          });
+          };
+          window.WithlisNative.resolveUrl(p.url, cbId);
+          // fallback kalau bridge tidak merespons
+          setTimeout(function () {
+            if (window.__withlisResolve) {
+              try { delete window.__withlisResolve; } catch (e) {}
+              resolve(p);
+            }
+          }, 6000);
         } catch (e) { resolve(p); }
       });
     }
