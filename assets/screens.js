@@ -831,6 +831,7 @@
     } else {
       var st = window.Auth && Auth.loadSettings ? Auth.loadSettings() : {};
       var providerOff = st.googleDisabled === true;
+      var lastErr = (st.lastError && Date.now() - (st.at || 0) < 10 * 60 * 1000) ? String(st.lastError) : "";
       var notice = providerOff
         ? '<div class="rounded-2xl p-3 bg-aurora-peach border border-line flex items-start gap-2">' +
           ms("info", "text-[18px] ink-primary", false) +
@@ -839,6 +840,14 @@
           '<span class="text-[12px] ink-muted leading-relaxed">Provider Google belum dinyalakan di Supabase. Sementara ini kamu tetap bisa pakai Withlis: <b>sinkron lewat kode pasangan</b> atau <b>login email (OTP)</b>. Kalau kamu admin, aktifkan di Supabase → Authentication → Providers → Google.</span>' +
           "</div></div>"
         : "";
+      if (lastErr && !providerOff) {
+        notice = '<div class="rounded-2xl p-3 bg-aurora-peach border border-line flex items-start gap-2">' +
+          ms("info", "text-[18px] ink-primary", false) +
+          '<div class="flex flex-col gap-1">' +
+          '<span class="font-bold text-[12px] ink">Login Google gagal</span>' +
+          '<span class="text-[12px] ink-muted leading-relaxed">' + esc(lastErr) + '</span>' +
+          "</div></div>";
+      }
       body = notice +
         '<button type="button" data-action="login-google" class="w-full px-4 py-3 text-[14px] rounded-full font-bold inline-flex items-center justify-center gap-2 surface ink border border-line active:scale-[.98] transition-transform">' +
         googleIcon() + "<span>Masuk dengan Google</span></button>" +

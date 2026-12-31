@@ -204,6 +204,8 @@
           if (Auth.saveSettings) Auth.saveSettings({ googleDisabled: true, at: Date.now() });
           render();
           toast("Login Google belum aktif — pakai email OTP / mode lokal dulu ya");
+        } else if (code === "no_config") {
+          toast("Supabase belum dikonfigurasi");
         } else {
           toast((err && err.message) || "Login Google gagal — coba lagi");
         }
@@ -866,6 +868,20 @@
     });
   }
   window.addEventListener("beforeunload", function () {});
+
+  /* callback dari auth.js setelah login Google berhasil / gagal */
+  window.onWithlisAuth = function (session) {
+    var nm = (session && session.user && (session.user.name || session.user.email)) || "kamu";
+    try {
+      if (Auth.saveSettings) Auth.saveSettings({ googleDisabled: false, lastError: "", at: 0 });
+    } catch (e) {}
+    try { render(); } catch (e) {}
+    try { toast("Berhasil masuk sebagai " + nm + " ✨"); } catch (e) {}
+  };
+  window.onWithlisAuthError = function (msg) {
+    render();
+    toast("Login Google gagal: " + (msg || "coba lagi"));
+  };
 
   applyTheme();
   render();

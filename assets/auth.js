@@ -55,7 +55,14 @@
     try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") || {}; } catch (e) { return {}; }
   }
   function saveSettings(s) {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s || {})); } catch (e) {}
+    try {
+      // gabung dengan setting lama supaya googleDisabled tidak hilang saat menyimpan lastError
+      var cur = loadSettings();
+      var next = {};
+      for (var k in cur) next[k] = cur[k];
+      for (var k2 in (s || {})) next[k2] = s[k2];
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+    } catch (e) {}
   }
 
   function authHeaders() {
@@ -306,6 +313,9 @@
     // simpan alasannya lalu bersihkan URL.
     if (errDesc) {
       saveSettings({ lastError: String(errDesc), at: Date.now() });
+      if (typeof window.onWithlisAuthError === "function") {
+        try { window.onWithlisAuthError(String(errDesc)); } catch (e) {}
+      }
       try {
         var cleanErr = location.origin + location.pathname + "#/kita";
         history.replaceState(null, "", cleanErr);
@@ -316,11 +326,17 @@
     if (code) {
       if (codeVerifier) { try { sessionStorage.setItem(PKCE_KEY, codeVerifier); } catch (e) {} }
       return exchangeCode(code).then(function (s) {
-        // bersihkan query dari URL
+        // bersihkan query dari URL lalu pindah ke tab Akun supaya hasil login terlihat
         try {
-          var clean = location.origin + location.pathname + (location.hash && location.hash.indexOf("#/") === 0 ? location.hash : "#/kita");
+          var clean = location.origin + location.pathname + "#/kita";
           history.replaceState(null, "", clean);
         } catch (e) {}
+        if (s) {
+          try {
+            location.hash = "#/kita";
+            if (typeof window.onWithlisAuth === "function") window.onWithlisAuth(s);
+          } catch (e) {}
+        }
         return s;
       });
     }
