@@ -297,6 +297,13 @@
     modalRoot.querySelectorAll("[data-action=\"save-item-modal\"]").forEach(function (el) {
       el.addEventListener("click", function () { handleAction("save-item-modal", el, null, parseHash()); });
     });
+
+    // bind all other modal actions (sync modal: join-code, use-code, push-now, pull-invite, share-code, etc.)
+    modalRoot.querySelectorAll("[data-action]").forEach(function (el) {
+      var a = el.getAttribute("data-action");
+      if (a === "close-modal" || a === "save-item-modal" || el.hasAttribute("data-saver")) return;
+      el.addEventListener("click", function () { handleAction(a, el, el.getAttribute("data-param"), parseHash()); });
+    });
   }
 
   var currentGoal = null;
