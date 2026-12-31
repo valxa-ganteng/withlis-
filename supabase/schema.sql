@@ -48,3 +48,17 @@ create trigger withlis_touch
 GRANT USAGE ON SCHEMA public TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.withlis_space TO anon;
 -- ============================================================
+
+-- ============================================================
+-- WAITLIST (kode undangan) — v2.2
+-- Disimpan di tabel yang sama dengan prefix kode `WL-XX-XXX`.
+-- Kolom `data.kind` = 'waitlist' → menandai baris ini sebagai pendaftaran waitlist.
+-- Baris waitlist TIDAK ikut ter-sync ke HP pasangan (hanya baris dengan
+-- data.profile yang dipakai sebagai state wishlist).
+-- ============================================================
+-- Contoh baris:
+--   code = 'WL-AB-123'
+--   data = { kind: 'waitlist', name: 'Raka', email: 'raka@mail.com', at: '...' }
+-- Query cek kode:
+--   GET /rest/v1/withlis_space?code=eq.WL-AB-123&select=code,data
+-- ============================================================

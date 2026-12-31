@@ -19,7 +19,9 @@
         partner: "Pasangan",
         since: new Date().toISOString().slice(0, 10),
         pairingCode: "KITA-" + uid().slice(0, 3).toUpperCase(),
-        notify: true
+        notify: true,
+        photo: "",
+        partnerPhoto: ""
       },
       items: [],
       goals: [],
@@ -102,6 +104,18 @@
       var it = this.getItem(id);
       if (!it) return;
       it.notes.push({ by: by, text: text, at: "Baru saja" });
+      save(); emit();
+    },
+
+    // --- special dates ---
+    addDate: function (d) {
+      d.id = d.id || "d-" + uid();
+      state.dates.unshift(d);
+      save(); emit();
+      return d;
+    },
+    removeDate: function (id) {
+      state.dates = state.dates.filter(function (d) { return d.id !== id; });
       save(); emit();
     },
 

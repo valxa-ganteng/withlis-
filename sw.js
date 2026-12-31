@@ -1,5 +1,5 @@
 /* Withlis service worker — offline-first app shell */
-var CACHE = "withlis-v3";
+var CACHE = "withlis-v5";
 var ASSETS = [
   "./",
   "./index.html",
@@ -7,9 +7,13 @@ var ASSETS = [
   "./assets/tailwind-config.js",
   "./assets/store.js",
   "./assets/icons.js",
+  "./assets/link.js",
   "./assets/screens.js",
   "./assets/sync.js",
+  "./assets/auth.js",
+  "./assets/notify.js",
   "./assets/app.js",
+  "./assets/widget.js",
   "./assets/icon.svg",
   "./assets/icon-maskable.svg"
 ];
@@ -25,6 +29,54 @@ self.addEventListener("activate", function (e) {
     caches.keys().then(function (keys) {
       return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
+  );
+});
+
+/* notifikasi dari halaman app (Notification API di luar app) */
+self.addEventListener("message", function (e) {
+  var d = e.data || {};
+  if (d.type !== "withlis.notify") return;
+  e.waitUntil(self.registration.showNotification(d.title || "Withlis", {
+    body: d.body || "",
+    icon: "assets/icon-192.png",
+    badge: "assets/icon-192.png",
+    tag: d.tag || "withlis",
+    renotify: false,
+    data: { url: d.url || "" },
+    vibrate: [40, 30, 40]
+  }));
+});
+
+/* push dari server (web push / FCM) */
+self.addEventListener("push", function (e) {
+  var payload = {};
+  try { payload = e.data ? e.data.json() : {}; } catch (err) { payload = { title: "Withlis", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(payload.title || "Withlis", {
+    body: payload.body || "",
+    icon: "assets/icon-192.png",
+    badge: "assets/icon-192.png",
+    tag: payload.tag || "withlis",
+    renotify: false,
+    data: { url: payload.url || "" },
+    vibrate: [40, 30, 40]
+  }));
+});
+
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || "";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if ("focus" in list[i]) {
+          if (url && list[i].url.indexOf(url.split("#")[1] ? "#" + url.split("#")[1] : url) === -1) {
+            try { list[i].navigate(url); } catch (err) {}
+          }
+          return list[i].focus();
+        }
+      }
+      if (url && self.clients.openWindow) return self.clients.openWindow(url);
+    })
   );
 });
 

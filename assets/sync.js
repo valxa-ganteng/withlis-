@@ -116,6 +116,10 @@
   }
 
   function saveStateRemote(remote) {
+    // beri tahu pengguna kalau ada perubahan dari partner (notifikasi luar app)
+    if (window.Notify && Notify.notifyDiff) {
+      try { Notify.notifyDiff(remote); } catch (e) {}
+    }
     localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
     location.reload();
   }

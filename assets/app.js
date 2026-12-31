@@ -70,7 +70,7 @@
       });
     }
 
-    // invite button (header + empty state)
+    // invite button (dari pengaturan)
     ["btn-invite", "btn-invite-empty"].forEach(function (id) {
       var inv = document.getElementById(id);
       if (inv) inv.addEventListener("click", function () { openModal(Screens.inviteModal()); });
@@ -117,6 +117,7 @@
     input.value = "";
     render();
     toast("Catatan tersimpan ✨");
+    if (window.Notify) Notify.local("Catatan terkirim 💬", text.slice(0, 80), "#/home");
   }
 
   function handleAction(act, el, e, r) {
@@ -124,8 +125,22 @@
       Store.setTheme(Store.get().theme === "dark" ? "light" : "dark");
       render();
     } else if (act === "notify") {
-      Store.setProfile({ notify: !Store.get().profile.notify });
-      render();
+      var on = !Store.get().profile.notify;
+      Store.setProfile({ notify: on });
+      if (on && window.Notify) {
+        Notify.request(function (granted) {
+          if (granted) {
+            Notify.showViaSW("Withlis aktif 🔔", "Kabar dari pasangan akan muncul di layar HP kamu.", { tag: "withlis-welcome" });
+            toast("Notifikasi diizinkan");
+          } else {
+            toast("Izin notifikasi belum diberikan");
+          }
+          render();
+        });
+      } else {
+        render();
+        toast("Notifikasi dimatikan");
+      }
     } else if (act === "reset") {
       Store.reset();
       try { localStorage.removeItem("withlis.codes.v1"); } catch (e) {}
@@ -153,11 +168,85 @@
     } else if (act === "send-note") {
       var inp = document.getElementById("note-input");
       if (inp) sendNote(r.param, inp);
+    } else if (act === "edit-profile") {
+      openModal(Screens.profileModal());
+    } else if (act === "save-profile") {
+      var nm = (document.getElementById("pf-name").value || "").trim();
+      var pt = (document.getElementById("pf-partner").value || "").trim();
+      Store.setProfile({ name: nm || "Kamu", partner: pt || "Pasangan" });
+      closeModal();
+      render();
+      toast("Profil tersimpan ✨");
+    } else if (act === "clear-photo") {
+      var pk = el.getAttribute("data-photo");
+      var patch = {};
+      patch[pk] = "";
+      Store.setProfile(patch);
+      openModal(Screens.profileModal());
+      render();
+    } else if (act === "open-invite") {
+      openModal(Screens.inviteModal());
+    } else if (act === "login-google") {
+      if (!window.Auth || !Auth.signInGoogle) { toast("Login belum siap"); return; }
+      toast("Mengarahkan ke Google…");
+      Auth.signInGoogle().catch(function () { toast("Login Google belum tersedia — aktifkan provider Google di Supabase"); });
+    } else if (act === "logout") {
+      if (window.Auth) Auth.signOut();
+      render();
+      toast("Sudah keluar");
+    } else if (act === "open-waitlist") {
+      openModal(Screens.waitlistModal());
+    } else if (act === "wl-join") {
+      var wn = (document.getElementById("wl-name").value || "").trim();
+      var we = (document.getElementById("wl-email").value || "").trim();
+      if (!wn) { toast("Nama masih kosong"); return; }
+      if (window.Auth) {
+        Auth.joinWaitlist(wn, we).then(function (res) {
+          closeModal();
+          toast("Kode kamu: " + res.code + " 🎉");
+        }).catch(function (e) { toast(e && e.message ? e.message : "Gagal daftar"); });
+      }
+    } else if (act === "wl-check") {
+      var wc = (document.getElementById("wl-code").value || "").trim();
+      if (!wc) { toast("Isi kode dulu"); return; }
+      if (window.Auth) {
+        Auth.checkCode(wc).then(function (res) {
+          if (res.valid) { closeModal(); toast("Kode valid — selamat bergabung! 🎉"); }
+          else if (res.reason === "format") toast("Format kode: WL-XX-XXX");
+          else if (res.reason === "offline") toast("Tidak bisa cek kode — cek internet");
+          else toast("Kode tidak ditemukan");
+        });
+      }
+    } else if (act === "add-date") {
+      openModal(Screens.dateModal());
+    } else if (act === "save-date") {
+      var dl = (document.getElementById("dt-label").value || "").trim();
+      var dd = (document.getElementById("dt-date").value || "").trim();
+      if (!dl) { toast("Nama momen masih kosong"); return; }
+      if (!dd) { toast("Pilih tanggalnya dulu"); return; }
+      var dt = new Date(dd + "T00:00:00");
+      if (isNaN(dt.getTime())) { toast("Tanggal tidak valid"); return; }
+      var MON = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+      var today = new Date();
+      today.setHours(0, 0, 0, 0);
+      var diff = Math.round((dt.getTime() - today.getTime()) / 86400000);
+      Store.addDate({
+        label: dl,
+        date: dd,
+        day: String(dt.getDate()).padStart(2, "0"),
+        month: MON[dt.getMonth()],
+        days: diff > 0 ? diff : 0,
+        itemId: ""
+      });
+      closeModal();
+      render();
+      toast("Tanggal spesial tersimpan 📅");
+    } else if (act === "del-date") {
+      Store.removeDate(el.getAttribute("data-id"));
+      render();
+      toast("Tanggal dihapus");
     } else if (act === "add-saving") {
       openModal(Screens.savingModal(el.getAttribute("data-goal")));
-    } else if (act === "surprise") {
-      var it = Store.getItem(r.param);
-      if (it) { Store.updateItem(it.id, { surprise: true, status: "surprise" }); render(); toast("Surprise Mode aktif 🤫"); }
     } else if (act === "bought") {
       var it2 = Store.getItem(r.param);
       if (it2) {
@@ -227,7 +316,7 @@
       var u = (document.getElementById("m-url").value || "").trim();
       if (!t) { toast("Judul masih kosong"); return; }
       var src = /tiktok/i.test(u) ? "tiktok" : /instagram/i.test(u) ? "instagram" : /shopee/i.test(u) ? "shopee" : /maps|goo\.gl/i.test(u) ? "maps" : "link";
-      Store.addItem({ title: t, category: "kuliner", price: Number(pr) || 0, source: src, handle: "", image: "", place: "", address: "", mapsUrl: "", status: "belum", priority: "normal", surprise: false, notes: [] });
+      Store.addItem({ title: t, category: "kuliner", price: Number(pr) || 0, source: src, handle: "", image: "", place: "", address: "", mapsUrl: "", status: "belum", priority: "normal", notes: [] });
       closeModal();
       render();
       toast("Wishlist tersimpan 💾");
@@ -304,10 +393,6 @@
   }
 
   function bindTambah() {
-    var sw = document.getElementById("add-surprise");
-    if (sw) sw.addEventListener("click", function () {
-      sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true");
-    });
     var urlIn = document.getElementById("add-url");
     if (!urlIn) return;
     var tmr = null;
@@ -353,7 +438,6 @@
     var desc = (document.getElementById("add-desc").value || "").trim();
     var activeCat = document.querySelector("#add-cats button.bg-secondary-container");
     var cat = activeCat ? activeCat.getAttribute("data-cat") : "kuliner";
-    var surprise = document.getElementById("add-surprise").getAttribute("aria-checked") === "true";
 
     var p = null;
     if (url) p = (window.LinkParser ? LinkParser.parse(url) : null);
@@ -386,15 +470,15 @@
       embed: (meta && meta.embed) || "",
       desc: desc,
       kind: (meta && meta.kind) || "link",
-      status: surprise ? "surprise" : "belum",
+      status: "belum",
       priority: "normal",
-      surprise: surprise,
       notes: []
     });
     _linkMeta = null;
     _linkResolveSeq++;
     location.hash = "#/home";
     toast("Wishlist tersimpan 💾");
+    if (window.Notify) Notify.local("Wishlist baru tersimpan 🎁", title.slice(0, 80), "#/home");
   }
 
   /* ---------- modal ---------- */
@@ -409,12 +493,36 @@
   }
   window.closeModal = closeModal;
 
-  function bindModal() {
-    modalRoot.querySelectorAll("[data-action]").forEach(function (el) {
-      if (el.getAttribute("data-action") === "close-modal") {
-        el.addEventListener("click", closeModal);
-      }
+  /* ---------- photo picker (foto / GIF) ---------- */
+  function readPhoto(file, cb) {
+    if (!file) return;
+    var isGif = /gif/i.test(file.type || "") || /\.gif$/i.test(file.name || "");
+    var max = isGif ? 2.5 * 1024 * 1024 : 600 * 1024;
+    if (file.size > max) { toast(isGif ? "GIF maksimal 2.5 MB" : "Foto maksimal 600 KB"); return; }
+    var fr = new FileReader();
+    fr.onload = function () { cb(String(fr.result || "")); };
+    fr.onerror = function () { toast("Gagal membaca file"); };
+    fr.readAsDataURL(file);
+  }
+
+  function bindPhotoInputs() {
+    modalRoot.querySelectorAll("input[type=file][data-photo]").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var key = inp.getAttribute("data-photo");
+        var file = inp.files && inp.files[0];
+        readPhoto(file, function (dataUrl) {
+          var patch = {};
+          patch[key] = dataUrl;
+          Store.setProfile(patch);
+          openModal(Screens.profileModal());
+          render();
+          toast("Foto profil tersimpan");
+        });
+      });
     });
+  }
+
+  function bindModal() {
     var saver = modalRoot.querySelectorAll("[data-saver]");
     saver.forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -431,6 +539,11 @@
       });
     });
 
+    // close modal (backdrop + tombol tutup)
+    modalRoot.querySelectorAll('[data-action="close-modal"]').forEach(function (el) {
+      el.addEventListener("click", closeModal);
+    });
+
     // bind FAB add-item handlers
     modalRoot.querySelectorAll("[data-action=\"save-item-modal\"]").forEach(function (el) {
       el.addEventListener("click", function () { handleAction("save-item-modal", el, null, parseHash()); });
@@ -442,6 +555,8 @@
       if (a === "close-modal" || a === "save-item-modal" || el.hasAttribute("data-saver")) return;
       el.addEventListener("click", function () { handleAction(a, el, el.getAttribute("data-param"), parseHash()); });
     });
+
+    bindPhotoInputs();
   }
 
   var currentGoal = null;
@@ -453,6 +568,9 @@
   applyTheme();
   render();
   if (window.Sync && Sync.init) Sync.init();
+  if (window.Auth && Auth.init) {
+    Auth.init().then(function (u) { if (u) render(); });
+  }
 
   /* native share: Android mengirim link dari tombol Bagikan TikTok/IG/Maps */
   window.WithlisOnShare = function (text) {
