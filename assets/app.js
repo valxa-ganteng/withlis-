@@ -417,6 +417,9 @@
     } else if (act === "set-bg") {
       Background.set(el.getAttribute("data-bg"));
       render({ keepScroll: true });
+    } else if (act === "weather") {
+      Background.setFollow(!Background.follow());
+      render({ keepScroll: true });
     } else if (act === "bg-battery") {
       try { WithlisNative.requestBatteryExempt(); } catch (e) {}
     } else if (act === "bg-autostart") {

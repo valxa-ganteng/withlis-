@@ -4,20 +4,26 @@
   "use strict";
   var KEY = "withlis.bg.v1", PHOTO = "withlis.bgphoto.v1";
   function read(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
-  function get() { return read(KEY) || "bokeh"; }
+  function get() { var v = read(KEY); return !v || v === "cuaca" ? "bokeh" : v; }
+
+  /* "Ikut Cuaca" tombol tersendiri: saat hujan latar jadi hujan, selain itu pilihanmu. */
+  var ONKEY = "withlis.weather.on";
+  if (read(KEY) === "cuaca") { try { localStorage.setItem(ONKEY, "1"); localStorage.setItem(KEY, "bokeh"); } catch (e) {} }
+  function follow() { return read(ONKEY) === "1"; }
+  function raining() { return follow() && !!weather && isRain(weather.code); }
+  function setFollow(on) {
+    try { localStorage.setItem(ONKEY, on ? "1" : "0"); } catch (e) {}
+    apply();
+    if (on) updateWeather(true);
+  }
 
   /* ---------- "Ikut Cuaca": lokasi HP → Open-Meteo ---------- */
   var WKEY = "withlis.weather.v1", weather = null, note = "Menunggu lokasi…", fetching = false;
   try { weather = JSON.parse(read(WKEY) || "null"); } catch (e) {}
   function isRain(c) { return (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95; }
-  function weatherMode() {
-    if (!weather) return "bokeh";
-    if (isRain(weather.code)) return "hujan";
-    return weather.day && weather.code <= 1 ? "sinar" : "bokeh";
-  }
   /* 0.35 gerimis … 1 deras */
   function rainAmount() {
-    if (get() !== "cuaca" || !weather) return 1;
+    if (!raining()) return 1;
     return Math.max(.35, Math.min(1, .35 + (weather.rain || 0) / 4));
   }
   function label() {
@@ -38,13 +44,13 @@
       weather = { code: c.weather_code, rain: c.precipitation, temp: c.temperature_2m, day: !!c.is_day, at: Date.now() };
       try { localStorage.setItem(WKEY, JSON.stringify(weather)); } catch (e) {}
       fetching = false; note = "";
-      if (get() === "cuaca") apply();
+      if (follow()) apply();
       changed();
     }).catch(function () { fail("Cuaca gagal dimuat, cek internet"); });
   }
   window.__withlisLocation = located;
   function updateWeather(force) {
-    if (get() !== "cuaca" || fetching) return;
+    if (!follow() || fetching) return;
     if (!force && weather && Date.now() - weather.at < 15 * 60000) return;
     fetching = true;
     if (window.WithlisNative && WithlisNative.requestLocation) WithlisNative.requestLocation();
@@ -154,7 +160,7 @@
   function apply() {
     var el = document.getElementById("bg");
     if (!el) return;
-    var v = get() === "cuaca" ? weatherMode() : get();
+    var v = raining() ? "hujan" : get();
     cancelAnimationFrame(raf); raf = 0;
     el.className = "bg-" + v;
     el.style.backgroundImage = v === "foto" && read(PHOTO) ? "url(" + read(PHOTO) + ")" : "";
@@ -181,7 +187,7 @@
     tiltY = Math.max(-1, Math.min(1, (e.beta - 45) / 40));
   });
 
-  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); if (v === "cuaca") updateWeather(true); }
+  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); }
   function setPhoto(file, done) {
     var fr = new FileReader();
     fr.onload = function () {
@@ -199,7 +205,7 @@
     };
     fr.readAsDataURL(file);
   }
-  window.Background = { get: get, set: set, setPhoto: setPhoto, apply: apply, status: label };
+  window.Background = { get: get, set: set, setPhoto: setPhoto, apply: apply, status: label, follow: follow, setFollow: setFollow };
   apply();
   /* tunggu skrip lain siap sebelum minta lokasi */
   window.addEventListener("load", function () { updateWeather(true); });

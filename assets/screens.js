@@ -699,15 +699,20 @@
 
       '<div class="p-4 border-b border-line flex flex-col gap-2"><span class="text-[14px] ink">Latar Belakang</span>' +
       '<div class="flex gap-2 flex-wrap">' +
-      [["polos", "Polos"], ["bokeh", "Bokeh"], ["hujan", "Hujan"], ["sinar", "Sinar"], ["cuaca", "Ikut Cuaca"]].map(function (b) {
+      [["polos", "Polos"], ["bokeh", "Bokeh"], ["hujan", "Hujan"], ["sinar", "Sinar"]].map(function (b) {
         return '<button type="button" data-action="set-bg" data-bg="' + b[0] + '" class="px-3 py-1.5 rounded-full font-bold text-[12px] ' +
           (window.Background.get() === b[0] ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">' + b[1] + "</button>";
       }).join("") +
       '<label class="px-3 py-1.5 rounded-full font-bold text-[12px] cursor-pointer ' + (window.Background.get() === "foto" ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">Foto buram' +
       '<input type="file" accept="image/*" id="bg-file" class="hidden"></label></div>' +
-      (window.Background.get() === "cuaca"
-        ? '<p class="text-[12px] ink-muted">' + esc(window.Background.status()) + ' · <a class="underline" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>'
-        : "") +
+      "</div>" +
+      '<div class="p-4 border-b border-line flex flex-col gap-2">' +
+      '<div class="flex items-center justify-between gap-3">' +
+      '<div class="flex items-center gap-3">' + ms("rainy", "text-[20px] ink-muted", false) + '<span class="text-[14px] ink">Ikut Cuaca</span></div>' +
+      '<button type="button" role="switch" aria-label="Ikut Cuaca" aria-checked="' + window.Background.follow() + '" data-action="weather" class="switch"><span></span></button></div>' +
+      '<p class="text-[12px] ink-muted">' + (window.Background.follow()
+        ? esc(window.Background.status()) + ' · <a class="underline" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>'
+        : "Kalau di lokasimu hujan, latar otomatis jadi hujan.") + "</p>" +
       "</div>" +
       backgroundRun() +
 
