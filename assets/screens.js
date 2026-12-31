@@ -310,7 +310,7 @@
         '<div class="wish-head px-3 py-2 flex items-center justify-between gap-2">' +
         '<span class="inline-flex items-center gap-1.5 min-w-0 font-bold text-[12px] ink-muted">' + brand(it.source, 14) +
         '<span class="truncate">' + esc(src + (it.handle ? " • " + it.handle : "")) + "</span></span>" +
-        statusPill(it) + "</div>" +
+        "</div>" +
 
         (hasCleanVideo(it)
           ? mediaPlayer(it, { ratio: "9/16" })
@@ -322,6 +322,8 @@
           ? '<p class="text-[12px] ink-muted leading-snug mt-0.5 break-words" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(it.desc) + "</p>"
           : "") +
         "</a>" +
+
+        '<div class="wish-status">' + statusPill(it) + "</div>" +
 
         (maps
           ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="wish-maps mx-3 mb-2 flex items-center gap-2 bg-tertiary-container ink-on-tertiary rounded-lg px-2.5 py-1.5 font-bold text-[12px]">' +

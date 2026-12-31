@@ -97,7 +97,24 @@
   window.toast = toast;
 
   /* ---------- actions ---------- */
+  /* Bingkai video mengikuti bentuk asli videonya: utuh, tidak terpotong. */
+  function fitMedia() {
+    appEl.querySelectorAll(".wish-card video, .detail-media video").forEach(function (v) {
+      var box = v.parentNode;
+      function set(w, h) { if (w && h) box.style.aspectRatio = String(Math.max(0.5, Math.min(1.8, w / h))); }
+      function fromVideo() { set(v.videoWidth, v.videoHeight); }
+      v.addEventListener("loadedmetadata", fromVideo);
+      if (v.videoWidth) fromVideo();
+      else if (v.getAttribute("poster")) {
+        var img = new Image();
+        img.onload = function () { if (!v.videoWidth) set(img.naturalWidth, img.naturalHeight); };
+        img.src = v.getAttribute("poster");
+      }
+    });
+  }
+
   function bindScreen(r) {
+    fitMedia();
     // category chips (home)
     var chips = document.querySelectorAll("#category-chips button");
     if (chips.length) {
