@@ -157,7 +157,8 @@
       return '<div class="flex flex-col gap-1.5">' + badge + open + "</div>";
     }
 
-    var btn = maps
+    var wantBtn = opts.showButton !== false;
+    var btn = (maps && wantBtn)
       ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
         brand("maps", 14) + "<span>Buka di Google Maps</span></a>"
       : "";
@@ -450,7 +451,7 @@
           '<p class="text-[13px] ink leading-relaxed whitespace-pre-line break-words">' + esc(it.desc) + "</p>" +
           "</article>"
         : "") +
-      (locationNameOf(it) ? locationBadge(it) : "") +
+      (locationNameOf(it) ? locationBadge(it, { compact: false, showButton: false }) : "") +
       "</section>" +
 
       (hasPlace

@@ -832,7 +832,13 @@
      (theme, profil, catatan, status, tabungan). Lewat dari itu → perubahan
      datang dari luar (share, sync, widget) sehingga layar harus disegarkan. */
   var _lastLocalAction = 0;
-  function markLocalAction() { _lastLocalAction = Date.now(); }
+  var _localActionDepth = 0;
+  function markLocalAction() {
+    _lastLocalAction = Date.now();
+    _localActionDepth++;
+    // lepaskan penanda setelah aksi selesai, tapi sisakan jejak waktu singkat
+    setTimeout(function () { if (_localActionDepth > 0) _localActionDepth--; }, 60);
+  }
 
   var _storeRerender = null;
   if (window.Store && Store.subscribe) {
@@ -840,7 +846,7 @@
       if (_storeRerender) return;
       _storeRerender = setTimeout(function () {
         _storeRerender = null;
-        if (Date.now() - _lastLocalAction < 120) return;
+        if (_localActionDepth > 0 || Date.now() - _lastLocalAction < 120) return;
         if (isTypingInForm()) {
           try { document.activeElement.blur(); } catch (e) {}
         }
