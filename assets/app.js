@@ -14,7 +14,8 @@
     return { name: parts[0] || "home", param: parts[1] || "" };
   }
 
-  function render() {
+  function render(opts) {
+    var keepScroll = !!(opts && opts.keepScroll);
     var r = parseHash();
     var html = "";
     if (r.name === "home") html = Screens.home();
@@ -27,7 +28,7 @@
     appEl.innerHTML = html;
     applyTheme();
     bindScreen(r);
-    window.scrollTo(0, 0);
+    if (!keepScroll) window.scrollTo(0, 0);
   }
 
   function applyTheme() {
@@ -111,6 +112,7 @@
   }
 
   function sendNote(itemId, input) {
+    markLocalAction();
     var text = (input.value || "").trim();
     if (!text) return;
     Store.addNote(itemId, "me", text);
@@ -121,6 +123,7 @@
   }
 
   function handleAction(act, el, e, r) {
+    markLocalAction();
     if (act === "theme") {
       Store.setTheme(Store.get().theme === "dark" ? "light" : "dark");
       render();
@@ -164,7 +167,11 @@
         toast("Link undangan disalin");
       }
     } else if (act === "save-item") {
-      saveNewItem();
+      if (el && el.getAttribute("data-busy") === "1") return;
+      if (el) { el.setAttribute("data-busy", "1"); el.style.opacity = ".7"; }
+      var saved = saveNewItem();
+      if (saved && saved.duplicate) toast("Sudah ada di wishlist ✅");
+      if (!saved && el) { el.removeAttribute("data-busy"); el.style.opacity = ""; }
     } else if (act === "send-note") {
       var inp = document.getElementById("note-input");
       if (inp) sendNote(r.param, inp);
@@ -410,7 +417,7 @@
     if (loc || maps) {
       foot += '<div class="flex items-center gap-2 flex-wrap">' +
         (loc ? '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-2.5 py-1 rounded-full font-bold text-[11px]">' + ms("location_on", "text-[13px]", true) + '<span class="truncate max-w-[200px]">' + esc(loc) + "</span></span>" : "") +
-        (maps ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary ink-on-primary font-bold text-[11px]">' + (brandSvg ? brandSvg("maps", 12) : "") + "<span>Buka di Google Maps</span></a>" : "") +
+        (maps ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary ink-on-primary font-bold text-[11px]">' + (brandSvg ? brandSvg("maps", 12) : "") + "<span>Buka di Google Maps</span></a>" : "") +
         "</div>";
     }
     return media + head + foot;
@@ -455,11 +462,18 @@
     }).catch(function () { return null; });
   }
 
-  function parseLinkField(raw) {
+  function parseLinkField(raw, opts) {
+    opts = opts || {};
     var p = window.LinkParser ? LinkParser.parse(raw) : null;
     if (!p) return;
     var seq = ++_linkResolveSeq;
     setPreview(p, "loading");
+    var doneFired = false;
+    var done = function () {
+      if (doneFired) return;
+      doneFired = true;
+      if (typeof opts.onDone === "function") { try { opts.onDone(_linkMeta); } catch (e) {} }
+    };
     // auto-pick category
     var cats = document.querySelectorAll("#add-cats button");
     if (p.source === "maps") {
@@ -509,7 +523,8 @@
 
     // Hasil extractor menimpa kalau lebih kaya (video bersih + lokasi)
     mediaJob.then(function (res) {
-      if (!res || seq !== _linkResolveSeq) return;
+      if (seq !== _linkResolveSeq) return;
+      if (!res || !res.ok) { done(); return; }
       var cur = _linkMeta || {};
       var merged = {
         source: res.platform ? mapPlatform(res.platform) : (cur.source || p.source),
@@ -533,7 +548,11 @@
       setPreview(merged, "ok");
       applyResolved(merged);
       if (res.locationName) toast("Lokasi terdeteksi 📍 " + res.locationName);
+      done();
     });
+    mediaJob.catch(function () { done(); });
+    // jaring pengaman: kalau extractor lambat (>9 dtk), simpan dengan data yang ada
+    if (opts.autoSave) setTimeout(done, 9000);
   }
 
   function bindTambah() {
@@ -575,22 +594,75 @@
     });
   }
 
+  /* Judul otomatis dari caption: ambil kalimat/kata pertama yang masuk akal. */
+  function titleFromCaption(caption) {
+    var t = String(caption || "");
+    t = t.replace(/https?:\/\/\S+/gi, " ");
+    t = t.replace(/[\p{So}\p{Sk}\p{Cf}\uFE0F\u200D]/gu, " ");
+    t = t.replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    var first = t.split(/(?<=[.!?])\s+/)[0] || t;
+    var words = first.split(/\s+/).filter(Boolean);
+    if (words.length > 10) words = words.slice(0, 10);
+    var out = words.join(" ").replace(/^[#@\-–—:;,]+/, "").replace(/[#@\-–—:;,]+$/, "").trim();
+    if (out.length > 70) out = out.slice(0, 67).trim() + "…";
+    return out;
+  }
+
+  function resetAddForm() {
+    ["add-url", "add-title", "add-desc", "add-location", "add-price"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    _linkMeta = null;
+    _linkResolveSeq++;
+    setPreview(null);
+  }
+
+  function goHome() {
+    closeModal();
+    if ((location.hash || "") === "#/home") {
+      render();
+    } else {
+      location.hash = "#/home";
+    }
+  }
+
+  /* Cari item wishlist dengan URL yang sama (abaikan garis miring akhir). */
+  function findDuplicate(url) {
+    if (!url) return null;
+    var norm = function (u) { return String(u || "").trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase(); };
+    var target = norm(url);
+    if (!target) return null;
+    var items = Store.get().items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (norm(items[i].url) === target) return items[i];
+    }
+    return null;
+  }
+
   function saveNewItem() {
+    markLocalAction();
     var title = (document.getElementById("add-title").value || "").trim();
     var priceRaw = (document.getElementById("add-price").value || "0").replace(/[^\d]/g, "");
     var url = (document.getElementById("add-url").value || "").trim();
     var desc = (document.getElementById("add-desc").value || "").trim();
     var locEl = document.getElementById("add-location");
     var locManual = locEl ? (locEl.value || "").trim() : "";
+    // kalau user tidak mengubah field lokasi, pakai hasil deteksi terbaru
+    if (locManual && _linkMeta && locManual === (_linkMeta.locationName || "")) locManual = "";
     var activeCat = document.querySelector("#add-cats button.bg-primary, #add-cats button.bg-secondary-container");
     var cat = activeCat ? activeCat.getAttribute("data-cat") : "kuliner";
+
+    if (!url && _linkMeta && _linkMeta.url) url = _linkMeta.url;
 
     var p = null;
     if (url) p = (window.LinkParser ? LinkParser.parse(url) : null);
     var meta = _linkMeta && (!p || _linkMeta.source === p.source) ? _linkMeta : p;
 
     if (!title && meta && meta.title) title = meta.title;
-    if (!title) { toast("Judul wishlist masih kosong"); return; }
+    if (!title) title = titleFromCaption(desc || (meta && (meta.desc || meta.caption)) || "");
+    if (!title) { toast("Judul wishlist masih kosong"); return null; }
     if (!desc && meta && meta.desc) desc = meta.desc;
 
     var source = (meta && meta.source) || "link";
@@ -610,7 +682,16 @@
       mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(locName);
     }
 
-    Store.addItem({
+    // cegah dobel: link yang sama sudah pernah di-wishlist
+    var dup = findDuplicate(url);
+    if (dup) {
+      resetAddForm();
+      goHome();
+      toast("Sudah ada di wishlist ✅");
+      return { duplicate: true, title: dup.title, item: dup };
+    }
+
+    var added = Store.addItem({
       title: title,
       category: cat,
       price: Number(priceRaw) || 0,
@@ -634,11 +715,11 @@
       priority: "normal",
       notes: []
     });
-    _linkMeta = null;
-    _linkResolveSeq++;
-    location.hash = "#/home";
+    resetAddForm();
+    goHome();
     toast("Wishlist tersimpan 💾");
     if (window.Notify) Notify.local("Wishlist baru tersimpan 🎁", title.slice(0, 80), "#/home");
+    return added;
   }
 
   /* ---------- modal ---------- */
@@ -692,6 +773,7 @@
         var sec = btn.closest("section[data-goal]");
         var goalId = sec ? sec.getAttribute("data-goal") : null;
         if (!goalId) return;
+        markLocalAction();
         Store.addSaving(goalId, amount, who);
         closeModal();
         render();
@@ -721,8 +803,51 @@
 
   var currentGoal = null;
 
+  /* Semua tautan data-maps → buka di aplikasi luar (Maps) lewat bridge native. */
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[data-maps]") : null;
+    if (!a) return;
+    var href = a.getAttribute("href") || "";
+    if (!href) return;
+    if (window.WithlisNative && WithlisNative.openExternal) {
+      e.preventDefault();
+      e.stopPropagation();
+      try { WithlisNative.openExternal(href); } catch (err) {}
+    }
+  }, true);
+
   /* ---------- boot ---------- */
   window.addEventListener("hashchange", render);
+
+  /* Store berubah (dari intent share, sync, widget, dsb) → layar ikut segar.
+     Jangan render ulang saat user sedang mengetik di form tambah. */
+  function isTypingInForm() {
+    var a = document.activeElement;
+    if (!a || !a.tagName) return false;
+    var tag = a.tagName.toUpperCase();
+    if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") return false;
+    return !!a.closest("#add-form, #modal-root, .modal-sheet");
+  }
+  /* Render langsung oleh handler hanya berlaku 120 ms setelah aksi store
+     (theme, profil, catatan, status, tabungan). Lewat dari itu → perubahan
+     datang dari luar (share, sync, widget) sehingga layar harus disegarkan. */
+  var _lastLocalAction = 0;
+  function markLocalAction() { _lastLocalAction = Date.now(); }
+
+  var _storeRerender = null;
+  if (window.Store && Store.subscribe) {
+    Store.subscribe(function () {
+      if (_storeRerender) return;
+      _storeRerender = setTimeout(function () {
+        _storeRerender = null;
+        if (Date.now() - _lastLocalAction < 120) return;
+        if (isTypingInForm()) {
+          try { document.activeElement.blur(); } catch (e) {}
+        }
+        render({ keepScroll: true });
+      }, 40);
+    });
+  }
   window.addEventListener("beforeunload", function () {});
 
   applyTheme();
@@ -733,14 +858,53 @@
   }
 
   /* native share: Android mengirim link dari tombol Bagikan TikTok/IG/Maps */
+  function notifyShareSaved(title) {
+    try { toast("Tersimpan ke Wishlist!"); } catch (e) {}
+    try {
+      if (window.WithlisNative && WithlisNative.toast) WithlisNative.toast("Tersimpan ke Wishlist!");
+    } catch (e) {}
+    try {
+      if (window.WithlisNative && WithlisNative.shareDone) WithlisNative.shareDone(title || "");
+    } catch (e) {}
+  }
+
   window.WithlisOnShare = function (text) {
     var u = (window.LinkParser && LinkParser.cleanUrl(text || "")) || "";
     if (!u || !/^https?:\/\//i.test(u)) { toast("Link tidak terbaca"); return; }
     if ((location.hash || "").indexOf("#/tambah") !== 0) location.hash = "#/tambah";
     setTimeout(function () {
       var inp = document.getElementById("add-url");
-      if (inp) { inp.value = u; parseLinkField(u); }
-    }, 260);
+      if (!inp) return;
+      inp.value = u;
+      var finished = false;
+      parseLinkField(u, {
+        autoSave: true,
+        onDone: function (meta) {
+          if (finished) return;
+          finished = true;
+          var title = (document.getElementById("add-title") || {}).value || "";
+          if (!title && meta) {
+            title = meta.title || titleFromCaption(meta.desc || meta.caption || "");
+            var ti = document.getElementById("add-title");
+            if (ti && title) ti.value = title;
+          }
+          if (!title) title = titleFromCaption((document.getElementById("add-desc") || {}).value || "");
+          if (title) {
+            var t2 = document.getElementById("add-title");
+            if (t2 && !t2.value.trim()) t2.value = title;
+          }
+          var saved = saveNewItem();
+          if (saved && saved.duplicate) {
+            toast("Sudah ada di wishlist ✅");
+            try { if (window.WithlisNative && WithlisNative.shareDone) WithlisNative.shareDone(saved.title); } catch (e) {}
+          } else if (saved) {
+            notifyShareSaved(saved.title);
+          } else {
+            toast("Gagal menyimpan — cek judul wishlist");
+          }
+        }
+      });
+    }, 320);
   };
   try {
     var pending = localStorage.getItem("withlis.share.pending");

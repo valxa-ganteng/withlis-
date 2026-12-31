@@ -87,6 +87,104 @@
   var CITY_HINT =
     /\b(Labuan Bajo|Jakarta|Bandung|Surabaya|Yogyakarta|Yogya|Surakarta|Semarang|Makassar|Medan|Bekasi|Tangerang|Depok|Bogor|Cirebon|Palu|Manado|Ambon|Banda|Papua|Bali|Lombok|Sumbawa|Komodo|Bromo|Ijen|Mandalika|Labuan|Danau|Tanjung|Karang|Banyuwangi|Jember|Probolinggo|Pasuruan|Sidoarjo|Malang|Kediri|Nganjuk|Madiun|Lima|Cebu|Manila|Bangkok|Singapore|Johor|Kuala Lumpur|Kota|Kabupaten|Kecamatan|Desa|Bintaro|BSD|Kemang|Senayan|Sudirman|Blok M|Kuta|Ubud|Canggu|Seminyak|Sanur|Nusa Dua)\b/gi;
 
+  /* ---------------------------------------------------------------------
+     POI TikTok: hashtag (#gokana #ciwalk #bandung) + teks caption.
+     Contoh: "#gokana #ciwalk #bandung" -> "Gokana Ciwalk Bandung"
+     --------------------------------------------------------------------- */
+  var RE_HASHTAG = /#([\p{L}\p{N}_]+)/gu;
+  var TAG_NOISE = {
+    "fyp": 1, "fypシ": 1, "fy": 1, "foryou": 1, "foryoupage": 1, "viral": 1, "viralvideo": 1,
+    "trending": 1, "tiktok": 1, "tiktokindonesia": 1, "explore": 1, "reels": 1, "reel": 1,
+    "recommended": 1, "rekomendasi": 1, "kuliner": 1, "kulinerindonesia": 1, "foodie": 1,
+    "food": 1, "makanan": 1, "makan": 1, "jajan": 1, "jajanan": 1, "vlog": 1, "shorts": 1,
+    "video": 1, "indonesia": 1, "info": 1, "promo": 1, "murah": 1, "enak": 1, "wisata": 1,
+    "travel": 1, "holiday": 1, "liburan": 1, "cafe": 1, "coffee": 1, "kopi": 1, "resto": 1,
+    "sponsored": 1, "ads": 1, "ad": 1, "ootd": 1, "aesthetic": 1,
+    "semangat": 1, "inbox": 1, "dong": 1, "banged": 1, "ganteng": 1, "macamacam": 1,
+    "petsoftiktok": 1, "pets": 1, "puppy": 1, "catsoftiktok": 1, "dogsoftiktok": 1,
+    "petlovers": 1, "petlover": 1, "doglovers": 1, "catlovers": 1, "animalsoftiktok": 1,
+    "prank": 1, "pranks": 1, "comedy": 1, "funny": 1, "meme": 1, "memes": 1,
+    "love": 1, "couplegoals": 1, "relationshipgoals": 1, "wedding": 1, "dance": 1,
+    "checkout": 1, "keranjang": 1, "keranjang": 1, "cod": 1, "ready": 1, "readytostock": 1,
+    "fix": 1, "fixbogus": 1, "original": 1, "resmi": 1, "official": 1, "promo": 1,
+    "diskon": 1, "discount": 1, "giveaway": 1, "giveawayindonesia": 1, "giveawayindonesian": 1,
+    "gratis": 1, "free": 1, "shopeepay": 1, "tokopedia": 1, "shopeeid": 1, "seller": 1,
+    "racun": 1, "racunshopee": 1, "racundunia": 1, "racunstore": 1, "racunolshop": 1,
+    "2024": 1, "2025": 1, "2026": 1, "2023": 1, "2022": 1, "2021": 1
+  };
+  /* Tag yang Isinya cuma angka → bukan nama tempat. */
+  var TAG_NUMERIC = /^[\d\s]+$/;
+  var CITY_HINT_EXACT = /^(?:Jakarta|Bandung|Surabaya|Yogyakarta|Yogya|Semarang|Medan|Makassar|Bekasi|Tangerang|Depok|Bogor|Cirebon|Malang|Kediri|Denpasar|Bali|Lombok|Banten|Jawa|Sumatra|Kalimantan|Sulawesi|Papua)$/i;
+
+  function hashtagsOf(text) {
+    var out = [];
+    var m;
+    RE_HASHTAG.lastIndex = 0;
+    while ((m = RE_HASHTAG.exec(String(text || ""))) !== null) {
+      var tag = m[1].replace(/_/g, " ").trim();
+      if (!tag || tag.length < 2) continue;
+      var low = tag.toLowerCase().replace(/\s+/g, "");
+      if (TAG_NOISE[low]) continue;
+      if (TAG_NUMERIC.test(tag)) continue;
+      if (tag.indexOf(" ") === -1 && tag.length < 3) continue;
+      out.push(tag);
+    }
+    return out;
+  }
+
+  function titleCaseWords(t) {
+    return String(t || "").split(/\s+/).map(function (w) {
+      if (!w) return w;
+      if (/^[A-Z0-9]{2,}$/.test(w)) return w; // singkatan / kode
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    }).join(" ");
+  }
+
+  function extractPlaceFromHashtags(text) {
+    var tags = hashtagsOf(text);
+    if (!tags.length) return null;
+    var place = [];
+    var city = "";
+    var tagHasSuffix = tags.some(function (t) { return PLACE_SUFFIX.test(t); });
+    tags.forEach(function (t) {
+      var words = t.split(/\s+/).filter(Boolean);
+      var isCity = CITY_HINT_EXACT.test(t) || CITY_HINT_EXACT.test(words[0]);
+      if (isCity && !city) {
+        city = titleCaseWords(words[0]);
+        // sisanya (kalau ada) tetap dianggap nama tempat
+        words.slice(1).forEach(function (w) { if (!NOISE_WORDS[w.toLowerCase()]) place.push(w); });
+        return;
+      }
+      words.forEach(function (w) {
+        if (NOISE_WORDS[w.toLowerCase()]) return;
+        // tag generik tanpa indikasi tempat (mis. #makan #enak) diabaikan
+        if (!tagHasSuffix && words.length === 1 && w.length < 4) return;
+        place.push(w);
+      });
+    });
+    if (!place.length && !city) return null;
+    var name = titleCaseWords(place.slice(0, 4).join(" "));
+    if (city && name.toLowerCase().indexOf(city.toLowerCase()) === -1) {
+      name = (name ? name + " " : "") + city;
+    }
+    if (!name || name.length < 3) return null;
+    return { name: name, city: city, method: "hashtag" };
+  }
+
+  /* Gabungan hashtag + teks caption → satu nama tempat. */
+  function extractPlace(text) {
+    var fromTags = extractPlaceFromHashtags(text);
+    var fromText = extractPlaceFromText(text);
+    if (fromTags && fromText) {
+      var a = fromTags.name.toLowerCase();
+      var b = fromText.name.toLowerCase();
+      if (b.indexOf(a) !== -1) return fromText;      // caption lebih lengkap
+      if (a.indexOf(b) !== -1) return fromTags;
+      return fromTags;                               // hashtag biasanya POI eksplisit
+    }
+    return fromTags || fromText || null;
+  }
+
   function isPlausiblePlace(name, opts) {
     var strict = opts && opts.strict;
     var n = String(name || "").trim();
@@ -162,7 +260,7 @@
   }
 
   function resolveLocation(caption) {
-    var hit = extractPlaceFromText(caption);
+    var hit = extractPlace(caption);
     if (!hit) return { location_name: "", maps_url: "", location_method: "" };
     return {
       location_name: hit.name,
@@ -290,6 +388,41 @@
     return "https://www.tikwm.com" + (u.charAt(0) === "/" ? "" : "/") + u;
   }
 
+  /* POI / lokasi dari respon tikwm (kalau ada): anchors, poi, location, place. */
+  function tiktokPoiOf(d) {
+    var out = { name: "", maps: "" };
+    if (!d) return out;
+    var cand = [d.location, d.poi, d.place, d.location_name, d.address];
+    if (d.anchors && typeof d.anchors === "object") {
+      cand.push(d.anchors);
+      if (d.anchors.extra) cand.push(d.anchors.extra);
+      if (d.anchors.name) cand.push(d.anchors.name);
+    }
+    if (Array.isArray(d.anchors_extras)) cand = cand.concat(d.anchors_extras);
+    for (var i = 0; i < cand.length; i++) {
+      var c = cand[i];
+      if (!c) continue;
+      if (typeof c === "string") {
+        var t = c.trim();
+        if (t.length >= 3 && t.length < 90 && !/^\{/.test(t)) { out.name = t; break; }
+      } else if (typeof c === "object") {
+        var nm = c.name || c.title || c.poi_name || c.location_name || "";
+        if (nm) { out.name = String(nm).trim(); }
+        var addr = c.address || c.address_info || c.full_address || "";
+        if (addr && out.name && String(addr).toLowerCase().indexOf(out.name.toLowerCase()) === -1) {
+          out.name = out.name + ", " + String(addr).trim();
+        }
+        if (out.name) break;
+      }
+    }
+    if (out.name) {
+      var hit = extractPlace(out.name);
+      if (hit) out.name = hit.name;
+      out.maps = buildMapsUrl(out.name);
+    }
+    return out;
+  }
+
   /**
    * tikwm.com → CORS `*`, gratis, tanpa key.
    * `hd=1` → field `hdplay` (mp4 HD tanpa watermark); fallback `play`.
@@ -305,6 +438,15 @@
           images = d.images.map(absoluteTikwm).filter(Boolean);
         }
         var video = d.hdplay || d.play || d.wmplay || "";
+        var poi = tiktokPoiOf(d);
+        var loc = poi.name || "";
+        var maps = poi.maps || "";
+        if (!loc) {
+          var hit = extractPlace(d.title || "");
+          if (hit) { loc = hit.name; maps = buildMapsUrl(hit.name); }
+        } else if (!maps) {
+          maps = buildMapsUrl(loc);
+        }
         return {
           ok: true,
           backend: false,
@@ -318,8 +460,8 @@
           author: d.author ? (d.author.unique_id || d.author.nickname || "") : "",
           youtubeEmbed: "",
           youtubeId: "",
-          locationName: "",
-          mapsUrl: "",
+          locationName: loc,
+          mapsUrl: maps,
           reason: ""
         };
       });
@@ -697,6 +839,9 @@
     extract: extract,
     resolveLocation: resolveLocation,
     extractPlaceFromText: extractPlaceFromText,
+    extractPlace: extractPlace,
+    extractPlaceFromHashtags: extractPlaceFromHashtags,
+    hashtagsOf: hashtagsOf,
     cleanCaption: cleanCaption,
     buildMapsUrl: buildMapsUrl,
     fetchTikwmDirect: fetchTikwmDirect,

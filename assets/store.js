@@ -147,6 +147,29 @@
     setProfile: function (patch) {
       Object.keys(patch).forEach(function (k) { state.profile[k] = patch[k]; });
       save(); emit();
+    },
+
+    /* Ganti seluruh state (dipakai saat tarik data dari pasangan / server). */
+    replace: function (next) {
+      if (!next || typeof next !== "object") return false;
+      var base = defaultState();
+      var merged = {};
+      Object.keys(base).forEach(function (k) {
+        merged[k] = next[k] === undefined ? base[k] : next[k];
+      });
+      if (merged.profile && typeof merged.profile === "object") {
+        Object.keys(base.profile).forEach(function (k) {
+          if (merged.profile[k] === undefined) merged.profile[k] = base.profile[k];
+        });
+      } else {
+        merged.profile = base.profile;
+      }
+      if (!Array.isArray(merged.items)) merged.items = [];
+      if (!Array.isArray(merged.goals)) merged.goals = [];
+      if (!Array.isArray(merged.dates)) merged.dates = [];
+      state = merged;
+      save(); emit();
+      return true;
     }
   };
 })();

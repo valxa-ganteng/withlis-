@@ -121,19 +121,25 @@
         var local = Store.get();
         if (remote.savedAt && local.savedAt && remote.savedAt > local.savedAt) {
           // adopt remote (partner changed something)
-          saveStateRemote(remote);
+          applyRemote(remote);
         }
       });
     }, 8000);
   }
 
-  function saveStateRemote(remote) {
-    // beri tahu pengguna kalau ada perubahan dari partner (notifikasi luar app)
+  /* Terapkan state dari pasangan tanpa reload halaman (layar ikut segar
+     lewat Store.subscribe di app.js). */
+  function applyRemote(remote) {
+    if (!remote) return;
     if (window.Notify && Notify.notifyDiff) {
       try { Notify.notifyDiff(remote); } catch (e) {}
     }
-    localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
-    location.reload();
+    if (Store.replace) {
+      Store.replace(remote);
+    } else {
+      try { localStorage.setItem("withlis.state.v1", JSON.stringify(remote)); } catch (e) {}
+      location.reload();
+    }
   }
 
   function init() {
@@ -146,8 +152,7 @@
         if (remote && remote.savedAt && isSamePair(remote, code)) {
           var local = Store.get();
           if (!local.savedAt || remote.savedAt > local.savedAt) {
-            localStorage.setItem("withlis.state.v1", JSON.stringify(remote));
-            location.reload();
+            applyRemote(remote);
           }
         }
       });
@@ -163,6 +168,7 @@
     pull: pull,
     push: push,
     rememberCode: rememberCode,
-    saveStateRemote: saveStateRemote
+    applyRemote: applyRemote,
+    saveStateRemote: applyRemote
   };
 })();

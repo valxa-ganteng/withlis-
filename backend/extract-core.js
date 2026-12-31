@@ -135,6 +135,98 @@ const RE_DI = /\b(?:di|at|kawasan)\s+((?:[A-Z][\p{L}\p{N}'&.-]*)(?:\s+[A-Z][\p{L
 const PLACE_SUFFIX =
   /(?:Cafe|Kafe|Coffee|Restaurant|Restoran|Resto|Bakery|Gery|Bakso|Warung|Kedai|Rumah Makan|Hotel|Resort|Mall|Plaza|Pasar|Taman|Park|Museum|Galeri|Gallery|Kebun|Hutan|Pantai|Beach|Gunung|Kawah|Village|Kampung|Desa|Sekolah|Universitas|Kampus|Rumah|Bistro|Studio|Store|Group|Center|Centre|Tower|House|Outlet|Roastery|Outlet)$/iu;
 
+/* ---------------------------------------------------------------------
+   POI TikTok dari hashtag: #gokana #ciwalk #bandung → "Gokana Ciwalk Bandung"
+   --------------------------------------------------------------------- */
+const RE_HASHTAG = /#([\p{L}\p{N}_]+)/gu;
+
+/* Hashtag generik / noise yang bukan nama tempat */
+const TAG_NOISE = new Set([
+  "fyp", "fypシ", "fy", "foryou", "foryoupage", "viral", "viralvideo",
+  "trending", "tiktok", "tiktokindonesia", "explore", "reels", "reel",
+  "recommended", "rekomendasi", "kuliner", "kulinerindonesia", "foodie",
+  "food", "makanan", "makan", "jajan", "jajanan", "vlog", "shorts",
+  "video", "indonesia", "info", "promo", "murah", "enak", "wisata",
+  "travel", "holiday", "liburan", "cafe", "coffee", "kopi", "resto",
+  "sponsored", "ads", "ad", "ootd", "aesthetic",
+  "semangat", "inbox", "dong", "banged", "ganteng", "macamacam",
+  "petsoftiktok", "pets", "puppy", "catsoftiktok", "dogsoftiktok",
+  "petlovers", "petlover", "doglovers", "catlovers", "animalsoftiktok",
+  "prank", "pranks", "comedy", "funny", "meme", "memes",
+  "love", "couplegoals", "relationshipgoals", "wedding", "dance",
+  "checkout", "keranjang", "cod", "ready", "readytostock", "fix",
+  "fixbogus", "original", "resmi", "official", "diskon", "discount",
+  "giveaway", "giveawayindonesia", "giveawayindonesian", "gratis", "free",
+  "shopeepay", "tokopedia", "shopeeid", "seller", "racun", "racunshopee",
+  "racundunia", "racunstore", "racunolshop",
+  "2021", "2022", "2023", "2024", "2025", "2026",
+]);
+
+/* Kata kota/kabupaten yang berdiri sendiri sebagai hashtag (#bandung) */
+const CITY_HINT_EXACT = /^(?:Jakarta|Bandung|Surabaya|Yogyakarta|Yogya|Semarang|Medan|Makassar|Bekasi|Tangerang|Depok|Bogor|Cirebon|Malang|Kediri|Denpasar|Bali|Lombok|Banten|Jawa|Sumatra|Kalimantan|Sulawesi|Papua)$/i;
+
+function hashtagsOf(text) {
+  const out = [];
+  const src = String(text || "");
+  RE_HASHTAG.lastIndex = 0;
+  let m;
+  while ((m = RE_HASHTAG.exec(src)) !== null) {
+    const tag = m[1].replace(/_/g, " ").trim();
+    if (!tag || tag.length < 2) continue;
+    const low = tag.toLowerCase().replace(/\s+/g, "");
+    if (TAG_NOISE.has(low)) continue;
+    if (/^[\d\s]+$/.test(tag)) continue;
+    if (!tag.includes(" ") && tag.length < 3) continue;
+    out.push(tag);
+  }
+  return out;
+}
+
+function titleCaseWords(t) {
+  return String(t || "")
+    .split(/\s+/)
+    .map((w) => {
+      if (!w) return w;
+      if (/^[A-Z0-9]{2,}$/.test(w)) return w;
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
+/** Nama tempat dari hashtag (POI TikTok). */
+export function extractPlaceFromHashtags(text) {
+  const tags = hashtagsOf(text);
+  if (!tags.length) return null;
+
+  const place = [];
+  let city = "";
+  const tagHasSuffix = tags.some((t) => PLACE_SUFFIX.test(t));
+
+  for (const t of tags) {
+    const words = t.split(/\s+/).filter(Boolean);
+    const isCity = CITY_HINT_EXACT.test(t) || CITY_HINT_EXACT.test(words[0]);
+    if (isCity && !city) {
+      city = titleCaseWords(words[0]);
+      words.slice(1).forEach((w) => { if (!NOISE_WORDS.has(w.toLowerCase())) place.push(w); });
+      continue;
+    }
+    for (const w of words) {
+      if (NOISE_WORDS.has(w.toLowerCase())) continue;
+      // tag generik tanpa indikasi tempat (mis. #makan #enak) diabaikan
+      if (!tagHasSuffix && words.length === 1 && w.length < 4) continue;
+      place.push(w);
+    }
+  }
+
+  if (!place.length && !city) return null;
+  let name = titleCaseWords(place.slice(0, 4).join(" "));
+  if (city && !name.toLowerCase().includes(city.toLowerCase())) {
+    name = (name ? name + " " : "") + city;
+  }
+  if (!name || name.length < 3) return null;
+  return { name, city, method: "hashtag" };
+}
+
 /* Kata umum yang bukan nama tempat */
 const NOISE_WORDS = new Set([
   "the", "this", "that", "these", "those", "kalian", "kita", "anda", "saya",
@@ -247,8 +339,21 @@ export function buildMapsUrl(placeName) {
 /**
  * Ekstrak lokasi dari caption → { location_name, maps_url, location_method }
  */
+export function extractPlace(text) {
+  const fromTags = extractPlaceFromHashtags(text);
+  const fromText = extractPlaceFromText(text);
+  if (fromTags && fromText) {
+    const a = fromTags.name.toLowerCase();
+    const b = fromText.name.toLowerCase();
+    if (b.includes(a)) return fromText;   // caption lebih lengkap
+    if (a.includes(b)) return fromTags;
+    return fromTags;                      // hashtag biasanya POI eksplisit
+  }
+  return fromTags || fromText || null;
+}
+
 export function resolveLocation(caption) {
-  const hit = extractPlaceFromText(caption);
+  const hit = extractPlace(caption);
   if (!hit) return { location_name: "", maps_url: "", location_method: "" };
   return {
     location_name: hit.name,
@@ -269,8 +374,12 @@ async function fetchTikTok(url) {
     return { ok: false, reason: "tikwm_parse" };
   }
   const d = j.data;
-  const videoUrl = d.play || d.wmplay || "";
+  const videoUrl = d.hdplay || d.play || d.wmplay || "";
   if (!videoUrl) return { ok: false, reason: "tikwm_no_video" };
+
+  // POI TikTok (kalau ada): anchors / location / poi / place
+  const poi = tiktokPoiOf(d);
+
   return {
     ok: true,
     platform: "tiktok",
@@ -279,10 +388,49 @@ async function fetchTikTok(url) {
     caption: d.title || "",
     thumbnail: d.cover || d.origin_cover || d.ai_dynamic_cover || "",
     video_url: videoUrl,
-    video_size: Number(d.size || d.wm_size || 0),
+    video_size: Number(d.hd_size || d.size || d.wm_size || 0),
     author: d.author ? d.author.unique_id || d.author.nickname || "" : "",
     duration: Number(d.duration || 0),
+    location_name: poi.name,
+    maps_url: poi.maps,
   };
+}
+
+/** Ambil nama POI dari respon tikwm (anchors, poi, location, place, address). */
+function tiktokPoiOf(d) {
+  const out = { name: "", maps: "" };
+  if (!d) return out;
+
+  const cand = [d.location, d.poi, d.place, d.location_name, d.address];
+  if (d.anchors && typeof d.anchors === "object") {
+    cand.push(d.anchors);
+    if (d.anchors.extra) cand.push(d.anchors.extra);
+    if (d.anchors.name) cand.push(d.anchors.name);
+  }
+  if (Array.isArray(d.anchors_extras)) cand.push(...d.anchors_extras);
+
+  for (const c of cand) {
+    if (!c) continue;
+    if (typeof c === "string") {
+      const t = c.trim();
+      if (t.length >= 3 && t.length < 90 && !t.startsWith("{")) { out.name = t; break; }
+    } else if (typeof c === "object") {
+      const nm = c.name || c.title || c.poi_name || c.location_name || "";
+      if (nm) out.name = String(nm).trim();
+      const addr = c.address || c.address_info || c.full_address || "";
+      if (addr && out.name && !String(addr).toLowerCase().includes(out.name.toLowerCase())) {
+        out.name = out.name + ", " + String(addr).trim();
+      }
+      if (out.name) break;
+    }
+  }
+
+  if (out.name) {
+    const hit = extractPlace(out.name);
+    if (hit) out.name = hit.name;
+    out.maps = buildMapsUrl(out.name);
+  }
+  return out;
 }
 
 /** Instagram — ambil og:video / og:image / og:description dari HTML publik.
@@ -647,8 +795,15 @@ export async function handleExtract(req, env = {}) {
     persisted = await persistMedia(media, supabaseUrl, serviceKey, body.uid || "wl");
   }
 
-  // Lokasi dari caption (lapis kedua)
-  const loc = resolveLocation(media.caption || media.title || "");
+  // Lokasi: (1) POI dari API (tikwm anchors/location), (2) caption/hashtag
+  const fromCaption = resolveLocation(media.caption || media.title || "");
+  const loc = media.location_name
+    ? {
+        location_name: media.location_name,
+        maps_url: media.maps_url || buildMapsUrl(media.location_name),
+        location_method: "api_poi",
+      }
+    : fromCaption;
 
   return {
     status: 200,

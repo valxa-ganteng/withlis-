@@ -151,14 +151,14 @@
       /* Di kartu: badge lokasi + tombol pintas "Buka di Google Maps" (stopPropagation
          karena kartu dibungkus <a> ke detail). */
       var open = maps
-        ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" onclick="event.stopPropagation();event.preventDefault();window.open(this.href,\'_blank\',\'noopener\');" class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-full bg-primary ink-on-primary font-bold text-[11px]">' +
+        ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" onclick="event.stopPropagation();event.preventDefault();if(window.WithlisNative&&WithlisNative.openExternal){WithlisNative.openExternal(this.href);}else{window.open(this.href,\'_blank\',\'noopener\');}" class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-full bg-primary ink-on-primary font-bold text-[11px] leading-tight">' +
           brand("maps", 12) + "<span>Buka di Google Maps</span></a>"
         : "";
       return '<div class="flex flex-col gap-1.5">' + badge + open + "</div>";
     }
 
     var btn = maps
-      ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
+      ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
         brand("maps", 14) + "<span>Buka di Google Maps</span></a>"
       : "";
 
@@ -434,13 +434,14 @@
           ' <span class="text-[12px] font-normal ink-muted">/ berdua</span></p>'
         : "") +
       (it.url
-        ? '<div class="flex gap-2 pt-1">' +
+        ? '<div class="flex gap-2 pt-1 flex-wrap">' +
           '<a href="' + esc(it.url) + '" target="_blank" rel="noopener" class="btn-ghost flex-1 px-4 py-2.5 text-[12px]">' +
           brand(it.source, 14) + "<span>Buka di " + (SOURCE_LABEL[it.source] || "Link") + "</span></a>" +
-          ((it.source === "maps" || mapsUrlOf(it))
-            ? '<a href="' + esc(mapsUrlOf(it) || it.url) + '" target="_blank" rel="noopener" class="btn-primary flex-1 px-4 py-2.5 text-[12px]">' +
-              brand("maps", 14) + "<span>Buka Google Maps</span></a>"
-            : '<button type="button" data-action="copy-link" data-url="' + esc(it.url) + '" class="btn-ghost px-4 py-2.5 text-[12px]">' + ms("content_copy", "text-[15px]", false) + "<span>Salin Link</span></button>") +
+          '<button type="button" data-action="copy-link" data-url="' + esc(it.url) + '" class="btn-ghost px-4 py-2.5 text-[12px]">' + ms("content_copy", "text-[15px]", false) + "<span>Salin Link</span></button>" +
+          (mapsUrlOf(it)
+            ? '<a href="' + esc(mapsUrlOf(it)) + '" target="_blank" rel="noopener" data-maps="1" class="btn-primary w-full px-4 py-2.5 text-[12px]">' +
+              brand("maps", 14) + "<span>Buka di Google Maps</span></a>"
+            : "") +
           "</div>"
         : "") +
       (it.desc
