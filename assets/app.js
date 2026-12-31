@@ -60,6 +60,12 @@
     var times = {};
     appEl.querySelectorAll("video").forEach(function (v) { times[v.getAttribute("src")] = v.currentTime; });
     appEl.innerHTML = html;
+    /* layar baru tidak boleh memakai sisa scroll layar sebelumnya — kadang
+       WebView masih memaksa posisi lama sampai pengguna menyentuh layar. */
+    if (!keepScroll) {
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
     applyTheme();
     bindScreen(r);
     if (!keepScroll) window.scrollTo(0, 0);
@@ -921,6 +927,16 @@
   function closeModal() {
     modalRoot.innerHTML = "";
     document.body.style.overflow = "";
+  }
+  /* Modal bisa hilang lewat render ulang (mis. hash berubah / data tersinkron)
+     tanpa lewat closeModal(). Tanpa ini overflow:hidden nyangkut di body dan
+     halaman berhenti bisa digeser. */
+  if (window.MutationObserver && modalRoot) {
+    new MutationObserver(function () {
+      if (!modalRoot.children.length && document.body.style.overflow === "hidden") {
+        document.body.style.overflow = "";
+      }
+    }).observe(modalRoot, { childList: true });
   }
   window.closeModal = closeModal;
   window.render = render;

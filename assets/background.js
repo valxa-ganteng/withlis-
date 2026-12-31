@@ -13,7 +13,7 @@
   function raining() { return follow() && !!weather && isRain(weather.code); }
   function setFollow(on) {
     try { localStorage.setItem(ONKEY, on ? "1" : "0"); } catch (e) {}
-    apply();
+    apply(); try { window.dispatchEvent(new Event("withlis-bg")); } catch (e) {}
     if (on) updateWeather(true);
   }
 
@@ -234,6 +234,9 @@
     var w = el.clientWidth, h = el.clientHeight;
     if (!canvas || (w === W && Math.abs(h - H) < 2)) return;
     W = canvas.width = w; H = canvas.height = h; seed();
+    /* gambar sekali di sini supaya piksel tepi atas/bawah langsung ada
+       (page-theme.js men-sampling canvas untuk warna system bar). */
+    if (ctx) draw(0, 0);
   }
 
   function apply() {
@@ -268,7 +271,7 @@
     tiltY = Math.max(-1, Math.min(1, (e.beta - 45) / 40));
   });
 
-  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); }
+  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); try { window.dispatchEvent(new Event("withlis-bg")); } catch (e) {} }
   function setPhoto(file, done) {
     var fr = new FileReader();
     fr.onload = function () {

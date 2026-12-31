@@ -156,7 +156,12 @@
   function fail(c, e) {
     if (call !== c) return;
     console.warn("[call]", e);
-    hangup(e && e.name === "NotAllowedError" ? "Izinkan mikrofon dulu" : "Telepon tidak bisa dimulai");
+    var nm = e && e.name;
+    var msg = nm === "NotAllowedError" || nm === "SecurityError" ? "Izin mikrofon belum diberikan — cek Pengaturan HP → Izin"
+      : nm === "NotFoundError" ? "Mikrofon tidak ditemukan"
+      : nm === "NotReadableError" ? "Mikrofon sedang dipakai aplikasi lain"
+      : "Telepon tidak bisa dimulai";
+    hangup(msg);
   }
   function hangup(msg) {
     if (!call) return;

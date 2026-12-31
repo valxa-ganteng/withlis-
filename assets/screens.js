@@ -363,7 +363,7 @@
         '<p id="empty-cat" hidden class="text-center text-[13px] ink-muted py-8">Belum ada wishlist di kategori ini.</p></div>';
     }
 
-    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28" ' + bgStyle() + ">" +
       '<div class="aurora -top-16 -left-16 w-64 h-64 bg-aurora-blush opacity-40"></div>' +
       '<div class="aurora top-28 -right-16 w-60 h-60 bg-aurora-peach opacity-40"></div>' +
 
@@ -401,7 +401,7 @@
   function itemDetail(id) {
     var it = Store.getItem(id);
     if (!it) {
-      return '<main class="screen relative min-h-screen w-full pb-28 screen-enter" ' + bgStyle() + ">" +
+      return '<main class="screen relative min-h-screen w-full pb-28" ' + bgStyle() + ">" +
         '<header class="px-5 pt-5 pb-3 flex items-center gap-3">' +
         '<a href="#/home" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("arrow_back", "text-[20px]", false) + "</a>" +
         "</header>" +
@@ -424,7 +424,7 @@
         '<span class="block text-right text-[10px] opacity-60">' + esc(time) + "</span></div></div>";
     }
 
-    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28" ' + bgStyle() + ">" +
       '<header class="px-5 pt-5 pb-3 flex items-center justify-between gap-3">' +
       '<a href="#/home" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("arrow_back", "text-[20px]", false) + "</a>" +
       '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">' + esc(catLabel(it.category)) + "</span>" +
@@ -505,7 +505,7 @@
     var g = s.goals[0];
 
     if (!g) {
-      return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+      return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28" ' + bgStyle() + ">" +
         '<div class="aurora -top-16 -right-16 w-64 h-64 bg-aurora-peach opacity-40"></div>' +
         '<header class="relative z-10 px-5 pt-5 pb-3">' +
         '<h1 class="font-display font-bold text-[24px] leading-[30px] ink">Patungan Berdua</h1>' +
@@ -548,7 +548,7 @@
         "</article>";
     }).join("");
 
-    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28" ' + bgStyle() + ">" +
       '<div class="aurora -top-16 -left-16 w-64 h-64 bg-aurora-blush opacity-35"></div>' +
       '<header class="relative z-10 px-5 pt-5 pb-4">' +
       '<h1 class="font-display font-bold text-[24px] leading-[30px] ink">Patungan Berdua</h1>' +
@@ -661,7 +661,7 @@
     var gPct = g ? Store.goalPct(g) : 0;
     var nextWish = s.items[0];
 
-    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28" ' + bgStyle() + ">" +
       '<div class="aurora -top-14 -right-14 w-60 h-60 bg-aurora-blush opacity-40"></div>' +
       '<div class="aurora top-44 -left-14 w-56 h-56 bg-aurora-peach opacity-40"></div>' +
 
@@ -763,7 +763,7 @@
         (on ? "bg-primary ink-on-primary" : "surface-muted ink-muted border border-line") + '">' + catLabel(k) + "</button>";
     }).join("");
 
-    return '<main class="screen relative min-h-screen w-full overflow-x-hidden flex flex-col pb-6 screen-enter" ' + bgStyle() + ">" +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden flex flex-col pb-6" ' + bgStyle() + ">" +
       '<div class="aurora -top-14 -right-14 w-60 h-60 bg-aurora-peach opacity-45"></div>' +
       '<div class="relative z-10 flex flex-col gap-4 pb-28">' +
       '<header class="px-5 pt-5 pb-1 flex items-center justify-between gap-3">' +
@@ -960,7 +960,7 @@
         '<div class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Login Google gagal</span>' +
         '<span class="text-[12px] ink-muted leading-relaxed">' + esc(lastErr) + "</span></div></div>"
       : "";
-    return '<main class="screen relative min-h-screen w-full overflow-x-hidden flex flex-col justify-center px-5 py-10 screen-enter">' +
+    return '<main class="screen relative min-h-screen w-full overflow-x-hidden flex flex-col justify-center px-5 py-10">' +
       '<div class="aurora -top-14 -right-14 w-60 h-60 bg-aurora-blush opacity-40"></div>' +
       '<div class="aurora bottom-0 -left-14 w-56 h-56 bg-aurora-peach opacity-40"></div>' +
       '<div class="relative z-10 flex flex-col items-center text-center gap-3 mb-7">' +
