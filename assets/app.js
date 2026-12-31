@@ -1244,3 +1244,6 @@
     });
   }
 })();
+
+/* beri tahu app Android bahwa tampilan berhasil dimuat (pengaman update) */
+if (window.WithlisNative && WithlisNative.webReady) WithlisNative.webReady();

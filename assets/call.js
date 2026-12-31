@@ -212,6 +212,26 @@
     return '<button type="button" data-call="' + act + '" aria-label="' + label + '" style="display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-size:12px">' +
       '<span class="material-symbols-outlined" style="width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;background:' + bg + '">' + icon + "</span>" + label + "</button>";
   }
+  /* latar motif buatan sendiri + foto profil pasangan */
+  var BG = 'background:#0b1a1c url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22180%22%20height%3D%22180%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.07%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M30%2030c-6-10-20-2-12%209l12%2011%2012-11c8-11-6-19-12-9z%22/%3E%3Cpath%20d%3D%22M108%2014l4%2010%2011%201-9%207%203%2011-9-6-9%206%203-11-9-7%2011-1z%22/%3E%3Cpath%20d%3D%22M140%2078h26a9%209%200%200%200-2-18%2013%2013%200%200%200-24%203%208%208%200%200%200%200%2015z%22/%3E%3Cpath%20d%3D%22M66%2096V70l22-5v26%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2296%22%20r%3D%226%22/%3E%3Ccircle%20cx%3D%2282%22%20cy%3D%2291%22%20r%3D%226%22/%3E%3Cpath%20d%3D%22M14%20118l38-14-14%2038-8-16zM30%20126l22-22%22/%3E%3Ccircle%20cx%3D%22124%22%20cy%3D%22132%22%20r%3D%229%22/%3E%3Cpath%20d%3D%22M124%20114v6M124%20144v6M106%20132h6M136%20132h6%22/%3E%3Cpath%20d%3D%22M62%20152h20v10a10%2010%200%200%201-20%200zM82%20154a6%206%200%200%201%200%2012M68%20144v-5M76%20144v-5%22/%3E%3C/svg%3E") repeat;';
+  function face(p, name) {
+    var d = document.createElement("div");
+    d.style.cssText = "width:144px;height:144px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:700;background:#2a3f42";
+    if (p.partnerPhoto) {
+      var img = document.createElement("img");
+      img.src = p.partnerPhoto; img.alt = name;
+      img.style.cssText = "width:100%;height:100%;object-fit:cover";
+      d.appendChild(img);
+    } else d.textContent = name.slice(0, 1);
+    if (call.state !== "on" && d.animate) {
+      requestAnimationFrame(function () {
+        var el = box.querySelector("[data-face] > div");
+        if (el) el.animate([{ boxShadow: "0 0 0 0 rgba(255,255,255,.35)" }, { boxShadow: "0 0 0 28px rgba(255,255,255,0)" }], { duration: 1600, iterations: Infinity });
+      });
+    }
+    return d.outerHTML;
+  }
+
   function draw() {
     if (!call) { box.style.cssText = "display:none"; box.innerHTML = ""; return; }
     var p = Store.get().profile, name = p.partner || "Pasangan";
@@ -222,13 +242,14 @@
         '<span class="material-symbols-outlined" style="font-size:18px">call</span><span data-time>' + (status || "") + "</span></button>";
       return;
     }
-    box.style.cssText = "display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:space-between;padding:64px 24px;background:rgba(32,30,34,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff";
+    box.style.cssText = "display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:space-between;padding:64px 24px;color:#fff;" + BG;
     var nm = document.createElement("div"); nm.textContent = name;
     box.innerHTML =
       '<div style="align-self:flex-start;min-height:32px">' + (call.state === "incoming" ? "" :
         '<button type="button" data-call="min" aria-label="Perkecil" class="material-symbols-outlined" style="color:#fff;font-size:28px">expand_more</button>') + "</div>" +
       '<div style="text-align:center"><div style="font-size:26px;font-weight:700">' + nm.innerHTML + "</div>" +
       '<div data-time style="margin-top:8px;opacity:.75">' + status + "</div></div>" +
+      "<div data-face>" + face(p, name) + "</div>" +
       '<div style="display:flex;gap:40px">' +
       (call.state === "incoming"
         ? btn("reject", "call_end", "Tolak", "#c8423c") + btn("accept", "call", "Angkat", "#2e7d52")

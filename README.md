@@ -191,3 +191,10 @@ python3 -m http.server 8765
 ## Deploy
 
 GitHub Pages: branch `main`, root repo.
+
+## Update otomatis
+
+Aplikasi Android membaca `version.json` saat dibuka.
+
+- Ubah tampilan/fitur web: naikkan `web`, lalu push ke `main`.
+- Rilis APK baru (repo withlis-app-): naikkan `versionCode`/`versionName`, lalu samakan `apk` dan `apkUrl` di sini.
