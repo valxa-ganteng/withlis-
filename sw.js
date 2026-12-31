@@ -1,10 +1,11 @@
 /* Withlis service worker — offline-first app shell */
-var CACHE = "withlis-v14";
+var CACHE = "withlis-v15";
 var ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./assets/tailwind-config.js",
+  "./assets/background.js",
   "./assets/store.js",
   "./assets/icons.js",
   "./assets/link.js",

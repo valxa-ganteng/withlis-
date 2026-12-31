@@ -55,10 +55,25 @@
     else if (r.name === "tambah") html = Screens.tambah();
     else html = Screens.home();
 
+    var y = window.scrollY, note = document.getElementById("note-input");
+    var typed = note ? note.value : "", typing = note && document.activeElement === note;
+    var times = {};
+    appEl.querySelectorAll("video").forEach(function (v) { times[v.getAttribute("src")] = v.currentTime; });
     appEl.innerHTML = html;
     applyTheme();
     bindScreen(r);
     if (!keepScroll) window.scrollTo(0, 0);
+    else {
+      var screen = appEl.querySelector(".screen-enter");
+      if (screen) screen.classList.remove("screen-enter");
+      window.scrollTo(0, y);
+      var again = document.getElementById("note-input");
+      if (again) { again.value = typed; if (typing) again.focus({ preventScroll: true }); }
+      appEl.querySelectorAll("video").forEach(function (v) {
+        var t = times[v.getAttribute("src")];
+        if (t) v.addEventListener("loadedmetadata", function () { v.currentTime = t; }, { once: true });
+      });
+    }
     if (pairCode) openModal(Screens.syncModal(pairCode));
   }
 
@@ -126,6 +141,14 @@
       bindTambah();
     }
 
+    var bgFile = document.getElementById("bg-file");
+    if (bgFile) bgFile.addEventListener("change", function () {
+      if (!bgFile.files[0]) return;
+      Background.setPhoto(bgFile.files[0], function (ok) {
+        if (ok) render({ keepScroll: true }); else toast("Foto tidak bisa dipakai");
+      });
+    });
+
     // delegation for data-action
     appEl.querySelectorAll("[data-action]").forEach(function (el) {
       el.addEventListener("click", function (e) {
@@ -152,8 +175,9 @@
     if (!text) return;
     Store.addNote(itemId, "me", text);
     input.value = "";
-    render();
-    toast("Catatan tersimpan");
+    render({ keepScroll: true });
+    var box = document.getElementById("note-input");
+    if (box) { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "center" }); }
     if (window.Notify) Notify.local("Catatan terkirim", text.slice(0, 80), "#/home");
   }
 
@@ -341,8 +365,8 @@
       if (it2) {
         var done = it2.status === "dibeli";
         Store.updateItem(it2.id, { status: done ? "belum" : "dibeli" });
-        render();
-        toast(done ? "Ditandai belum dibeli" : "Yeay, ditandai sudah dibeli");
+        render({ keepScroll: true });
+        toast(done ? "Tanda dibatalkan" : "Yeay, sudah ditandai");
       }
     } else if (act === "new-goal") {
       openModal(Screens.goalModal(el.getAttribute("data-id")));
@@ -366,6 +390,9 @@
       }
       Store.removeGoal(el.getAttribute("data-id"));
       render();
+    } else if (act === "set-bg") {
+      Background.set(el.getAttribute("data-bg"));
+      render({ keepScroll: true });
     } else if (act === "gif-open") {
       openGifBox();
     } else if (act === "edit-item") {
@@ -895,22 +922,33 @@
   function giphyKey() {
     try { return window.WITHLIS_GIPHY_KEY || localStorage.getItem("withlis.giphy.v1") || ""; } catch (e) { return ""; }
   }
+  /* GIF bawaan (Noto Animated Emoji), jalan tanpa daftar apa pun. */
+  var GIFS = ("1f970 1f60d 1f618 1f617 1f61a 263a_fe0f 1f917 1f979 1f97a 1f602 1f923 1f61c 1f92a 1f60e 1f973 1f929 " +
+    "1f607 1f634 1f60b 1f924 1f62d 1f621 1f644 1f92d 1f495 1f496 1f497 1f493 1f49e 1f498 1f49d 1f49c " +
+    "2764_fe0f 1f48b 1f339 1f338 1f525 2728 1f389 1f381 1f436 1f431 1f98a 1f43b 1f438 1f984 1f425 1f98b").split(" ");
   function openGifBox() {
     var box = document.getElementById("gif-box");
     if (!box) return;
     box.hidden = false;
-    if (!giphyKey()) {
-      box.innerHTML = '<p class="text-[12px] ink-muted leading-relaxed">Pencarian GIF butuh API key gratis dari developers.giphy.com. Buat key, lalu tempel di sini.</p>' +
-        '<input id="gif-key" type="text" placeholder="API key GIPHY" class="ifield text-[13px]">' +
-        '<button type="button" id="gif-key-save" class="btn-ghost px-3 py-2 text-[12px]">Simpan key</button>';
-      document.getElementById("gif-key-save").addEventListener("click", function () {
-        var k = document.getElementById("gif-key").value.trim();
-        if (!k) return;
-        localStorage.setItem("withlis.giphy.v1", k);
-        openGifBox();
-      });
-      return;
-    }
+    box.innerHTML = '<div class="grid grid-cols-4 gap-2 overflow-y-auto" style="max-height:220px" id="gif-own"></div>' +
+      '<span class="text-[10px] ink-muted text-right">Noto Animated Emoji, CC BY 4.0</span><div id="gif-web" class="flex flex-col gap-2"></div>';
+    var grid = document.getElementById("gif-own");
+    GIFS.forEach(function (code) {
+      var url = "https://fonts.gstatic.com/s/e/notoemoji/latest/" + code + "/512.gif";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "rounded-xl bg-muted p-1";
+      var img = document.createElement("img");
+      img.src = url; img.alt = "GIF"; img.loading = "lazy"; img.className = "w-full";
+      img.onerror = function () { b.remove(); };
+      b.appendChild(img);
+      b.addEventListener("click", function () { setPhoto(url); });
+      grid.appendChild(b);
+    });
+    if (giphyKey()) openGiphy(document.getElementById("gif-web"));
+  }
+
+  function openGiphy(box) {
     box.innerHTML = '<input id="gif-q" type="search" placeholder="Cari GIF: kucing, peluk, love…" class="ifield text-[13px]">' +
       '<div id="gif-grid" class="grid grid-cols-3 gap-2 overflow-y-auto" style="max-height:240px"></div>' +
       '<span class="text-[10px] ink-muted text-right">Powered by GIPHY</span>';

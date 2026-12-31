@@ -84,7 +84,7 @@
         '<video src="' + esc(v) + '"' +
         (poster ? ' poster="' + esc(poster) + '"' : "") +
         ' controls playsinline webkit-playsinline preload="metadata" ' +
-        'class="absolute inset-0 w-full h-full object-contain bg-black"></video>' +
+        'class="absolute inset-0 w-full h-full object-cover bg-black"></video>' +
         "</div>";
     }
 
@@ -92,7 +92,7 @@
     var gallery = it.images && it.images.length ? it.images : (poster ? [poster] : []);
     if (gallery.length) {
       return '<div class="relative w-full bg-black overflow-hidden" style="aspect-ratio:' + ratio + '">' +
-        '<img src="' + esc(gallery[0]) + '" alt="' + esc(it.title || "") + '" class="absolute inset-0 w-full h-full object-contain" onerror="this.style.opacity=0">' +
+        '<img src="' + esc(gallery[0]) + '" alt="' + esc(it.title || "") + '" class="absolute inset-0 w-full h-full object-cover" onerror="this.style.opacity=0">' +
         "</div>";
     }
 
@@ -230,6 +230,9 @@
 
   /* ---------- helpers ---------- */
 
+  /* Tempat "dikunjungi", barang "dibeli". */
+  function verb(it) { return it.category === "kuliner" || it.category === "liburan" ? "dikunjungi" : "dibeli"; }
+
   function statusPill(it) {
     var g = goalOfItem(it.id);
     if (g && it.status !== "dibeli") {
@@ -238,9 +241,9 @@
     }
     if (it.status === "dibeli") {
       return '<span class="self-start inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-2 py-1 rounded-full font-bold text-[12px]">' +
-        ms("check_circle", "text-[13px]", true) + "<span>Sudah Dibeli</span></span>";
+        ms("check_circle", "text-[13px]", true) + "<span>Sudah " + verb(it) + "</span></span>";
     }
-    return '<span class="self-start inline-flex items-center bg-muted-3 ink-muted px-2 py-1 rounded-full font-bold text-[12px]">Belum Dibeli</span>';
+    return '<span class="self-start inline-flex items-center bg-muted-3 ink-muted px-2 py-1 rounded-full font-bold text-[12px]">Belum ' + verb(it) + "</span>";
   }
 
   function goalOfItem(itemId) {
@@ -265,9 +268,7 @@
   }
 
   function bgStyle() {
-    return theme() === "dark"
-      ? 'style="background:var(--app-bg);color:var(--app-fg);"'
-      : "";
+    return "";
   }
 
   /* ---------- shell ---------- */
@@ -301,36 +302,36 @@
       var notes = it.notes || [];
       var last = notes[notes.length - 1];
       var href = "#/item/" + it.id;
-      var act = "flex-1 inline-flex items-center justify-center gap-1.5 py-3 font-bold text-[12px]";
+      var act = "flex-1 inline-flex items-center justify-center gap-1.5 py-2 font-bold text-[12px]";
 
       /* Satu kartu utuh. Jangan bungkus kartu dengan <a>: link di dalam link
          dipecah browser jadi potongan-potongan terpisah. */
       return '<article class="wish-card surface card-paper overflow-hidden shadow-sm" data-category="' + it.category + '">' +
-        '<div class="px-4 py-3 flex items-center justify-between gap-2">' +
+        '<div class="px-3 py-2 flex items-center justify-between gap-2">' +
         '<span class="inline-flex items-center gap-1.5 min-w-0 font-bold text-[12px] ink-muted">' + brand(it.source, 14) +
         '<span class="truncate">' + esc(src + (it.handle ? " • " + it.handle : "")) + "</span></span>" +
         statusPill(it) + "</div>" +
 
         (hasCleanVideo(it)
-          ? mediaPlayer(it, { ratio: "4/5" })
+          ? mediaPlayer(it, { ratio: "3/4" })
           : '<a href="' + href + '" class="block">' + itemImage(it, "h-56") + "</a>") +
 
-        '<a href="' + href + '" class="block px-4 pt-3 pb-3">' +
-        '<h2 class="font-headline font-semibold text-[21px] leading-[26px] ink">' + esc(it.title) + "</h2>" +
+        '<a href="' + href + '" class="block px-3 pt-2 pb-2">' +
+        '<h2 class="font-headline font-semibold text-[17px] leading-[21px] ink">' + esc(it.title) + "</h2>" +
         (it.desc && it.desc !== it.title
-          ? '<p class="text-[13px] ink-muted leading-relaxed mt-1 break-words" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + esc(it.desc) + "</p>"
+          ? '<p class="text-[12px] ink-muted leading-snug mt-0.5 break-words" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(it.desc) + "</p>"
           : "") +
         "</a>" +
 
         (maps
-          ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="mx-4 mb-3 flex items-center gap-2 bg-tertiary-container ink-on-tertiary rounded-xl px-3 py-2.5 font-bold text-[12px]">' +
+          ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="mx-3 mb-2 flex items-center gap-2 bg-tertiary-container ink-on-tertiary rounded-lg px-2.5 py-1.5 font-bold text-[12px]">' +
             ms("location_on", "text-[18px]", true) +
             '<span class="truncate flex-1">' + esc(place || "Lokasi") + "</span>" +
             '<span class="shrink-0">Buka Maps</span>' + ms("chevron_right", "text-[16px]", false) + "</a>"
           : "") +
 
         (last
-          ? '<a href="' + href + '" class="mx-4 mb-3 block surface-muted rounded-xl px-3 py-2 text-[13px] ink truncate"><b>' +
+          ? '<a href="' + href + '" class="mx-3 mb-2 block surface-muted rounded-lg px-2.5 py-1.5 text-[12px] ink truncate"><b>' +
             esc(noteIsMine(last) ? p.name : p.partner) + "</b> " + esc(last.text) + "</a>"
           : "") +
 
@@ -339,7 +340,7 @@
         "<span>" + (notes.length ? notes.length + " catatan" : "Catatan") + "</span></a>" +
         '<button type="button" data-action="edit-item" data-id="' + esc(it.id) + '" class="' + act + ' ink-muted">' + ms("edit", "text-[17px]", false) + "<span>Edit</span></button>" +
         '<button type="button" data-action="toggle-bought" data-id="' + esc(it.id) + '" class="' + act + (bought ? " ink-success" : " ink-muted") + '">' +
-        ms("check_circle", "text-[17px]", bought) + "<span>" + (bought ? "Terwujud" : "Tandai beli") + "</span></button>" +
+        ms("check_circle", "text-[17px]", bought) + "<span>" + (bought ? "Sudah " : "Tandai ") + verb(it) + "</span></button>" +
         "</div></article>";
     }
 
@@ -353,7 +354,7 @@
         '<a href="#/tambah" class="btn-primary w-full px-5 py-3 text-[14px] mt-1">' + ms("add", "text-[18px]", false) + "<span>Tambah Wishlist Pertama</span></a>" +
         "</div></section>";
     } else {
-      content = '<div class="relative z-10 px-4 flex flex-col gap-4">' + s.items.map(card).join("") +
+      content = '<div class="relative z-10 px-3 flex flex-col gap-3">' + s.items.map(card).join("") +
         '<p id="empty-cat" hidden class="text-center text-[13px] ink-muted py-8">Belum ada wishlist di kategori ini.</p></div>';
     }
 
@@ -361,18 +362,16 @@
       '<div class="aurora -top-16 -left-16 w-64 h-64 bg-aurora-blush opacity-40"></div>' +
       '<div class="aurora top-28 -right-16 w-60 h-60 bg-aurora-peach opacity-40"></div>' +
 
-      '<header class="relative z-10 px-5 pt-5 pb-3 flex items-center justify-between gap-2">' +
+      '<header class="relative z-10 px-4 pt-3 pb-2 flex items-center justify-between gap-2">' +
       '<div class="flex items-center gap-2 min-w-0">' + pairAvatars() +
       '<div class="flex flex-col min-w-0"><span class="font-title font-bold text-[15px] ink leading-tight truncate">' + esc(p.name) + " &amp; " + esc(p.partner) + "</span>" +
       '<span class="text-[12px] ink-muted">' + wish + " Wishlist • " + done + " Terwujud</span></div></div>" +
       "</header>" +
 
-      '<section class="relative z-10 px-5 pt-2 pb-4">' +
-      '<h1 class="font-display font-bold italic text-[32px] leading-[36px] ink">Bucket List Berdua</h1>' +
+      '<section class="relative z-10 px-4 pb-2">' +
+      '<h1 class="font-display font-bold italic text-[24px] leading-[28px] ink">Bucket List Berdua</h1>' +
       '<svg width="232" height="14" viewBox="0 0 232 14" fill="none" aria-hidden="true" class="mt-0.5">' +
       '<path d="M3 8 Q 20 1 37 8 T 71 8 T 105 8 T 139 8 T 173 8 T 207 8" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round"/><path d="M222 13c-9-5-9-11-5-12 2-.5 4 .5 5 2.500 1-2 3-3 5-2.500 4 1 4 7-5 12z" fill="var(--primary)"/></svg>' +
-      '<p class="text-[13px] ink-muted mt-1">Tempat &amp; barang incaran kita berdua.</p>' +
-      '<div class="mt-3" style="border-top:2px dashed var(--outline-variant)"></div>' +
       "</section>" +
 
       (s.items.length
@@ -430,7 +429,7 @@
       '<div class="px-5 flex flex-col gap-5">' +
       '<section class="relative rounded-3xl overflow-hidden bg-inverse shadow-md">' +
       (hasCleanVideo(it)
-        ? mediaPlayer(it, { ratio: "9/16" })
+        ? mediaPlayer(it, { ratio: "3/4" })
         : itemImage(it, "h-72")) +
       '<div class="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/70 ink-on-inverse px-3 py-1.5 rounded-full font-bold text-[12px]">' +
       brand(it.source, 14) + "<span>" + (SOURCE_LABEL[it.source] || "Link") + "</span></div>" +
@@ -443,7 +442,7 @@
         ? '<span class="inline-flex items-center gap-1 bg-primary-container ink-on-primary-container px-3 py-1 rounded-full font-bold text-[12px]">' + ms("local_fire_department", "text-[13px]", true) + "<span>High Priority</span></span>"
         : "") +
       "</div>" +
-      '<h1 class="font-headline font-semibold text-[26px] leading-[32px] ink">' + esc(it.title) + "</h1>" +
+      '<h1 class="font-headline font-semibold text-[20px] leading-[25px] ink">' + esc(it.title) + "</h1>" +
       (it.url
         ? '<div class="flex gap-2 pt-1 flex-wrap">' +
           '<a href="' + esc(it.url) + '" target="_blank" rel="noopener" class="btn-ghost flex-1 px-4 py-2.5 text-[12px]">' +
@@ -474,7 +473,7 @@
       '<section class="flex flex-col gap-2">' +
       '<button type="button" data-action="bought" class="btn-ghost w-full px-3 py-3 text-[12px]">' +
       ms("check_circle", "text-[16px] ink-success", it.status === "dibeli") +
-      "<span>" + (it.status === "dibeli" ? "Sudah Dibeli" : "Mark as Bought") + "</span></button>" +
+      "<span>" + (it.status === "dibeli" ? "Sudah " : "Tandai sudah ") + verb(it) + "</span></button>" +
       (goalOfItem(it.id)
         ? '<a href="#/patungan" class="btn-ghost w-full px-3 py-3 text-[12px]">' + ms("savings", "text-[16px]", false) + "<span>Lihat Patungan</span></a>"
         : '<button type="button" data-action="new-goal" data-id="' + esc(it.id) + '" class="btn-ghost w-full px-3 py-3 text-[12px]">' + ms("savings", "text-[16px]", false) + "<span>Jadikan Target Patungan</span></button>") +
@@ -503,7 +502,7 @@
       return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
         '<div class="aurora -top-16 -right-16 w-64 h-64 bg-aurora-peach opacity-40"></div>' +
         '<header class="relative z-10 px-5 pt-5 pb-3">' +
-        '<h1 class="font-display font-bold text-[30px] leading-[36px] ink">Patungan Berdua</h1>' +
+        '<h1 class="font-display font-bold text-[24px] leading-[30px] ink">Patungan Berdua</h1>' +
         '<p class="text-[14px] ink-muted mt-1">Nabung bareng buat wishlist impian</p>' +
         "</header>" +
         '<section class="relative z-10 px-5">' +
@@ -546,7 +545,7 @@
     return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
       '<div class="aurora -top-16 -left-16 w-64 h-64 bg-aurora-blush opacity-35"></div>' +
       '<header class="relative z-10 px-5 pt-5 pb-4">' +
-      '<h1 class="font-display font-bold text-[30px] leading-[36px] ink">Patungan Berdua</h1>' +
+      '<h1 class="font-display font-bold text-[24px] leading-[30px] ink">Patungan Berdua</h1>' +
       '<p class="text-[14px] ink-muted mt-1">Nabung bareng buat wishlist impian</p>' +
       "</header>" +
 
@@ -601,6 +600,20 @@
   /* ======================================================================
      SCREEN: couple space / kita
      ====================================================================== */
+  function countDate(iso) {
+    var a = String(iso || "").split("-").map(Number);
+    if (a.length !== 3 || !a[0]) return "";
+    var now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    var start = Date.UTC(a[0], a[1] - 1, a[2]), day = 86400000;
+    if (start > today) return Math.round((start - today) / day) + " hari lagi";
+    var year = now.getFullYear(), next = Date.UTC(year, a[1] - 1, a[2]);
+    if (next < today) next = Date.UTC(++year, a[1] - 1, a[2]);
+    var since = Math.round((today - start) / day), left = Math.round((next - today) / day), nth = year - a[0];
+    if (since === 0) return "Hari ini dimulai";
+    if (left === 0) return "Hari ini anniversary ke-" + nth + " · " + since + " hari";
+    return "Sudah " + since + " hari · ke-" + nth + " dalam " + left + " hari";
+  }
+
   function kita() {
     var s = Store.get();
     var p = s.profile;
@@ -616,7 +629,8 @@
         '<div class="w-12 h-12 shrink-0 rounded-xl bg-secondary-container ink-on-secondary flex flex-col items-center justify-center">' +
         '<span class="font-bold text-[10px] uppercase tracking-wider">' + esc(d.month) + "</span>" +
         '<span class="font-title font-bold text-[15px] leading-none tabular-nums">' + esc(d.day) + "</span></div>" +
-        '<div class="flex flex-col gap-1 min-w-0"><h3 class="font-title font-bold text-[15px] ink truncate">' + esc(d.label) + (d.days ? " • " + d.days + " hari lagi" : "") + "</h3>" +
+        '<div class="flex flex-col gap-1 min-w-0"><h3 class="font-title font-bold text-[15px] ink truncate">' + esc(d.label) + "</h3>" +
+        '<p class="text-[13px] font-bold ink-primary">' + countDate(d.date) + "</p>" +
         '<p class="text-[12px] ink-muted">' + esc(d.date || "") + (item ? " • " + esc(item.title) : "") + "</p></div></div>" +
         '<button type="button" data-action="del-date" data-id="' + esc(d.id) + '" aria-label="Hapus tanggal" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink-muted border border-line shrink-0">' + ms("delete", "text-[18px]", false) + "</button></div>";
     }).join("");
@@ -630,7 +644,7 @@
       '<div class="aurora top-44 -left-14 w-56 h-56 bg-aurora-peach opacity-40"></div>' +
 
       '<header class="relative z-10 px-5 pt-5 pb-4">' +
-      '<h1 class="font-display font-bold text-[30px] leading-[36px] ink">Ruang Berdua</h1>' +
+      '<h1 class="font-display font-bold text-[24px] leading-[30px] ink">Ruang Berdua</h1>' +
       '<p class="text-[14px] ink-muted mt-1">Momen spesial, pengingat &amp; pengaturan</p>' +
       "</header>" +
 
@@ -663,6 +677,15 @@
       '<section class="flex flex-col gap-3">' +
       '<h2 class="font-headline font-semibold text-[20px] ink">Pengaturan &amp; Widget</h2>' +
       '<div class="surface rounded-2xl border border-line overflow-hidden">' +
+
+      '<div class="p-4 border-b border-line flex flex-col gap-2"><span class="text-[14px] ink">Latar Belakang</span>' +
+      '<div class="flex gap-2 flex-wrap">' +
+      [["polos", "Polos"], ["bokeh", "Bokeh"], ["sinar", "Sinar"]].map(function (b) {
+        return '<button type="button" data-action="set-bg" data-bg="' + b[0] + '" class="px-3 py-1.5 rounded-full font-bold text-[12px] ' +
+          (window.Background.get() === b[0] ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">' + b[1] + "</button>";
+      }).join("") +
+      '<label class="px-3 py-1.5 rounded-full font-bold text-[12px] cursor-pointer ' + (window.Background.get() === "foto" ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">Foto buram' +
+      '<input type="file" accept="image/*" id="bg-file" class="hidden"></label></div></div>' +
 
       '<div class="flex items-center justify-between gap-3 p-4">' +
       '<div class="flex items-center gap-3">' + ms("dark_mode", "text-[20px] ink-muted", false) + '<span class="text-[14px] ink">Dark Mode</span></div>' +
@@ -910,7 +933,7 @@
       '<div class="aurora bottom-0 -left-14 w-56 h-56 bg-aurora-peach opacity-40"></div>' +
       '<div class="relative z-10 flex flex-col items-center text-center gap-3 mb-7">' +
       '<img src="assets/icon-192.png" alt="Withlis" class="w-20 h-20 rounded-3xl shadow-md">' +
-      '<h1 class="font-display font-bold text-[30px] leading-[36px] ink">Withlis</h1>' +
+      '<h1 class="font-display font-bold text-[24px] leading-[30px] ink">Withlis</h1>' +
       '<p class="text-[14px] ink-muted leading-relaxed max-w-[280px]">Bucket list berdua. Masuk dulu biar wishlist dan profil kalian tersimpan aman.</p>' +
       "</div>" +
       '<div class="relative z-10 surface card-paper rounded-3xl p-5 shadow-sm flex flex-col gap-3">' +
@@ -1021,7 +1044,7 @@
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
       '<div class="self-center" id="pf-preview">' + avatar(96) + "</div>" +
       '<div class="flex gap-2 justify-center flex-wrap">' +
-      '<button type="button" data-action="gif-open" class="btn-primary px-4 py-2 text-[12px]">' + ms("gif_box", "text-[17px]", false) + "<span>Cari GIF</span></button>" +
+      '<button type="button" data-action="gif-open" class="btn-primary px-4 py-2 text-[12px]">' + ms("gif_box", "text-[17px]", false) + "<span>Pilih GIF</span></button>" +
       '<label class="btn-ghost px-4 py-2 text-[12px] cursor-pointer">' + ms("photo_camera", "text-[16px]", false) + "<span>Galeri</span>" +
       '<input type="file" accept="image/*" data-photo="photo" class="hidden"></label>' +
       (p.photo ? '<button type="button" data-action="clear-photo" data-photo="photo" class="btn-ghost px-4 py-2 text-[12px]">Hapus</button>' : "") +

@@ -164,6 +164,25 @@
       border-radius: 999px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
 
+    /* latar belakang */
+    #bg { position: fixed; inset: -24px; z-index: 0; pointer-events: none; background-size: cover; background-position: center; }
+    #app { position: relative; z-index: 1; }
+    .screen { background: transparent; }
+    .card-paper { background: color-mix(in srgb, var(--card) 90%, transparent); }
+    #bg.bg-bokeh { filter: blur(7px); background:
+      radial-gradient(circle at 12% 14%, rgba(176,112,220,.42) 0 34px, transparent 46px),
+      radial-gradient(circle at 82% 9%, rgba(240,140,190,.38) 0 52px, transparent 66px),
+      radial-gradient(circle at 64% 30%, rgba(255,255,255,.55) 0 20px, transparent 30px),
+      radial-gradient(circle at 6% 46%, rgba(240,140,190,.30) 0 26px, transparent 36px),
+      radial-gradient(circle at 93% 52%, rgba(150,120,230,.34) 0 40px, transparent 54px),
+      radial-gradient(circle at 30% 68%, rgba(176,112,220,.26) 0 58px, transparent 74px),
+      radial-gradient(circle at 76% 80%, rgba(255,180,140,.32) 0 30px, transparent 42px),
+      radial-gradient(circle at 16% 91%, rgba(150,120,230,.34) 0 44px, transparent 58px); }
+    #bg.bg-sinar { filter: blur(10px); background:
+      radial-gradient(circle at 80% 0%, rgba(255,210,235,.9), transparent 45%),
+      repeating-conic-gradient(from 0deg at 80% -5%, rgba(160,100,215,.22) 0 7deg, transparent 7deg 19deg); }
+    #bg.bg-foto { filter: blur(14px); opacity: .45; }
+
     /* aurora orbs */
     .aurora { position: absolute; border-radius: 9999px; filter: blur(64px); pointer-events: none; }
 
@@ -197,10 +216,12 @@
   </style>
 </head>
 <body class="antialiased">
+  <div id="bg" aria-hidden="true"></div>
   <div id="app"></div>
   <div id="modal-root"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="assets/background.js"></script>
   <script src="assets/store.js"></script>
   <script src="assets/icons.js"></script>
   <script src="assets/link.js"></script>
