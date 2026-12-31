@@ -152,7 +152,7 @@
 
   function rupiah(n) {
     n = Math.round(Number(n) || 0);
-    return "Rp " + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   }
 
   function notifyDiff(remote) {

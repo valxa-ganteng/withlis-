@@ -40,6 +40,12 @@
       try { history.replaceState(null, "", location.pathname + location.search + "#/home"); } catch (e) {}
       r = { name: "home", param: "" };
     }
+    var pairCode = "";
+    if (!mustLogin && r.name === "pair") {
+      pairCode = decodeURIComponent(r.param).toUpperCase();
+      try { history.replaceState(null, "", location.pathname + location.search + "#/kita"); } catch (e) {}
+      r = { name: "kita", param: "" };
+    }
     var html = "";
     if (mustLogin) html = Screens.loginScreen ? Screens.loginScreen() : "";
     else if (r.name === "home") html = Screens.home();
@@ -53,6 +59,7 @@
     applyTheme();
     bindScreen(r);
     if (!keepScroll) window.scrollTo(0, 0);
+    if (pairCode) openModal(Screens.syncModal(pairCode));
   }
 
   function applyTheme() {
@@ -89,8 +96,12 @@
               (on ? "bg-primary ink-on-primary" : "surface ink border border-line");
           });
           document.querySelectorAll(".wish-card").forEach(function (card) {
-            card.style.display = (cat === "all" || card.getAttribute("data-category") === cat) ? "" : "none";
+            var show = cat === "all" || card.getAttribute("data-category") === cat;
+            card.style.display = show ? "" : "none";
+            if (!show) card.querySelectorAll("video").forEach(function (v) { v.pause(); });
           });
+          var empty = document.getElementById("empty-cat");
+          if (empty) empty.hidden = Array.prototype.some.call(document.querySelectorAll(".wish-card"), function (c) { return c.style.display !== "none"; });
         });
       });
     }
@@ -183,7 +194,9 @@
       if (lbl) { lbl.textContent = "Tersalin!"; setTimeout(function () { lbl.textContent = "Salin Kode"; }, 1800); }
       toast("Kode pairing disalin");
     } else if (act === "share-invite") {
-      var url = location.href.split("#")[0] + "#/pair/" + Store.get().profile.pairingCode;
+      // di APK alamatnya https://localhost, tidak bisa dibuka pasangan
+      var appUrl = location.hostname === "localhost" ? "https://valxa-ganteng.github.io/withlis-/" : location.href.split("#")[0];
+      var url = appUrl + "#/pair/" + Store.get().profile.pairingCode;
       if (navigator.share) {
         navigator.share({ title: "Withlis — Bucket List Berdua", text: "Gabung wishlist berdua yuk!", url: url }).catch(function () {});
       } else {
@@ -334,8 +347,48 @@
         render();
         toast(done ? "Ditandai belum dibeli" : "Yeay, ditandai sudah dibeli 🎉");
       }
-    } else if (act === "more") {
-      toast("Menu lain segera hadir");
+    } else if (act === "edit-item") {
+      openModal(Screens.editModal(el.getAttribute("data-id")));
+    } else if (act === "toggle-bought") {
+      var tb = Store.getItem(el.getAttribute("data-id"));
+      if (tb) {
+        Store.updateItem(tb.id, { status: tb.status === "dibeli" ? "belum" : "dibeli" });
+        render({ keepScroll: true });
+      }
+    } else if (act === "save-edit") {
+      var title = (document.getElementById("ed-title").value || "").trim();
+      if (!title) { toast("Judul masih kosong"); return; }
+      var item = Store.getItem(el.getAttribute("data-id"));
+      if (!item) return;
+      var loc = (document.getElementById("ed-location").value || "").trim();
+      var patch = {
+        title: title,
+        desc: (document.getElementById("ed-desc").value || "").trim(),
+        category: document.getElementById("ed-cat").value
+      };
+      if (loc !== (item.locationName || item.location_name || (item.source === "maps" ? item.place || "" : ""))) {
+        patch.locationName = loc;
+        patch.location_name = "";
+        patch.maps_url = "";
+        patch.mapsUrl = loc ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(loc)
+          : (item.source === "maps" ? item.url : "");
+        if (item.source === "maps") { patch.place = ""; patch.address = ""; }
+      }
+      Store.updateItem(item.id, patch);
+      closeModal();
+      render({ keepScroll: true });
+      toast("Perubahan tersimpan ✅");
+    } else if (act === "delete-item") {
+      // ketuk dua kali (confirm() tidak selalu jalan di WebView)
+      if (el.getAttribute("data-sure") !== "1") {
+        el.setAttribute("data-sure", "1");
+        el.textContent = "Ketuk sekali lagi untuk hapus";
+        return;
+      }
+      Store.removeItem(el.getAttribute("data-id"));
+      closeModal();
+      if ((location.hash || "#/home") === "#/home") render(); else location.hash = "#/home";
+      toast("Wishlist dihapus");
     } else if (act === "add-item") {
       openModal(Screens.addModal());
     } else if (act === "open-sync") {
@@ -343,23 +396,16 @@
     } else if (act === "join-code") {
       var codeIn = (document.getElementById("sync-code").value || "").trim().toUpperCase();
       if (!codeIn) { toast("Isi kode pasangan dulu"); return; }
-      Sync.pull(codeIn).then(function (remote) {
-        if (remote && remote.savedAt) {
-          remote.profile = remote.profile || {};
-          remote.profile.pairingCode = codeIn;
-          Sync.rememberCode(codeIn);
-          Sync.saveStateRemote(remote);
-          return;
-        }
-        // belum ada data di cloud untuk kode ini → jadikan kode ini dan kirim data kita
-        var st = Store.get();
-        st.profile.pairingCode = codeIn;
-        Store.save();
-        Sync.rememberCode(codeIn);
-        Sync.push(st).then(function (ok) {
-          closeModal(); render();
-          toast(ok ? "Kode " + codeIn + " aktif — data terkirim ☁️" : "Gagal kirim — coba lagi");
-        });
+      if (el.getAttribute("data-busy") === "1") return;
+      el.setAttribute("data-busy", "1");
+      toast("Menyambungkan…");
+      Sync.join(codeIn).then(function (res) {
+        closeModal(); render();
+        if (!res.sent) toast("Gagal kirim — tekan Kirim Data lagi");
+        else toast(res.found ? "Tersambung ke " + codeIn + " ✅" : "Kode " + codeIn + " masih kosong — cek lagi");
+      }).catch(function () {
+        el.removeAttribute("data-busy");
+        toast("Gagal tersambung — cek internet");
       });
     } else if (act === "use-code") {
       var c2 = el.getAttribute("data-code");
@@ -368,6 +414,8 @@
         remote.profile = remote.profile || {};
         remote.profile.pairingCode = c2;
         Sync.saveStateRemote(remote);
+        closeModal(); render();
+        toast("Pakai kode " + c2 + " ✅");
       });
     } else if (act === "share-code") {
       var codeVal = Store.get().profile.pairingCode;
@@ -380,6 +428,8 @@
       Sync.pull(code).then(function (remote) {
         if (!remote) { toast("Belum ada data di cloud untuk kode " + code); return; }
         Sync.saveStateRemote(remote);
+        closeModal(); render();
+        toast("Data terbaru diambil ✅");
       });
     } else if (act === "push-now") {
       Sync.push(Store.get()).then(function (ok) {
@@ -391,11 +441,10 @@
       toast("Link disalin");
     } else if (act === "save-item-modal") {
       var t = (document.getElementById("m-title").value || "").trim();
-      var pr = (document.getElementById("m-price").value || "0").replace(/[^\d]/g, "");
       var u = (document.getElementById("m-url").value || "").trim();
       if (!t) { toast("Judul masih kosong"); return; }
       var src = /tiktok/i.test(u) ? "tiktok" : /instagram/i.test(u) ? "instagram" : /shopee/i.test(u) ? "shopee" : /maps|goo\.gl/i.test(u) ? "maps" : "link";
-      Store.addItem({ title: t, category: "kuliner", price: Number(pr) || 0, source: src, handle: "", image: "", place: "", address: "", mapsUrl: "", status: "belum", priority: "normal", notes: [] });
+      Store.addItem({ title: t, category: "kuliner", source: src, handle: "", image: "", place: "", address: "", mapsUrl: "", status: "belum", priority: "normal", notes: [] });
       closeModal();
       render();
       toast("Wishlist tersimpan 💾");
@@ -656,7 +705,7 @@
   }
 
   function resetAddForm() {
-    ["add-url", "add-title", "add-desc", "add-location", "add-price"].forEach(function (id) {
+    ["add-url", "add-title", "add-desc", "add-location"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.value = "";
     });
@@ -690,7 +739,6 @@
   function saveNewItem() {
     markLocalAction();
     var title = (document.getElementById("add-title").value || "").trim();
-    var priceRaw = (document.getElementById("add-price").value || "0").replace(/[^\d]/g, "");
     var url = (document.getElementById("add-url").value || "").trim();
     var desc = (document.getElementById("add-desc").value || "").trim();
     var locEl = document.getElementById("add-location");
@@ -740,7 +788,6 @@
     var added = Store.addItem({
       title: title,
       category: cat,
-      price: Number(priceRaw) || 0,
       source: source,
       handle: (meta && meta.handle) || "",
       image: (meta && meta.thumb) || "",

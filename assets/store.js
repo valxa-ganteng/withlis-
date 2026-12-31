@@ -213,8 +213,12 @@
           if (merged.profile && state.profile[k] !== undefined) merged.profile[k] = state.profile[k];
         });
       }
+      merged.theme = state.theme;   // tema milik HP ini
       state = merged;
-      save(); emit();
+      /* Jangan ganti savedAt: kalau dianggap "perubahan baru", dua HP akan
+         saling kirim-terima tanpa henti. */
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      emit();
       return true;
     }
   };

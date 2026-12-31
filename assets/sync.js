@@ -50,12 +50,13 @@
 
   function table(c) { return c.table || "withlis_space"; }
 
-  // fetch shared state for a pairing code
-  function pull(code) {
+  // fetch shared state for a pairing code. Melempar error kalau server gagal,
+  // supaya "gagal ambil" tidak dianggap "belum ada data".
+  function fetchSpace(code) {
     var c = config();
-    if (!c) return Promise.resolve(null);
+    if (!c) return Promise.reject(new Error("sync belum dikonfigurasi"));
     var url = base(c) + "/" + table(c) + "?code=eq." + encodeURIComponent(code) + "&select=*";
-    return fetch(url, { headers: headers(c) })
+    return fetch(url, { headers: headers(c), cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("pull " + r.status); return r.json(); })
       .then(function (rows) {
         if (!rows || !rows.length) return null;
@@ -63,8 +64,34 @@
         // cek ulang: baris harus milik pairing code yang diminta
         if (row.code && code && row.code !== code) return null;
         return row.data || null;
-      })
-      .catch(function (e) { console.warn("[sync] pull failed", e); return null; });
+      });
+  }
+
+  function pull(code) {
+    return fetchSpace(code).catch(function (e) { console.warn("[sync] pull failed", e); return null; });
+  }
+
+  function mergeList(mine, theirs) {
+    var ids = {};
+    (theirs || []).forEach(function (x) { ids[x.id] = 1; });
+    return (mine || []).filter(function (x) { return !ids[x.id]; }).concat(theirs || []);
+  }
+
+  /* Gabung ke kode pasangan: isi HP ini digabung dengan isi kode itu. */
+  function join(code) {
+    return fetchSpace(code).then(function (remote) {
+      var local = Store.get();
+      var next = JSON.parse(JSON.stringify(remote || local));
+      if (remote) {
+        ["items", "goals", "dates"].forEach(function (k) { next[k] = mergeList(local[k], remote[k]); });
+      }
+      next.profile = next.profile || {};
+      next.profile.pairingCode = code;
+      next.savedAt = new Date().toISOString();
+      rememberCode(code);
+      Store.replace(next);
+      return push(Store.get()).then(function (ok) { return { sent: ok, found: !!remote }; });
+    });
   }
 
   /* Salinan state untuk dikirim ke server: tanpa data profil yang khusus
@@ -211,7 +238,7 @@
       // perubahan sendiri tidak memicu notifikasi
       if (!applyingRemote) nativeCall("watchSnapshot", [snapshotOf(Store.get())]);
       nativeWatch();
-      schedulePush();
+      if (!applyingRemote) schedulePush();
       if (window.WithlisWidget && WithlisWidget.sync) WithlisWidget.sync();
     });
   }
@@ -221,6 +248,7 @@
     config: config,
     setConfig: setConfig,
     pull: pull,
+    join: join,
     push: push,
     rememberCode: rememberCode,
     applyRemote: applyRemote,

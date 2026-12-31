@@ -140,22 +140,10 @@
     var maps = mapsUrlOf(it);
     if (!name && !maps) return "";
     var label = name || "Lihat di Google Maps";
-    var compact = opts.compact;
-
     var badge =
       '<span class="inline-flex items-center gap-1 bg-tertiary-container ink-on-tertiary px-2 py-1 rounded-full font-bold text-[11px] max-w-full">' +
       ms("location_on", "text-[13px]", true) +
       '<span class="truncate">' + esc(label) + "</span></span>";
-
-    if (compact) {
-      /* Di kartu: badge lokasi + tombol pintas "Buka di Google Maps" (stopPropagation
-         karena kartu dibungkus <a> ke detail). */
-      var open = maps
-        ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" onclick="event.stopPropagation();event.preventDefault();if(window.WithlisNative&&WithlisNative.openExternal){WithlisNative.openExternal(this.href);}else{window.open(this.href,\'_blank\',\'noopener\');}" class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-full bg-primary ink-on-primary font-bold text-[11px] leading-tight">' +
-          brand("maps", 12) + "<span>Buka di Google Maps</span></a>"
-        : "";
-      return '<div class="flex flex-col gap-1.5">' + badge + open + "</div>";
-    }
 
     var wantBtn = opts.showButton !== false;
     var btn = (maps && wantBtn)
@@ -171,7 +159,7 @@
 
   function rupiah(n) {
     n = Math.round(Number(n) || 0);
-    return "Rp " + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   }
 
   function catLabel(key) {
@@ -301,35 +289,54 @@
     var wish = s.items.length;
     var done = s.items.filter(function (i) { return i.status === "dibeli"; }).length;
 
-    var cols = [[], []];
-    s.items.forEach(function (it, idx) { cols[idx % 2].push(it); });
-
     function card(it) {
       var src = SOURCE_LABEL[it.source] || "Link";
-      var ico = SOURCE_ICON[it.source] || "link";
-      var playable = hasCleanVideo(it);
-      return '<a href="#/item/' + it.id + '" class="wish-card block surface card-paper p-2 shadow-sm flex flex-col gap-2 active:scale-[.98] transition-transform" data-category="' + it.category + '">' +
-        '<div class="relative rounded-xl overflow-hidden bg-muted">' +
-        (playable
-          ? '<div class="relative w-full bg-black" style="aspect-ratio:9/16">' +
-            (isYouTube(it)
-              ? '<iframe src="' + esc(ytEmbed(it)) + '" title="' + esc(it.title) + '" class="absolute inset-0 w-full h-full" style="border:0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
-              : (cleanVideoUrl(it)
-                ? '<video src="' + esc(cleanVideoUrl(it)) + '"' + (thumbOf(it) ? ' poster="' + esc(thumbOf(it)) + '"' : "") +
-                  ' controls playsinline webkit-playsinline preload="none" class="absolute inset-0 w-full h-full object-contain bg-black"></video>'
-                : '<img src="' + esc((it.images && it.images[0]) || thumbOf(it)) + '" alt="' + esc(it.title) + '" class="absolute inset-0 w-full h-full object-contain">')) +
-            "</div>"
-          : itemImage(it, "h-40")) +
-        '<span class="absolute top-2 left-2 inline-flex items-center gap-1 bg-inverse ink-on-inverse px-2 py-1 rounded-full font-bold text-[12px]">' +
-        brand(it.source, 12) + "<span>" + src + "</span></span>" +
-        (playable && cleanVideoUrl(it) ? '<span class="absolute top-2 right-2 pointer-events-none inline-flex items-center justify-center w-8 h-8 rounded-full bg-black/55 ink-on-inverse">' + ms("play_arrow", "text-[20px]", true) + "</span>" : "") +
-        "</div>" +
-        '<div class="px-1 pb-1 flex flex-col gap-1">' +
-        '<h2 class="font-title font-bold text-[15px] ink leading-snug">' + esc(it.title) + "</h2>" +
-        '<p class="text-[12px] ink-muted tabular-nums">' + rupiah(it.price) + "</p>" +
-        (locationNameOf(it) ? locationBadge(it, { compact: true }) : "") +
-        statusPill(it) +
-        "</div></a>";
+      var maps = mapsUrlOf(it);
+      var place = locationNameOf(it);
+      var bought = it.status === "dibeli";
+      var notes = it.notes || [];
+      var last = notes[notes.length - 1];
+      var href = "#/item/" + it.id;
+      var act = "flex-1 inline-flex items-center justify-center gap-1.5 py-3 font-bold text-[12px]";
+
+      /* Satu kartu utuh. Jangan bungkus kartu dengan <a>: link di dalam link
+         dipecah browser jadi potongan-potongan terpisah. */
+      return '<article class="wish-card surface card-paper overflow-hidden shadow-sm" data-category="' + it.category + '">' +
+        '<div class="px-4 py-3 flex items-center justify-between gap-2">' +
+        '<span class="inline-flex items-center gap-1.5 min-w-0 font-bold text-[12px] ink-muted">' + brand(it.source, 14) +
+        '<span class="truncate">' + esc(src + (it.handle ? " • " + it.handle : "")) + "</span></span>" +
+        statusPill(it) + "</div>" +
+
+        (hasCleanVideo(it)
+          ? mediaPlayer(it, { ratio: "4/5" })
+          : '<a href="' + href + '" class="block">' + itemImage(it, "h-56") + "</a>") +
+
+        '<a href="' + href + '" class="block px-4 pt-3 pb-3">' +
+        '<h2 class="font-headline font-semibold text-[21px] leading-[26px] ink">' + esc(it.title) + "</h2>" +
+        (it.desc && it.desc !== it.title
+          ? '<p class="text-[13px] ink-muted leading-relaxed mt-1 break-words" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + esc(it.desc) + "</p>"
+          : "") +
+        "</a>" +
+
+        (maps
+          ? '<a href="' + esc(maps) + '" target="_blank" rel="noopener" data-maps="1" class="mx-4 mb-3 flex items-center gap-2 bg-tertiary-container ink-on-tertiary rounded-xl px-3 py-2.5 font-bold text-[12px]">' +
+            ms("location_on", "text-[18px]", true) +
+            '<span class="truncate flex-1">' + esc(place || "Lokasi") + "</span>" +
+            '<span class="shrink-0">Buka Maps</span>' + ms("chevron_right", "text-[16px]", false) + "</a>"
+          : "") +
+
+        (last
+          ? '<a href="' + href + '" class="mx-4 mb-3 block surface-muted rounded-xl px-3 py-2 text-[13px] ink truncate"><b>' +
+            esc(last.by === "me" ? p.name : p.partner) + "</b> " + esc(last.text) + "</a>"
+          : "") +
+
+        '<div class="flex items-center border-t border-line">' +
+        '<a href="' + href + '" class="' + act + ' ink-muted">' + ms("chat_bubble", "text-[17px]", false) +
+        "<span>" + (notes.length ? notes.length + " catatan" : "Catatan") + "</span></a>" +
+        '<button type="button" data-action="edit-item" data-id="' + esc(it.id) + '" class="' + act + ' ink-muted">' + ms("edit", "text-[17px]", false) + "<span>Edit</span></button>" +
+        '<button type="button" data-action="toggle-bought" data-id="' + esc(it.id) + '" class="' + act + (bought ? " ink-success" : " ink-muted") + '">' +
+        ms("check_circle", "text-[17px]", bought) + "<span>" + (bought ? "Terwujud" : "Tandai beli") + "</span></button>" +
+        "</div></article>";
     }
 
     var content;
@@ -342,10 +349,8 @@
         '<a href="#/tambah" class="btn-primary w-full px-5 py-3 text-[14px] mt-1">' + ms("add", "text-[18px]", false) + "<span>Tambah Wishlist Pertama</span></a>" +
         "</div></section>";
     } else {
-      content = '<main class="relative z-10 px-5 grid grid-cols-2 gap-3 items-start">' +
-        '<div class="flex flex-col gap-3">' + cols[0].map(card).join("") + "</div>" +
-        '<div class="flex flex-col gap-3">' + cols[1].map(card).join("") + "</div>" +
-        "</main>";
+      content = '<div class="relative z-10 px-4 flex flex-col gap-4">' + s.items.map(card).join("") +
+        '<p id="empty-cat" hidden class="text-center text-[13px] ink-muted py-8">Belum ada wishlist di kategori ini.</p></div>';
     }
 
     return '<main class="screen relative min-h-screen w-full overflow-x-hidden pb-28 screen-enter" ' + bgStyle() + ">" +
@@ -410,7 +415,7 @@
       '<header class="px-5 pt-5 pb-3 flex items-center justify-between gap-3">' +
       '<a href="#/home" aria-label="Kembali" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("arrow_back", "text-[20px]", false) + "</a>" +
       '<span class="font-bold text-[12px] ink-muted uppercase tracking-wider">' + esc(catLabel(it.category)) + "</span>" +
-      '<button type="button" data-action="more" aria-label="Opsi lainnya" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("more_horiz", "text-[20px]", false) + "</button>" +
+      '<button type="button" data-action="edit-item" data-id="' + esc(it.id) + '" aria-label="Edit wishlist" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("edit", "text-[20px]", false) + "</button>" +
       "</header>" +
 
       '<div class="px-5 flex flex-col gap-5">' +
@@ -430,19 +435,11 @@
         : "") +
       "</div>" +
       '<h1 class="font-headline font-semibold text-[26px] leading-[32px] ink">' + esc(it.title) + "</h1>" +
-      (it.price
-        ? '<p class="font-title font-bold text-[18px] ink-primary tabular-nums">' + rupiah(it.price) +
-          ' <span class="text-[12px] font-normal ink-muted">/ berdua</span></p>'
-        : "") +
       (it.url
         ? '<div class="flex gap-2 pt-1 flex-wrap">' +
           '<a href="' + esc(it.url) + '" target="_blank" rel="noopener" class="btn-ghost flex-1 px-4 py-2.5 text-[12px]">' +
           brand(it.source, 14) + "<span>Buka di " + (SOURCE_LABEL[it.source] || "Link") + "</span></a>" +
           '<button type="button" data-action="copy-link" data-url="' + esc(it.url) + '" class="btn-ghost px-4 py-2.5 text-[12px]">' + ms("content_copy", "text-[15px]", false) + "<span>Salin Link</span></button>" +
-          (mapsUrlOf(it)
-            ? '<a href="' + esc(mapsUrlOf(it)) + '" target="_blank" rel="noopener" data-maps="1" class="btn-primary w-full px-4 py-2.5 text-[12px]">' +
-              brand("maps", 14) + "<span>Buka di Google Maps</span></a>"
-            : "") +
           "</div>"
         : "") +
       (it.desc
@@ -451,7 +448,7 @@
           '<p class="text-[13px] ink leading-relaxed whitespace-pre-line break-words">' + esc(it.desc) + "</p>" +
           "</article>"
         : "") +
-      (locationNameOf(it) ? locationBadge(it, { compact: false, showButton: false }) : "") +
+      locationBadge(it, { showButton: !hasPlace }) +
       "</section>" +
 
       (hasPlace
@@ -619,7 +616,7 @@
       '<div class="flex items-center justify-between gap-3">' +
       '<div class="flex items-center gap-3">' + pairAvatars() +
       '<div class="flex flex-col gap-1"><h2 class="font-headline font-semibold text-[21px] leading-[27px] ink">' + esc(p.name) + " &amp; " + esc(p.partner) + "</h2>" +
-      '<span class="inline-flex items-center gap-1 ink-success font-bold text-[12px]">' + ms("link", "text-[13px]", true) + "<span>Connected • " + days + " hari</span></span></div></div>" +
+      '<span class="inline-flex items-center gap-1 ink-success font-bold text-[12px]">' + ms("link", "text-[13px]", true) + "<span>Kode " + esc(p.pairingCode) + " • " + days + " hari</span></span></div></div>" +
       '<button type="button" data-action="edit-profile" aria-label="Edit profil" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("edit", "text-[18px]", false) + "</button>" +
       "</div>" +
       '<div class="grid grid-cols-2 gap-3 pt-4 border-t border-line">' +
@@ -666,7 +663,7 @@
 
       '<div class="p-4 border-t border-line flex items-center justify-between gap-3">' +
       '<div class="flex items-center gap-3">' + ms("group_add", "text-[20px] ink-muted", false) + '<span class="text-[14px] ink">Undang Partner</span></div>' +
-      '<button type="button" data-action="open-invite" class="btn-ghost px-3 py-2 text-[12px]">' + ms("qr_code_2", "text-[15px]", false) + "<span>Kode &amp; QR</span></button></div>" +
+      '<button type="button" data-action="open-invite" class="btn-ghost px-3 py-2 text-[12px]">' + ms("key", "text-[15px]", false) + "<span>Lihat Kode</span></button></div>" +
 
       '<div class="p-4 border-t border-line flex items-center justify-between gap-3">' +
       '<span class="text-[12px] ink-muted">Reset semua data</span>' +
@@ -727,11 +724,6 @@
       '<span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Kategori</span>' +
       '<div class="flex flex-wrap gap-2" id="add-cats">' + chips + "</div></div>" +
 
-      '<div class="flex flex-col gap-1.5">' +
-      '<label class="font-bold text-[11px] ink-muted uppercase tracking-wider" for="add-price">Estimasi Harga</label>' +
-      '<div class="relative flex items-center">' +
-      '<span class="absolute left-3 text-[13px] font-bold ink-muted">Rp</span>' +
-      '<input id="add-price" type="text" inputmode="numeric" value="" placeholder="100000" class="ifield pl-9 font-title font-bold text-[15px] tabular-nums px-3 py-2.5"></div></div>' +
       "</article></section>" +
 
       "</div>" +
@@ -740,6 +732,32 @@
       '<button type="button" data-action="save-item" class="btn-primary w-full px-5 py-4 text-[14px] shadow-md">' +
       ms("bookmark_add", "text-[18px]", false) + "<span>Simpan ke Wishlist Berdua</span></button>" +
       "</footer></main>";
+  }
+
+  /* ======================================================================
+     MODAL: edit wishlist
+     ====================================================================== */
+  function editModal(id) {
+    var it = Store.getItem(id);
+    if (!it) return "";
+    function field(label, inner) {
+      return '<label class="flex flex-col gap-1.5"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">' + label + "</span>" + inner + "</label>";
+    }
+    var cats = CATS.slice(1).map(function (c) {
+      return '<option value="' + c.key + '"' + (c.key === it.category ? " selected" : "") + ">" + esc(c.label) + "</option>";
+    }).join("");
+    return '<div class="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true">' +
+      '<div class="absolute inset-0" style="background:var(--scrim)" data-action="close-modal"></div>' +
+      '<section class="relative z-20 w-full max-h-[92vh] overflow-y-auto no-scrollbar surface rounded-t-3xl border-t border-line px-5 pt-4 pb-6 shadow-2xl flex flex-col gap-4 sheet-enter">' +
+      '<div class="flex items-center justify-between"><h1 class="font-headline font-semibold text-[24px] ink">Edit Wishlist</h1>' +
+      '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
+      field("Judul", '<input id="ed-title" type="text" value="' + esc(it.title) + '" class="ifield">') +
+      field("Caption / Catatan", '<textarea id="ed-desc" rows="4" class="ifield">' + esc(it.desc || "") + "</textarea>") +
+      field("Lokasi", '<input id="ed-location" type="text" value="' + esc(locationNameOf(it)) + '" placeholder="Nama tempat + kota" class="ifield">') +
+      field("Kategori", '<select id="ed-cat" class="ifield">' + cats + "</select>") +
+      '<button type="button" data-action="save-edit" data-id="' + esc(it.id) + '" class="btn-primary w-full px-5 py-3 text-[14px]">' + ms("save", "text-[18px]", false) + "<span>Simpan Perubahan</span></button>" +
+      '<button type="button" data-action="delete-item" data-id="' + esc(it.id) + '" class="btn-ghost w-full px-5 py-3 text-[13px]">' + ms("delete", "text-[17px]", false) + "<span>Hapus Wishlist</span></button>" +
+      "</section></div>";
   }
 
   /* ======================================================================
@@ -760,11 +778,10 @@
       '<div class="w-7 h-7 -mx-2 z-10 rounded-full bg-primary ink-on-primary flex items-center justify-center ring-card">' + ms("link", "text-[12px]", true) + "</div>" +
       '<div class="w-12 h-12 rounded-full border-2 border-dashed border-line bg-muted flex items-center justify-center ink-muted">' + ms("person_add", "text-[18px]", false) + "</div></div>" +
       '<h1 id="qr-modal-title" class="font-headline font-semibold text-[24px] leading-[30px] ink">Ajak Partner atau Bestie</h1>' +
-      '<p class="text-[14px] ink-muted">Scan QR code ini atau bagikan kode pairing supaya wishlist &amp; patungan kalian langsung terhubung.</p>' +
+      '<p class="text-[14px] ink-muted">Kirim kode ini ke pasangan. Di HP dia: tab Kita → Sync Online Berdua → tempel kode → Gabung.</p>' +
       "</div>" +
 
       '<div class="surface card-paper p-4 flex flex-col items-center gap-3 shadow-sm">' +
-      '<div class="p-3 rounded-xl bg-muted border border-line">' + qrSvg() + "</div>" +
       '<div class="w-full flex items-center justify-between gap-2 bg-muted border border-line rounded-xl px-3 py-2">' +
       '<div class="flex flex-col"><span class="font-bold text-[12px] ink-muted uppercase tracking-wider">Kode Pairing</span>' +
       '<span class="font-title font-bold text-[18px] ink tracking-widest tabular-nums">' + esc(p.pairingCode) + "</span></div>" +
@@ -774,30 +791,8 @@
 
       '<div class="flex flex-col gap-2">' +
       '<button type="button" data-action="share-invite" class="btn-primary w-full px-5 py-3 text-[14px]">' + ms("share", "text-[18px]", false) + "<span>Bagikan Link Undangan</span></button>" +
-      '<button type="button" data-action="pull-invite" class="btn-ghost w-full px-5 py-3 text-[14px]">' + ms("qr_code_scanner", "text-[18px]", false) + "<span>Scan QR Partner &amp; Ambil Data</span></button>" +
+      '<button type="button" data-action="open-sync" class="btn-ghost w-full px-5 py-3 text-[14px]">' + ms("link", "text-[18px]", false) + "<span>Saya Punya Kode Pasangan</span></button>" +
       "</div></section></div>";
-  }
-
-  function qrSvg() {
-    return '<svg class="w-40 h-40 ink" viewBox="0 0 120 120" fill="currentColor" aria-label="QR Code Pairing">' +
-      '<path d="M10 10h32v32H10V10zm6 6v20h20V16H16zm4 4h12v12H20V20z"></path>' +
-      '<path d="M78 10h32v32H78V10zm6 6v20h20V16H84zm4 4h12v12H88V20z"></path>' +
-      '<path d="M10 78h32v32H10V78zm6 6v20h20V84H16zm4 4h12v12H20V88z"></path>' +
-      '<rect x="50" y="10" width="6" height="6"></rect><rect x="62" y="10" width="6" height="6"></rect>' +
-      '<rect x="50" y="22" width="12" height="6"></rect><rect x="50" y="34" width="6" height="6"></rect>' +
-      '<rect x="62" y="34" width="8" height="8"></rect>' +
-      '<rect x="10" y="50" width="6" height="6"></rect><rect x="22" y="50" width="12" height="6"></rect>' +
-      '<rect x="40" y="50" width="6" height="12"></rect><rect x="54" y="52" width="12" height="12" rx="2"></rect>' +
-      '<rect x="74" y="50" width="8" height="6"></rect><rect x="90" y="50" width="12" height="6"></rect>' +
-      '<rect x="10" y="64" width="12" height="6"></rect><rect x="28" y="62" width="6" height="8"></rect>' +
-      '<rect x="72" y="64" width="6" height="6"></rect><rect x="86" y="64" width="10" height="6"></rect>' +
-      '<rect x="102" y="62" width="8" height="8"></rect>' +
-      '<rect x="50" y="74" width="6" height="12"></rect><rect x="62" y="74" width="10" height="6"></rect>' +
-      '<rect x="78" y="78" width="8" height="8"></rect><rect x="94" y="78" width="16" height="6"></rect>' +
-      '<rect x="50" y="92" width="12" height="6"></rect><rect x="68" y="92" width="6" height="18"></rect>' +
-      '<rect x="80" y="94" width="12" height="6"></rect><rect x="98" y="92" width="12" height="12"></rect>' +
-      '<rect x="50" y="104" width="8" height="6"></rect><rect x="80" y="104" width="10" height="6"></rect>' +
-      "</svg>";
   }
 
   function googleIcon() {
@@ -967,8 +962,6 @@
       '<h1 class="font-headline font-semibold text-[24px] leading-[30px] ink">Tambah Wishlist</h1>' +
       '<label class="flex flex-col gap-1.5"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Judul</span>' +
       '<input id="m-title" type="text" placeholder="Contoh: Kopi Tuku Weekend Box" class="ifield px-3 py-2.5"></label>' +
-      '<label class="flex flex-col gap-1.5"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Harga (Rp)</span>' +
-      '<input id="m-price" type="text" inputmode="numeric" placeholder="100000" class="ifield tabular-nums px-3 py-2.5"></label>' +
       '<label class="flex flex-col gap-1.5"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Link</span>' +
       '<input id="m-url" type="url" placeholder="https://vt.tiktok.com/..." class="ifield px-3 py-2.5"></label>' +
       '<button type="button" data-action="save-item-modal" class="btn-primary w-full px-5 py-3 text-[14px]">' + ms("bookmark_add", "text-[18px]", false) + "<span>Simpan ke Wishlist</span></button>" +
@@ -1044,7 +1037,7 @@
       "</section></div>";
   }
 
-  function syncModal() {
+  function syncModal(prefill) {
     var c = (window.Sync && Sync.config && Sync.config()) || {};
     var code = Store.get().profile.pairingCode;
     var rows = '';
@@ -1061,7 +1054,10 @@
       '<div class="w-10"></div><div class="w-12 h-1.5 rounded-full bg-muted-3"></div>' +
       '<button type="button" data-action="close-modal" aria-label="Tutup" class="inline-flex items-center justify-center w-9 h-9 rounded-full surface-muted ink border border-line">' + ms("close", "text-[18px]", false) + "</button></div>" +
       '<div class="flex flex-col gap-1"><h1 class="font-headline font-semibold text-[24px] leading-[30px] ink">Sync Online Berdua</h1>' +
-      '<p class="text-[14px] ink-muted">Wishlist &amp; tabungan tersimpan di database online. Dua HP pakai <b>kode space yang sama</b> → datanya sama.</p></div>' +
+      '<p class="text-[14px] ink-muted">Wishlist &amp; tabungan tersimpan di database online. Dua HP harus pakai <b>kode yang sama</b>.</p></div>' +
+      '<div class="surface-muted rounded-2xl px-4 py-3 text-[13px] ink leading-relaxed">' +
+      "<p><b>1.</b> Di HP kamu: tekan Bagikan, kirim kodenya ke pasangan.</p>" +
+      "<p><b>2.</b> Di HP pasangan: isi kode itu lalu tekan Gabung. Wishlist di HP itu ikut digabung.</p></div>" +
 
       '<div class="surface card-paper p-4 flex flex-col gap-3">' +
       '<div class="flex items-center justify-between gap-3">' +
@@ -1069,7 +1065,7 @@
       '<span class="font-title font-bold text-[22px] ink tracking-widest tabular-nums">' + esc(code) + '</span></div>' +
       '<button type="button" data-action="share-code" class="btn-ghost px-3 py-2 text-[12px]">' + ms("share", "text-[16px]", false) + "<span>Bagikan</span></button></div>" +
       '<label class="flex flex-col gap-1"><span class="font-bold text-[12px] ink">Pakai kode pasangan</span>' +
-      '<div class="flex gap-2"><input id="sync-code" type="text" placeholder="mis. KITA-123" class="ifield font-title font-bold tracking-widest uppercase">' +
+      '<div class="flex gap-2"><input id="sync-code" type="text" value="' + esc(prefill || "") + '" placeholder="mis. KITA-123" class="ifield font-title font-bold tracking-widest uppercase">' +
       '<button type="button" data-action="join-code" class="btn-primary px-4 py-2 text-[13px] shrink-0">Gabung</button></div></label></div>' +
 
       (rows ? '<div class="flex flex-col gap-2"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Kode yang pernah aktif di HP ini</span>' + rows + '</div>' : '') +
@@ -1092,6 +1088,7 @@
     loginScreen: loginScreen,
     tambah: tambah,
     inviteModal: inviteModal,
+    editModal: editModal,
     addModal: addModal,
     profileModal: profileModal,
     dateModal: dateModal,
