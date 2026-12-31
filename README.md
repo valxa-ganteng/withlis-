@@ -32,7 +32,7 @@ api/extract.js        # alternatif Vercel serverless (/api/extract)
 supabase/schema.sql   # DDL tabel withlis_space + bucket storage wishlist-media
 ```
 
-## Media & Lokasi Otomatis (v2.3)
+## Media & Lokasi Otomatis (v2.4)
 
 Tempel link TikTok / Instagram / YouTube → app mengambil video bersih (tanpa watermark),
 thumbnail, judul, caption, dan **mendeteksi nama tempat** di caption untuk link Google Maps.
@@ -48,9 +48,16 @@ thumbnail, judul, caption, dan **mendeteksi nama tempat** di caption untuk link 
   tanpa login — jadi video `.mp4` biasanya tidak bisa diambil otomatis. App tidak
   memblokir: cover/caption kalau ada tetap dipakai, kalau tidak user diarahkan mengisi
   judul + caption manual (field lokasi tetap tersedia).
-- **Lokasi** — parser caption: penanda `📍`, `Lokasi:`, `Alamat:`, `Address:`, `Tempat:`
-  dan frasa `di` / `ke` / `kawasan` + `Nama Tempat` (kapital), plus suffix tempat
-  (Cafe, Warung, Pantai, Villa, …) dan hint kota (Jakarta, Bandung, Bali, Labuan Bajo, …).
+- **Lokasi** — dua sumber digabung:
+  1. **Hashtag TikTok** (`#gokana #ciwalk #bandung` → **Gokana Ciwalk Bandung**).
+     Hashtag generik (`#fyp #viral #kuliner #racunshopee #2024` …) diabaikan, dan
+     hashtag angka dianggap bukan nama tempat. Nama kota yang berdiri sendiri
+     (`#bandung`) dipisah sebagai bagian kota.
+  2. **Parser caption** — penanda `📍`, `Lokasi:`, `Alamat:`, `Address:`, `Tempat:`
+     dan frasa `di` / `ke` / `kawasan` + `Nama Tempat` (kapital), plus suffix tempat
+     (Cafe, Warung, Pantai, Villa, …) dan hint kota (Jakarta, Bandung, Bali, Labuan Bajo, …).
+  3. **POI dari API TikTok** — `anchors` / `anchors_extras` / `location` / `poi` di
+     respon `tikwm` dipakai kalau ada (lebih akurat daripada caption).
   Hasil → `locationName` + `mapsUrl`
   (`https://www.google.com/maps/search/?api=1&query=...`). Tanpa API berbayar.
   Field **Lokasi** di form Tambah bisa diisi manual dan selalu menang atas hasil deteksi.
@@ -59,7 +66,21 @@ thumbnail, judul, caption, dan **mendeteksi nama tempat** di caption untuk link 
   Kartu wishlist menampilkan badge lokasi + tombol **Buka di Google Maps**, dan video
   bisa langsung diputar di kartu (tap untuk play).
 - **Backend mati** — kalau Edge Function belum di-deploy (404 / CORS gagal), endpoint
-  di-skip 5 menit (`backendDeadUntil`) supaya parse berikutnya tidak lambat.
+  di-skip 5 menit (`backendDeadUntil`) supaya parse berikutnya tidak lambat, dan
+  ekstraktor publik (tikwm/IG/YouTube) tetap dipakai.
+
+### Share intent Android (v2.4)
+
+Share dari TikTok/IG/Maps sekarang **langsung tersimpan**, bukan cuma mengisi form:
+
+- `window.WithlisOnShare(text)` → parse link → ambil judul/caption/video/lokasi →
+  simpan ke wishlist → balik ke Home. Judul diambil dari caption (hashtag dibuang),
+  bukan judul oEmbed generik seperti `"... on TikTok"`.
+- **Cegah dobel** — link yang sama (normalisasi URL) tidak disimpan dua kali; muncul
+  toast **"Sudah ada di wishlist ✅"**.
+- **Layar ikut segar** — `Store.subscribe()` di `app.js` memicu render ulang saat
+  state berubah dari luar (share, sync pasangan, widget), tanpa reload halaman.
+- Judul otomatis, form di-reset, dan notifikasi lokal dikirim setelah simpan.
 
 ### Deploy backend (opsional tapi disarankan)
 
