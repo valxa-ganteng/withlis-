@@ -530,7 +530,9 @@
         source: res.platform ? mapPlatform(res.platform) : (cur.source || p.source),
         platform: res.platform || cur.platform,
         kind: res.kind || cur.kind,
-        title: res.title || cur.title || "",
+        // caption extractor lebih bernilai daripada judul oEmbed generik
+        // ("... on TikTok") → pakai caption kalau judul ini cuma templat
+        title: (res.caption ? titleFromCaption(res.caption) : "") || res.title || cur.title || "",
         desc: res.caption || cur.desc || "",
         thumb: res.poster || cur.thumb || "",
         handle: res.author || cur.handle || "",
@@ -547,6 +549,12 @@
       _linkMeta = merged;
       setPreview(merged, "ok");
       applyResolved(merged);
+      // judul generik oEmbed ("... on TikTok") diganti judul dari caption
+      if (res.caption) {
+        var tj = document.getElementById("add-title");
+        var generic = /\bon TikTok\b$/i.test(tj ? tj.value : "");
+        if (tj && generic) tj.value = merged.title || tj.value;
+      }
       if (res.locationName) toast("Lokasi terdeteksi 📍 " + res.locationName);
       done();
     });

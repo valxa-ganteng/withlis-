@@ -21,12 +21,15 @@
 
   /* Default: Supabase Edge Function Withlis. Kalau belum di-deploy (404),
      backend otomatis di-skip selama sesi ini dan fallback lokal dipakai. */
+  /* Backend extractor opsional. Kalau endpoint tidak ada (belum di-deploy),
+     backend otomatis di-skip dan ekstraktor publik (tikwm/IG/YouTube) dipakai. */
   var DEFAULT_ENDPOINTS = [
     "https://yurrdewwffpptssxjqba.supabase.co/functions/v1/withlis-extract"
   ];
 
   var TIMEOUT_MS = 12000;
   var backendDeadUntil = 0; // jangan coba backend lagi kalau baru saja 404
+  var backendProbed = false; // cukup satu probe per sesi
 
   function endpoints() {
     var list = [];
@@ -330,7 +333,9 @@
         return attempt();
       });
     }
-    return attempt();
+    // backend opsional: kalau tidak hidup, PENTING fallback ke ekstraktor publik
+    // tanpa memunculkan error CORS di konsol.
+    return attempt().catch(function () { return null; });
   }
 
   /* ------------------------------------------------------ public API */
