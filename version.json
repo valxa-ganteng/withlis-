@@ -1,12 +1,12 @@
 {
-  "web": 358,
+  "web": 359,
   "apk": 940,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.4/withlis-v9.4.apk",
   "apkSha256": "0878d4d9cc0db5f3d7fa3e75ff92b916ce334faa13076b7d8b99c98ac1a10a8a",
   "webSha256": {
-    "index.html": "0833bf1a4918d83b99e417397c0494c698906bb6fb195e098ec8f36fc0a109b7",
+    "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "651bcfcfdcc0127d1d40e183ea870a6cd985c4717b7d77b8e48b3037eb7407c4",
+    "sw.js": "9198f6d2024916d738d230ddf0128307eb1bdd0e64ce66d4fcc18e34d0382b97",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -36,7 +36,8 @@
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "62d5124a2edd901bd4b9f161818ec9a560850cfec42d048bafcf1ff660f4dff0"
+    "assets/peta.js": "9519d80c020eaed9c15bf1be2d8fa4572aafbe6bf85298c5926cfcbba387f133",
+    "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
   },
-  "notes": "Ikon peta baru, nama WiFi & operator, status cas/baterai lemah, lokasi lebih cepat diperbarui."
+  "notes": "Tampilan peta baru sesuai referensi, panel bisa digeser, izin wajib saat app dibuka."
 }

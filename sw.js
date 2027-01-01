@@ -1,5 +1,5 @@
 /* Withlis service worker — offline-first app shell */
-var CACHE = "withlis-v28";
+var CACHE = "withlis-v29";
 var ASSETS = [
   "./",
   "./index.html",
@@ -17,6 +17,7 @@ var ASSETS = [
   "./assets/app.js",
   "./assets/call.js",
   "./assets/peta.js",
+  "./assets/izin.js",
   "./assets/widget.js",
   "./assets/icon.svg",
   "./assets/icon-maskable.svg",
