@@ -290,7 +290,7 @@
   function maps() {
     return '<main id="maps-screen" class="screen maps-screen">' +
       '<div id="maps-canvas"></div><canvas id="maps-weather" aria-hidden="true"></canvas>' +
-      '<header class="maps-topbar"><div class="maps-title-pill"><svg class="maps-brand-icon" viewBox="0 0 48 46"><use href="assets/maps-icons.svg#map-heart"></use></svg><span><strong>Peta Lokasi</strong><small>Lokasi, tempat, dan riwayat</small></span></div>' +
+      '<header class="maps-topbar"><div class="maps-title-pill"><svg class="maps-brand-icon" viewBox="0 0 48 46"><use href="assets/maps-icons.svg#map-heart"></use></svg><span><strong>Peta Lokasi</strong><small><a class="maps-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Gratis · © OpenStreetMap contributors</a></small></span></div>' +
       '<div class="maps-top-actions"><button class="maps-icon-button" data-map-action="refresh" aria-label="Segarkan">' +
       '<svg class="maps-glyph" viewBox="0 0 24 24"><use href="assets/maps-icons.svg#map-refresh"></use></svg></button>' +
       '<button class="maps-icon-button" data-map-action="layers" aria-label="Lapisan"><svg class="maps-glyph" viewBox="0 0 24 24"><use href="assets/maps-icons.svg#map-layers"></use></svg></button></div></header>' +
