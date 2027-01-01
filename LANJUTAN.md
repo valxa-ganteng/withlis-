@@ -64,3 +64,4 @@ Yang dibuat, semua di `assets/peta.js` (ditulis ulang, ikon & warna Withlis, tan
 Belum ada: peringatan saat app tertutup, deteksi gerak/tidur otomatis, riwayat pasangan saat app tertutup.
 Database: tidak diubah. `withlis_save` menolak data > 65536 byte, padahal upload GIF profil boleh 500 KB
 (`assets/app.js`) → kalau dipakai, sinkron bisa gagal total. Tunggu keputusan pemilik.
+- APK v9.3 sudah rilis dan version.json menunjuk ke sana.
