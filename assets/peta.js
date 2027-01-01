@@ -275,7 +275,22 @@
     return m < 1 ? "Baru saja" : m < 60 ? m + " mnt lalu" : m < 1440 ? Math.round(m / 60) + " jam lalu" : Math.round(m / 1440) + " hari lalu";
   }
   function lama(t) { var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + " mnt" : Math.floor(m / 60) + " j " + (m % 60) + " mnt"; }
-  function where(who) { return who === "aku" && last ? last : view.locs[who]; }
+  function where(who) {
+    if (who !== "aku") return view.locs[who];
+    var v = last || view.locs.aku;
+    return v && Object.assign({}, v, myDev);
+  }
+  /* status HP ini dibaca langsung, tidak menunggu kirim/terima lokasi */
+  var myDev = {};
+  function readMine() {
+    if (document.hidden || !root || root.style.display === "none") return;
+    device().then(function (d) {
+      if (d.batt === myDev.batt && sig(d) === sig(myDev)) return;
+      myDev = d;
+      draw();
+    });
+  }
+  setInterval(readMine, 3000);
   var geo = {}, weather = {};
   function address(v) {
     var k = v.lat.toFixed(3) + "," + v.lng.toFixed(3);
@@ -292,10 +307,10 @@
     var k = v.lat.toFixed(1) + "," + v.lng.toFixed(1), w = weather[k];
     if (!w || Date.now() - w.at > 900000) {
       w = weather[k] = { at: Date.now(), text: w ? w.text : "" };
-      fetch("https://api.open-meteo.com/v1/forecast?latitude=" + v.lat.toFixed(2) + "&longitude=" + v.lng.toFixed(2) + "&current=weather_code,temperature_2m")
+      fetch("https://api.open-meteo.com/v1/forecast?latitude=" + v.lat.toFixed(2) + "&longitude=" + v.lng.toFixed(2) + "&current=weather_code,precipitation,temperature_2m")
         .then(function (r) { return r.json(); }).then(function (d) {
           var c = d.current.weather_code;
-          w.text = ic(c === 0 ? "sun" : c >= 95 ? "storm" : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? "rain" : "cloud", 16) + " " + Math.round(d.current.temperature_2m) + "°";
+          w.text = ic(c === 0 ? "sun" : c >= 95 ? "storm" : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) && d.current.precipitation >= 0.2 ? "rain" : "cloud", 16) + " " + Math.round(d.current.temperature_2m) + "°";
           draw();
         }).catch(function () {});
     }
@@ -346,8 +361,8 @@
       who === "aku" && !sharing() ? act("share", "", "pt-mini", "Nyalakan") : "");
     var c = conf(), at = placeAt(v), addr = address(v), wifi = v.net === "Wi-Fi";
     html += '<div class="pt-status"><span>' + ic("phone", 18) + " " + (v.at ? ago(v.at) : "Baru saja") + "</span>" + battery(v) +
-      "<span>" + '<i class="pt-net">' + ic(wifi ? "wifi" : "signal", 18) + "</i> " + esc(wifi ? v.wifi || "Wi-Fi" : v.net || "–") + "</span></div>" +
-      (v.op ? '<small class="pt-op">Operator: ' + esc(v.op) + "</small>" : "") +
+      "<span>" + netIcon(v.net) + " " + esc(wifi ? v.wifi || "Wi-Fi" : v.op || v.net || "–") + "</span></div>" +
+      (wifi && v.op ? '<small class="pt-op">Operator: ' + esc(v.op) + "</small>" : "") +
       '<div class="pt-address pt-row"><span class="pt-grow">' + esc(addr || (v.lat.toFixed(5) + ", " + v.lng.toFixed(5))) + (at ? ' (Di <em>' + esc(at.name) + "</em>)" : "") + "</span>" +
       act("go", "tempat", "pt-round", cic("rumah", 22), "Tempat tersimpan") + "</div>";
 
@@ -379,10 +394,23 @@
         '</span><span class="pt-grow"><b>' + esc(p ? p.name : "Titik lokasi") + "</b><small>" + esc(address(h) || "") + "</small></span></span>");
     }).join("");
   }
+  function svg(cls, isi) {
+    return '<svg class="pt-ic ' + cls + '" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + isi + "</svg>";
+  }
   function battery(v) {
-    var cas = v.cas === 1, lemah = !cas && v.batt != null && v.batt <= 20;
-    return '<span class="' + (cas ? "pt-cas" : lemah ? "pt-lemah" : "") + '">' + ic(cas ? "cas" : lemah ? "lemah" : "batt", 20) + " " +
-      (v.batt != null ? Number(v.batt) + "%" : "–") + "</span>";
+    var ada = v.batt != null, cas = v.cas === 1, lemah = !cas && ada && v.batt <= 20;
+    var lebar = cas ? 12 : ada ? Math.max(1.5, 12 * Math.min(100, v.batt) / 100) : 0;
+    var isi = '<rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/>' +
+      (ada ? '<rect class="pt-isi" x="4.5" y="9.5" width="' + lebar.toFixed(1) + '" height="5" rx="1" fill="currentColor" stroke="none"/>' : "") +
+      (cas ? '<path class="pt-petir" d="M11.5 4.5 7.5 13h3.5l-1.5 6.5 5-9h-3.5z" fill="currentColor" stroke="#fff" stroke-width="1"/>' : "");
+    return '<span class="' + (cas ? "pt-cas" : lemah ? "pt-lemah" : "") + '">' + svg("", isi) + " " +
+      (ada ? Number(v.batt) + "%" + (cas ? " · Dicas" : "") : "–") + "</span>";
+  }
+  function netIcon(net) {
+    if (!net) return '<i class="pt-net mati">' + ic("signal", 18) + "</i>";
+    return '<i class="pt-net">' + svg("pt-loop", net === "Wi-Fi"
+      ? '<circle class="l1" cx="12" cy="19" r="1.2" fill="currentColor"/><path class="l2" d="M9 15.5a4.5 4.5 0 0 1 6 0"/><path class="l3" d="M5.8 12a9 9 0 0 1 12.4 0"/><path class="l4" d="M2.5 8.5a14 14 0 0 1 19 0"/>'
+      : '<path class="l1" d="M4 19v-2"/><path class="l2" d="M9 19v-6"/><path class="l3" d="M14 19V9"/><path class="l4" d="M19 19V5"/>') + "</i>";
   }
 
   /* ---------- halaman ---------- */
@@ -521,7 +549,7 @@
     ".pt-gauge{align-self:center;position:relative;width:240px;text-align:center}.pt-gauge svg{display:block;width:100%}#peta .pt-gauge b{display:block;margin-top:-62px;font-size:42px}",
     ".pt-clock{align-self:center;width:200px;height:200px;border-radius:999px;display:flex;align-items:center;justify-content:center}.pt-clock span{width:150px;height:150px;border-radius:999px;background:var(--app-bg);display:flex;flex-direction:column;align-items:center;justify-content:center}#peta .pt-clock b{font-size:24px}",
     ".pt-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#peta .pt-day{border-radius:14px;background:#fff;padding:6px 0}#peta .pt-day.on{background:var(--primary);color:#fff}#peta .pt-day.on small{color:#fff}",
-    ".pt-net .pt-ic{animation:ptWifi 1.6s ease-in-out infinite}@keyframes ptWifi{50%{opacity:.3}}.pt-cas{color:#2fae5b}.pt-cas .pt-ic{animation:ptCas 1.2s ease-in-out infinite}@keyframes ptCas{50%{opacity:.3}}.pt-lemah{color:#ff4d5e}",
+    ".pt-net.mati{opacity:.35}.pt-loop>*{animation:ptLoop 1.6s ease-in-out infinite}.pt-loop .l2{animation-delay:.2s}.pt-loop .l3{animation-delay:.4s}.pt-loop .l4{animation-delay:.6s}@keyframes ptLoop{0%,100%{opacity:.25}35%,60%{opacity:1}}.pt-cas{color:#2fae5b}.pt-cas .pt-isi{transform-box:fill-box;transform-origin:left;animation:ptIsi 1.8s ease-in-out infinite}@keyframes ptIsi{0%{transform:scaleX(.25)}75%,100%{transform:scaleX(1)}}.pt-cas .pt-isi{opacity:.65}.pt-cas .pt-petir{animation:ptCas 1.2s ease-in-out infinite}@keyframes ptCas{50%{opacity:.45}}.pt-lemah{color:#ff4d5e}",
     ".pt-minimap{position:relative;height:190px;border-radius:18px;overflow:hidden;isolation:isolate}#peta-mini{position:absolute;inset:0}.pt-minimap>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:28px;z-index:1000;pointer-events:none}",
     ".pt-lbl{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#1c1c22;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.2)}.pt-lbl.jarak{background:#a28bf8;color:#fff;border-radius:99px}",
     "@keyframes petaDenyut{from{transform:scale(1);opacity:.4}to{transform:scale(1.8);opacity:0}}@keyframes petaJejak{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(34px)}}"
@@ -796,7 +824,7 @@
     if (page() !== "lokasi") { big = false; if (!page()) follow = ""; endReplay(); }
     if (page() !== shownPage && (page() === "" || page() === "lokasi")) fitted = false;
     if (map) map.invalidateSize();
-    draw(); renderPage();
+    draw(); renderPage(); readMine();
   }
   function hide() {
     if (!root) return;

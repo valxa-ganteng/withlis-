@@ -11,7 +11,8 @@
   if (read(KEY) === "cuaca") { try { localStorage.setItem(ONKEY, "1"); localStorage.setItem(KEY, "bokeh"); } catch (e) {} }
   function follow() { return read(ONKEY) === "1"; }
   function fresh() { return !!weather && Date.now() - weather.at < 60 * 60000; }
-  function raining() { return follow() && fresh() && isRain(weather.code); }
+  function raining() { return follow() && fresh() && wet(); }
+  function wet() { return isRain(weather.code) && (weather.code >= 95 || weather.rain >= 0.2); }
   function setFollow(on) {
     try { localStorage.setItem(ONKEY, on ? "1" : "0"); } catch (e) {}
     apply(); try { window.dispatchEvent(new Event("withlis-bg")); } catch (e) {}
@@ -30,7 +31,7 @@
   function label() {
     if (!weather) return note;
     var c = weather.code;
-    var name = isRain(c) ? (c >= 95 ? "Hujan petir" : "Hujan") : c <= 1 ? "Cerah" : c <= 48 ? "Berawan" : "Salju";
+    var name = wet() ? (c >= 95 ? "Hujan petir" : "Hujan") : c <= 1 ? "Cerah" : c <= 48 ? "Berawan" : "Salju";
     return name + " · " + Math.round(weather.temp) + "°C" + (note ? " · " + note : "");
   }
   function changed() { window.dispatchEvent(new Event("withlis-weather")); }

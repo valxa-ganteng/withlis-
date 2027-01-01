@@ -92,7 +92,10 @@ Tambahan permintaan (05:43), masuk v9.4 juga:
 - Baterai ngecas & operator: kode Android sudah membaca, belum dites di HP. Kedua HP harus pasang v9.6.
 - Belum dites di HP fisik.
 
-## Laporan pemilik 2 Jan 06:21 (screenshot, setelah v9.6) — SEDANG DIKERJAKAN
-- Panel peta: baterai "–" dan jaringan "–" (HP-nya 6% sedang dicas, pakai WiFi). Nama operator/WiFi tidak muncul.
-- Cuaca masih ikon hujan 23° padahal di lokasi pemilik tidak hujan.
-- Langkah: telusuri alur data baterai/jaringan (peta.js → deviceStatus di APK), cek APK benar membawa web terbaru, cek sumber cuaca.
+## web 361 (2 Jan ~06:25) — baterai/jaringan HP sendiri, animasi, cuaca
+Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan padahal tidak hujan.
+- Penyebab "–": panel HP sendiri hanya memakai titik GPS (`where("aku")`), status dari `deviceStatus` tidak pernah digabung. Sudah diperbaiki, dibaca ulang tiap 3 dtk.
+- Animasi loop WiFi / sinyal, ikon baterai mengisi + petir saat dicas, teks "· Dicas".
+- Ikon/latar hujan hanya kalau kode hujan DAN curah hujan >= 0,2 mm (petir tetap). Open-Meteo itu model prakiraan, bisa tetap beda dengan kondisi nyata.
+- Rilis lewat update web (tanpa APK baru). Dites di browser dengan data HP tiruan; HP fisik BELUM.
+- Tunggu laporan pemilik.
