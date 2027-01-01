@@ -9,11 +9,11 @@
   var PASS = "withlis.peta.pass", SHARE = "withlis.peta.share";
   var LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min";
   var TILES = {
-    jalan: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", "© OpenStreetMap"],
+    jalan: ["https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", "© OpenStreetMap © CARTO"],
     satelit: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", "© Esri"]
   };
   var root, map, tile, layer, watch = null, last = null, lastSent = null, timer = null;
-  var mode = "jalan", follow = "aku", centered = false, inside = {}, cache = {}, view = { locs: {}, places: [], salah: false };
+  var openHistory = false, mode = "jalan", follow = "aku", centered = false, inside = {}, cache = {}, view = { locs: {}, places: [], salah: false };
 
   function $(id) { return document.getElementById(id); }
   function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
@@ -21,6 +21,9 @@
   function sharing() { return get(SHARE) === "1"; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function say(t) { if (window.toast) window.toast(t); }
+  function conf() { try { return JSON.parse(get("withlis.peta.conf")) || {}; } catch (e) { return {}; } }
+  function setConf(k, v) { var c = conf(); c[k] = v; set("withlis.peta.conf", JSON.stringify(c)); }
+  function native() { var n = window.WithlisNative; return n && n.bgLocation ? n : null; }
   function mine(id) { var ids = []; try { ids = JSON.parse(get("withlis.myids.v1")) || []; } catch (e) {} return id === Store.myId() || ids.indexOf(id) >= 0; }
 
   /* ---------- enkripsi ---------- */
@@ -51,6 +54,24 @@
     return key().then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(p[0]) }, k, unb64(p[1])); })
       .then(function (b) { return (cache[str] = JSON.parse(new TextDecoder().decode(b))); })
       .catch(function () { return null; });
+  }
+
+  /* ---------- latar belakang (hanya APK) ---------- */
+  var nativeSig = "";
+  function syncNative() {
+    var n = native();
+    if (!n) return;
+    var c = conf(), code = Store.get().profile.pairingCode;
+    var on = !!(c.latar && sharing() && get(PASS));
+    var menit = c.menit || 5;
+    var sig = [on, code, Store.myId(), get(PASS), menit].join("|");
+    if (sig === nativeSig) return;
+    nativeSig = sig;
+    if (!on) return n.bgLocation(false, "", "", "", menit);
+    var enc = new TextEncoder(), id = Store.myId();
+    crypto.subtle.importKey("raw", enc.encode(get(PASS)), "PBKDF2", false, ["deriveBits"]).then(function (k) {
+      return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", iterations: 200000, salt: enc.encode("withlis-peta|" + code) }, k, 256);
+    }).then(function (bits) { n.bgLocation(true, code, id, b64(bits), menit); });
   }
 
   /* ---------- baca data bersama ---------- */
@@ -86,6 +107,14 @@
   function arrivals() {
     var d = view.locs.dia;
     if (!d) return;
+    var c = conf(), me = view.locs.aku, who = Store.get().profile.partner || "Pasangan";
+    function warn(k, on, text) {
+      if (on && !inside[k]) { say(text); if (window.Notify && Notify.local) Notify.local("Peta Berdua", text); }
+      inside[k] = on;
+    }
+    warn("!cepat", c.cepat > 0 && d.kmj > c.cepat, who + " melaju " + d.kmj + " km/j");
+    warn("!batt", !!c.batt && d.batt != null && d.batt < 20, "Baterai " + who + " tinggal " + d.batt + "%");
+    warn("!dekat", c.dekat > 0 && !!me && meter(me, d) <= c.dekat, who + " sudah dekat denganmu");
     view.places.forEach(function (p) {
       var now = meter(d, p) <= p.r;
       if (inside[p.id] !== undefined && inside[p.id] !== now) {
@@ -110,11 +139,21 @@
     });
   }
 
+  /* Riwayat hanya disimpan di HP ini. */
+  function history() { try { return JSON.parse(get("withlis.peta.riwayat")) || []; } catch (e) { return []; } }
+  function note(p) {
+    var h = history(), x = h[0];
+    if (x && Date.now() - x.t < 180000 && meter(x, p) < 100) return;
+    h.unshift({ t: Date.now(), lat: p.lat, lng: p.lng });
+    set("withlis.peta.riwayat", JSON.stringify(h.slice(0, 200)));
+  }
+
   function start() {
     if (watch !== null || !sharing() || !get(PASS) || !navigator.geolocation) return;
     watch = navigator.geolocation.watchPosition(function (p) {
       var c = p.coords, kmj = (c.speed || 0) * 3.6;
       last = { lat: c.latitude, lng: c.longitude, kmj: kmj < 2 ? 0 : Math.round(kmj) };
+      note(last);
       send(false);
       draw();
     }, function () { say("Lokasi belum terbaca. Cek GPS & izin lokasi."); }, { enableHighAccuracy: true, maximumAge: 5000 });
@@ -158,6 +197,10 @@
       '<div id="peta-map" style="flex:1;min-height:0;isolation:isolate"></div>' +
       '<div id="peta-panel" class="surface p-3 flex flex-col gap-2 safe-bottom" style="max-height:44%;overflow:auto"></div>';
     document.body.appendChild(root);
+    var style = document.createElement("style");
+    style.textContent = "@keyframes petaJejak{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(34px)}}";
+    root.appendChild(style);
+    root.addEventListener("toggle", function (e) { openHistory = e.target.open; }, true);
     root.addEventListener("click", click);
   }
 
@@ -192,7 +235,38 @@
         return '<div class="flex items-center justify-between gap-2"><button type="button" data-peta="place" data-id="' + esc(x.id) + '" class="text-[13px] ink text-left">📍 ' +
           esc(x.name) + " · " + x.r + ' m</button><button type="button" data-peta="del" data-id="' + esc(x.id) + '" class="text-[12px] ink-muted">Hapus</button></div>';
       }).join("") +
-      '<p class="text-[11px] ink-muted">Lokasi terkirim selama Withlis terbuka.</p>';
+      extras() +
+      '<p class="text-[11px] ink-muted">' + (native() && conf().latar ? "Lokasi tetap terkirim di latar belakang."
+        : "Lokasi terkirim selama Withlis terbuka. Di APK bisa dinyalakan latar belakang di Pengaturan.") + "</p>";
+  }
+
+  var TRAIL = { "": "Mati", "❄️": "Salju", "🫧": "Gelembung", "🌸": "Sakura", "💗": "Hati" };
+  function chip(act, val, now, label) {
+    return '<button type="button" data-peta="' + act + '" data-id="' + val + '" ' + (String(val) === String(now) ? ON : BTN) + ">" + label + "</button>";
+  }
+  function group(title, html) { return '<p class="text-[12px] font-bold ink mt-1">' + title + '</p><div class="flex gap-2 flex-wrap">' + html + "</div>"; }
+
+  function extras() {
+    var c = conf(), d = view.locs.dia;
+    var days = history().slice(0, 30).map(function (h) {
+      return '<button type="button" data-peta="jejak" data-id="' + h.t + '" class="text-[12px] ink-muted text-left">' +
+        esc(new Date(h.t).toLocaleString("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "</button>";
+    }).join("");
+    return (d ? '<div class="flex gap-2"><button type="button" data-peta="street" ' + BTN + ">Street View pasangan</button></div>" : "") +
+      group("Kabari kalau pasangan ngebut", chip("cepat", 0, c.cepat || 0, "Mati") + [60, 80, 100].map(function (v) { return chip("cepat", v, c.cepat, v + " km/j"); }).join("")) +
+      group("Kabari kalau sudah dekat", chip("dekat", 0, c.dekat || 0, "Mati") + [300, 500, 1000].map(function (v) { return chip("dekat", v, c.dekat, v + " m"); }).join("")) +
+      group("Baterai pasangan di bawah 20%", chip("batt", 0, c.batt || 0, "Mati") + chip("batt", 1, c.batt, "Kabari")) +
+      group("Animasi jejak", Object.keys(TRAIL).map(function (k) { return chip("jejakan", k, c.jejak || "", TRAIL[k]); }).join("")) +
+      (days ? '<details' + (openHistory ? " open" : "") + '><summary class="text-[12px] font-bold ink">Riwayat lokasiku</summary><div class="flex flex-col gap-1">' + days +
+        '<button type="button" data-peta="hapusriwayat" class="text-[12px] ink-primary text-left">Hapus riwayat</button></div></details>' : "");
+  }
+
+  function trail(who) {
+    var e = conf().jejak;
+    if (who !== "aku" || !TRAIL[e] || !e) return "";
+    return [0, 1, 2].map(function (i) {
+      return '<span style="position:absolute;left:' + (i * 16) + 'px;top:34px;animation:petaJejak 1.8s ' + (i * 0.6) + 's linear infinite;opacity:0">' + e + "</span>";
+    }).join("");
   }
 
   function face(who) {
@@ -203,7 +277,7 @@
       : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;background:' + color + '">' +
         esc(String((who === "aku" ? p.name : p.partner) || "?").charAt(0).toUpperCase()) + "</div>";
     return L.divIcon({ className: "", iconSize: [48, 48], iconAnchor: [24, 24],
-      html: '<div style="width:48px;height:48px;border-radius:999px;overflow:hidden;border:3px solid ' + color + ';box-shadow:0 2px 10px rgba(0,0,0,.35)">' + inner + "</div>" });
+      html: trail(who) + '<div style="width:48px;height:48px;border-radius:999px;overflow:hidden;border:3px solid ' + color + ';box-shadow:0 2px 10px rgba(0,0,0,.35)">' + inner + "</div>" });
   }
 
   function draw() {
@@ -233,15 +307,33 @@
     var el = e.target.closest("[data-peta]");
     if (!el) return;
     var act = el.getAttribute("data-peta"), id = el.getAttribute("data-id");
-    if (act === "pass") {
+    if (act === "cepat" || act === "dekat" || act === "batt") {
+      setConf(act, Number(id)); draw();
+    } else if (act === "jejakan") {
+      setConf("jejak", id); draw();
+    } else if (act === "jejak") {
+      var h = history().filter(function (p) { return String(p.t) === id; })[0];
+      if (h && map) { follow = ""; map.setView([h.lat, h.lng], 17); }
+    } else if (act === "hapusriwayat") {
+      set("withlis.peta.riwayat", "[]"); draw();
+    } else if (act === "street") {
+      var d = view.locs.dia;
+      var url = "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + d.lat + "," + d.lng;
+      if (window.WithlisNative) location.href = url; else window.open(url, "_blank", "noopener");
+    } else if (act === "pass") {
       var pass = $("peta-pass").value.trim();
       if (pass.length < 6) return say("Minimal 6 huruf");
-      set(PASS, pass); draw(); refresh(); start();
+      set(PASS, pass); draw(); refresh(); start(); syncNative();
     } else if (act === "repass") {
       gate();
     } else if (act === "share") {
       set(SHARE, sharing() ? "" : "1");
-      if (sharing()) { follow = "aku"; start(); } else { stop(); Store.setLoc(""); }
+      if (sharing()) {
+        follow = "aku";
+        if (native() && !native().petaAllowed()) native().petaPermission();
+        start();
+      } else { stop(); Store.setLoc(""); }
+      syncNative();
       refresh();
     } else if (act === "go") {
       follow = el.getAttribute("data-who"); draw();
@@ -284,7 +376,10 @@
   function route() { if (/^#\/?peta/.test(location.hash)) show(); else hide(); }
 
   window.addEventListener("hashchange", route);
-  Store.subscribe(function () { refresh(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !last) { stop(); start(); } });
+  Store.subscribe(function () { refresh(); syncNative(); });
+  window.Peta = { sync: syncNative, sharing: sharing, ready: function () { return !!get(PASS); }, conf: conf, setConf: setConf };
+  syncNative();
   start();
   refresh();
   route();

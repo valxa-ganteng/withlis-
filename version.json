@@ -1,12 +1,12 @@
 {
-  "web": 353,
+  "web": 354,
   "apk": 810,
   "apkUrl": "https://valxa-ganteng.github.io/withlis-/apk/withlis-v8.1.apk",
   "apkSha256": "851c5961cf94c694237c3a5731d8c1a252a04ad96e213bfdb1ac7bd5ec59dcb7",
   "webSha256": {
-    "index.html": "1ee481a2a73cee7f9db1b31c34549c6effa77f5237f03762bdff03df2984077f",
+    "index.html": "8b396ee4f380e6ff0ab55aa4d61aafc45cfa4a26b3e505432a92f9606b913dac",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "0584496bec0af72110b6d59044d0882959c856c871977e9c3eaa22ad7192e389",
+    "sw.js": "9a5660f62427fa18edfaa63e3c2d0d3cade0257f7712a2b1947f93fc28573161",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -21,13 +21,13 @@
     "assets/favicon-16.png": "9c5cea3f45b4b6e6784fe93f4f2e53ef82abcf7c2dbc38e7e48f5c56e3318a2c",
     "assets/auth.js": "52a08f12b11239f1001747f62445850c217db9678b968350a54da3ee867fd859",
     "assets/icon.svg": "b3b93c37d46b62aea9fc70df12cf60595a83baa95f5b262835579e34277d33b7",
-    "assets/store.js": "1895a32ef2eb7202a356af38e95b0409c8bbd717b56ddd1b0c8e9647e12f6246",
-    "assets/screens.js": "9c15080d266f7830ae868e26f1e281697fce6ad150fd09e7837fc2c2fd0397b6",
+    "assets/store.js": "945bbe22cc48b77c45baf64ef7cbfdc4db8012dfc12715e8e316f4816bc13216",
+    "assets/screens.js": "c302329f81789a47d1e7c9abad58be49dec6b9c0344e6df06b8c73e516edf9f9",
     "assets/widget.js": "aadbede08da95a0d52e44b3175310b87d3ac7a32efc7964d060a423dbdded4ae",
     "assets/icon-512.png": "68b837301d9fc2d0f42d71a530442e0b8c2965bf007b0f2df6748bfe9e075eb4",
     "assets/icon-maskable-1024.png": "502ccfa9cfca0383fbd4e3d4534e2ec6ee66cdc41a2b1839783802d6f5bb40dc",
     "assets/media.js": "7a1a92aeea75d668a2f47fe0979bcf8248955f38a866b87fd9f52037089c8706",
-    "assets/app.js": "80a92cd2aacb49849d4115619f88af1af9461ee55b5c7c1180f105edf547c9c5",
+    "assets/app.js": "067444f89ec17a80b2431a1d5c85ff4dd199cc48ff75b8de5da21c1a27192283",
     "assets/icon-192.png": "1b2a8cb8dee495dcf6132782153d3fe5181f9d1ec02dbd0d82b1272c0a7c4228",
     "assets/icon-maskable.svg": "bdf6210bb8c01e1fd1f51a83836b5aea41a9fa6140d97a6c18be47618a316c22",
     "assets/icon-maskable-512.png": "9936dcb0300e0ee3673bd39144fdb56b639bbb785b7560d04d3bd8ecaae5331d",
@@ -35,7 +35,8 @@
     "api/extract.js": "ec012038dce2cb0c7ce6adcd88070e6a42b70b61f6be5a23b3e1454f7915e823",
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
-    "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23"
+    "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
+    "assets/peta.js": "33a7a488bde7b9ad4042c6127913c94c0dd6602fdc74c79d8f4999307f29ef0f"
   },
-  "notes": "Withlis v8.1 - gulir Patungan diperbaiki, izin mikrofon & telepon lebih jelas, bar ikut latar, pindah tab tanpa jeda."
+  "notes": "Withlis v9.0 - Peta Berdua, lokasi & wishlist bisa jalan di latar belakang (atur di Pengaturan)."
 }

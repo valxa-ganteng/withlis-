@@ -636,6 +636,27 @@
       "</div></div>";
   }
 
+  /* Pengaturan latar belakang (hanya di APK). */
+  function latarSettings() {
+    var n = window.WithlisNative;
+    if (!n || !n.bgLocation || !window.Peta) return "";
+    var c = window.Peta.conf();
+    function row(label, on, act) {
+      return '<div class="flex items-center justify-between gap-3"><span class="text-[14px] ink">' + label + "</span>" +
+        '<button type="button" role="switch" aria-label="' + label + '" aria-checked="' + on + '" data-action="' + act + '" class="switch"><span></span></button></div>';
+    }
+    return '<div class="p-4 border-b border-line flex flex-col gap-3">' +
+      row("Wishlist jalan di latar belakang", c.wishlist !== 0, "latar-wishlist") +
+      row("Bagikan lokasi di latar belakang", !!c.latar, "latar-lokasi") +
+      (c.latar ? '<div class="flex gap-2 flex-wrap">' + [1, 5, 15].map(function (m) {
+        return '<button type="button" data-action="latar-menit" data-m="' + m + '" class="px-3 py-1.5 rounded-full font-bold text-[12px] ' +
+          ((c.menit || 5) === m ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">Tiap ' + m + " mnt</button>";
+      }).join("") + "</div>" : "") +
+      '<p class="text-[12px] ink-muted">' + (c.latar && !(window.Peta.sharing() && window.Peta.ready())
+        ? "Buka Peta Berdua, buat kata sandi, lalu nyalakan Bagikan lokasiku."
+        : "Makin sering dikirim, makin boros baterai.") + "</p></div>";
+  }
+
   function kita() {
     var s = Store.get();
     var p = s.profile;
@@ -720,6 +741,7 @@
         : "Kalau di lokasimu hujan, latar otomatis jadi hujan.") + "</p>" +
       "</div>" +
       backgroundRun() +
+      latarSettings() +
 
       '<div class="flex items-center justify-between gap-3 p-4">' +
       '<div class="flex items-center gap-3">' + ms("dark_mode", "text-[20px] ink-muted", false) + '<span class="text-[14px] ink">Dark Mode</span></div>' +

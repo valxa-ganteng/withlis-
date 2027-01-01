@@ -228,8 +228,23 @@
     if (window.Notify) Notify.local("Catatan terkirim", text.slice(0, 80), "#/home");
   }
 
+  function latar(act, el) {
+    var c = Peta.conf();
+    if (act === "latar-wishlist") {
+      var on = c.wishlist === 0;
+      Peta.setConf("wishlist", on ? 1 : 0);
+      WithlisNative.bgWishlist(on);
+    } else {
+      if (act === "latar-lokasi") Peta.setConf("latar", c.latar ? 0 : 1);
+      else Peta.setConf("menit", Number(el.getAttribute("data-m")));
+      Peta.sync();
+    }
+    render({ keepScroll: true });
+  }
+
   function handleAction(act, el, e, r) {
     markLocalAction();
+    if (act.indexOf("latar-") === 0) return latar(act, el);
     if (act === "theme") {
       Store.setTheme(Store.get().theme === "dark" ? "light" : "dark");
       render();
