@@ -51,5 +51,6 @@ Peta asli (ubin), server Supabase asli, HP fisik, izin "sepanjang waktu", layana
 - Peta tidak dimuat ulang tiap pindah tab (disembunyikan saja).
 - Kartu "Peta Berdua" di tab Kita dihapus (sudah ada tab Peta).
 - Peta buram: pemilik bilang biarkan dulu.
+- APK v9.2 sudah rilis (GitHub Release) dan version.json sudah menunjuk ke sana.
 - Belum dites di HP fisik; tunggu laporan pemilik apakah goyang/kotak/tersendat sudah hilang.
 - Masih terbuka: kode pairing `KITA-XXX` mudah ditebak (tanya pemilik sebelum migrasi).
