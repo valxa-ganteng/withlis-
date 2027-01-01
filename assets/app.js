@@ -51,6 +51,7 @@
     else if (r.name === "home") html = Screens.home();
     else if (r.name === "item") html = Screens.itemDetail(r.param);
     else if (r.name === "patungan") html = Screens.patungan();
+    else if (r.name === "peta") html = Screens.peta();
     else if (r.name === "kita") html = Screens.kita();
     else if (r.name === "tambah") html = Screens.tambah();
     else html = Screens.home();
@@ -68,6 +69,7 @@
     }
     applyTheme();
     bindScreen(r);
+    if (window.Peta) Peta.mount();
     if (!keepScroll) window.scrollTo(0, 0);
     else {
       var screen = appEl.querySelector(".screen-enter");

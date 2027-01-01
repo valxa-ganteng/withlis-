@@ -263,8 +263,8 @@
 
   function navActive(item) {
     return item === "active"
-      ? 'inline-flex flex-1 items-center justify-center gap-1 bg-secondary-container ink-on-secondary px-2 py-2 rounded-full font-bold text-[12px]'
-      : "inline-flex flex-1 items-center justify-center gap-1 ink-muted px-2 py-2 rounded-full font-bold text-[12px]";
+      ? 'inline-flex flex-col flex-1 items-center justify-center bg-secondary-container ink-on-secondary px-2 py-1 rounded-full font-bold text-[11px]'
+      : "inline-flex flex-col flex-1 items-center justify-center ink-muted px-2 py-1 rounded-full font-bold text-[11px]";
   }
 
   function bgStyle() {
@@ -278,6 +278,7 @@
       '<nav class="flex-1 min-w-0 surface rounded-full px-1 py-1 shadow-lg flex items-center justify-around border border-line" aria-label="Navigasi Utama">' +
       '<a href="#/home" class="' + navActive(active === "home") + '">' + ms("grid_view", "text-[19px]", active === "home") + "<span>Wishlist</span></a>" +
       '<a href="#/patungan" class="' + navActive(active === "patungan") + '">' + ms("savings", "text-[19px]", active === "patungan") + "<span>Patungan</span></a>" +
+      '<a href="#/peta" class="' + navActive(active === "peta") + '">' + ms("map", "text-[19px]", active === "peta") + "<span>Peta</span></a>" +
       '<a href="#/kita" class="' + navActive(active === "kita") + '">' + ms("diversity_1", "text-[19px]", active === "kita") + "<span>Kita</span></a>" +
       "</nav>" +
       '<a href="#/tambah" aria-label="Tambah Wishlist atau Tempel Link" class="w-14 h-14 shrink-0 rounded-full bg-primary ink-on-primary shadow-lg flex items-center justify-center active:scale-95 transition-transform">' +
@@ -1150,6 +1151,7 @@
 
   window.Screens = {
     home: home,
+    peta: function () { return Peta.screen() + bottomNav("peta"); },
     itemDetail: itemDetail,
     patungan: patungan,
     kita: kita,
