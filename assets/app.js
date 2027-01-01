@@ -49,6 +49,7 @@
     var html = "";
     if (mustLogin) html = Screens.loginScreen ? Screens.loginScreen() : "";
     else if (r.name === "home") html = Screens.home();
+    else if (r.name === "maps") html = Screens.maps();
     else if (r.name === "item") html = Screens.itemDetail(r.param);
     else if (r.name === "patungan") html = Screens.patungan();
     else if (r.name === "kita") html = Screens.kita();
@@ -59,6 +60,7 @@
     var typed = note ? note.value : "", typing = note && document.activeElement === note;
     var times = {};
     appEl.querySelectorAll("video").forEach(function (v) { times[v.getAttribute("src")] = v.currentTime; });
+    if (window.WithlisMaps && WithlisMaps.unmount) WithlisMaps.unmount();
     appEl.innerHTML = html;
     /* layar baru tidak boleh memakai sisa scroll layar sebelumnya — kadang
        WebView masih memaksa posisi lama sampai pengguna menyentuh layar. */
@@ -121,6 +123,7 @@
 
   function bindScreen(r) {
     fitMedia();
+    if (r.name === 'maps' && window.WithlisMaps) WithlisMaps.mount();
     // category chips (home)
     var chips = document.querySelectorAll("#category-chips button");
     if (chips.length) {

@@ -277,12 +277,27 @@
     return '<div class="bottom-nav">' +
       '<nav class="flex-1 min-w-0 surface rounded-full px-1 py-1 shadow-lg flex items-center justify-around border border-line" aria-label="Navigasi Utama">' +
       '<a href="#/home" class="' + navActive(active === "home") + '">' + ms("grid_view", "text-[19px]", active === "home") + "<span>Wishlist</span></a>" +
+      '<a href="#/maps" class="' + navActive(active === "maps") + '">' + '<svg class="maps-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/maps-icons.svg#map-tab"></use></svg><span>Peta</span></a>' +
       '<a href="#/patungan" class="' + navActive(active === "patungan") + '">' + ms("savings", "text-[19px]", active === "patungan") + "<span>Patungan</span></a>" +
       '<a href="#/kita" class="' + navActive(active === "kita") + '">' + ms("diversity_1", "text-[19px]", active === "kita") + "<span>Kita</span></a>" +
       "</nav>" +
       '<a href="#/tambah" aria-label="Tambah Wishlist atau Tempel Link" class="w-14 h-14 shrink-0 rounded-full bg-primary ink-on-primary shadow-lg flex items-center justify-center active:scale-95 transition-transform">' +
       ms("add", "text-[26px]", false) + "</a>" +
       "</div>";
+  }
+
+
+  function maps() {
+    return '<main id="maps-screen" class="screen maps-screen">' +
+      '<div id="maps-canvas"></div><canvas id="maps-weather" aria-hidden="true"></canvas>' +
+      '<header class="maps-topbar"><div class="maps-title-pill"><svg class="maps-brand-icon" viewBox="0 0 48 46"><use href="assets/maps-icons.svg#map-heart"></use></svg><span><strong>Peta Lokasi</strong><small>Lokasi, tempat, dan riwayat</small></span></div>' +
+      '<div class="maps-top-actions"><button class="maps-icon-button" data-map-action="refresh" aria-label="Segarkan">' +
+      '<svg class="maps-glyph" viewBox="0 0 24 24"><use href="assets/maps-icons.svg#map-refresh"></use></svg></button>' +
+      '<button class="maps-icon-button" data-map-action="layers" aria-label="Lapisan"><svg class="maps-glyph" viewBox="0 0 24 24"><use href="assets/maps-icons.svg#map-layers"></use></svg></button></div></header>' +
+      '<div class="maps-floating-controls"><button data-map-action="center" aria-label="Posisi saya"><svg class="maps-glyph" viewBox="0 0 24 24"><use href="assets/maps-icons.svg#map-position"></use></svg></button><button data-map-action="streetview" aria-label="Tampilan jalan"><span class="material-symbols-outlined">streetview</span></button></div>' +
+      '<section id="maps-sheet" class="maps-sheet"><button class="maps-sheet-handle" data-map-action="sheet"><span></span><em>Geser panel untuk detail</em></button><div id="maps-panel-body" class="maps-sheet-body"></div></section>' +
+      '<div id="maps-modal-root"></div><div id="maps-map-error" class="maps-map-error" hidden>Peta belum bisa dimuat. Periksa koneksi internet lalu buka ulang tab Peta.</div>' +
+      bottomNav("maps") + '</main>';
   }
 
   /* ======================================================================
@@ -1149,6 +1164,7 @@
   }
 
   window.Screens = {
+    maps: maps,
     home: home,
     itemDetail: itemDetail,
     patungan: patungan,
