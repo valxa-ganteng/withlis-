@@ -957,36 +957,63 @@
   window.render = render;
 
   /* ---------- photo picker (foto / GIF) ---------- */
+  /* Foto profil ikut data bersama yang dibatasi server 64 KB (dua orang + semua isi),
+     jadi data URL tiap foto harus kecil. */
+  var PHOTO_MAX = 12000;
+
+  function shrinkPhoto(src, cb) {
+    var img = new Image();
+    img.onerror = function () { cb(""); };
+    img.onload = function () {
+      var side = Math.min(img.width, img.height), out = "";
+      var c = document.createElement("canvas"), g = c.getContext("2d");
+      [[256, 0.82], [256, 0.6], [192, 0.7], [160, 0.65], [128, 0.6], [96, 0.5]].some(function (t) {
+        c.width = c.height = t[0];
+        g.fillStyle = "#fff"; // bagian transparan jangan jadi hitam
+        g.fillRect(0, 0, t[0], t[0]);
+        g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, t[0], t[0]);
+        out = c.toDataURL("image/jpeg", t[1]);
+        return out.length <= PHOTO_MAX;
+      });
+      cb(out);
+    };
+    img.src = src;
+  }
+
   function readPhoto(file, cb) {
     if (!file) return;
     var isGif = /gif/i.test(file.type || "") || /\.gif$/i.test(file.name || "");
-    // foto ikut dikirim ke HP pasangan, jadi harus kecil
-    if (isGif && file.size > 500 * 1024) { toast("GIF maksimal 500 KB — pakai Cari GIF"); return; }
     var fr = new FileReader();
     fr.onerror = function () { toast("Gagal membaca file"); };
     fr.onload = function () {
-      if (isGif) { cb(String(fr.result)); return; }
-      var img = new Image();
-      img.onerror = fr.onerror;
-      img.onload = function () {
-        var side = Math.min(img.width, img.height);
-        var c = document.createElement("canvas");
-        c.width = c.height = 256;
-        c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
-        cb(c.toDataURL("image/jpeg", 0.82));
-      };
-      img.src = String(fr.result);
+      var url = String(fr.result);
+      if (isGif && url.length <= PHOTO_MAX) { cb(url); return; } // GIF kecil tetap bergerak
+      shrinkPhoto(url, function (small) {
+        if (!small) { toast("Gagal membaca file"); return; }
+        cb(small, isGif ? "GIF kebesaran, jadi foto diam. Mau gerak? Pilih GIF" : "");
+      });
     };
     fr.readAsDataURL(file);
   }
 
-  function setPhoto(url) {
+  /* Foto lama yang kebesaran bikin sinkron selalu ditolak: kecilkan sekali. */
+  function fixBigPhoto() {
+    var old = (Store.get().profile || {}).photo || "";
+    if (old.indexOf("data:") !== 0 || old.length <= PHOTO_MAX) return;
+    shrinkPhoto(old, function (small) {
+      if (!small || Store.get().profile.photo !== old) return;
+      Store.setProfile({ photo: small });
+      refreshWhenIdle();
+    });
+  }
+
+  function setPhoto(url, note) {
     var typed = (document.getElementById("pf-name") || {}).value;
     Store.setProfile({ photo: url });
     render({ keepScroll: true });
     openModal(Screens.profileModal());
     if (typed) document.getElementById("pf-name").value = typed;
-    toast("Foto profil tersimpan");
+    toast(note || "Foto profil tersimpan");
   }
 
   function bindPhotoInputs() {
@@ -1198,6 +1225,7 @@
 
   applyTheme();
   render();
+  fixBigPhoto();
   if (window.Auth && Auth.init) {
     Auth.init().then(function (u) {
       if (u) {

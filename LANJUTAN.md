@@ -99,3 +99,9 @@ Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan pa
 - Ikon/latar hujan hanya kalau kode hujan DAN curah hujan >= 0,2 mm (petir tetap). Open-Meteo itu model prakiraan, bisa tetap beda dengan kondisi nyata.
 - Rilis lewat update web (tanpa APK baru). Dites di browser dengan data HP tiruan; HP fisik BELUM.
 - Tunggu laporan pemilik.
+
+## web 362 (2 Jan ~07:00) — foto besar bikin sinkron gagal
+- Penyebab: foto profil (terutama GIF galeri sampai 500 KB) ikut data sinkron, padahal `withlis_save` menolak > 64 KB.
+- `assets/app.js`: tiap foto dibatasi 12000 karakter. GIF kecil tetap bergerak, GIF besar jadi foto diam, foto lama yang kebesaran dikecilkan saat app dibuka.
+- GIF dari "Pilih GIF" berupa link, jadi tetap bergerak. Database tidak diubah.
+- Lewat update web (tanpa APK baru). Dites di browser dengan server tiruan; HP fisik BELUM.

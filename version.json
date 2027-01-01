@@ -1,12 +1,12 @@
 {
-  "web": 361,
+  "web": 362,
   "apk": 960,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.6/withlis-v9.6.apk",
   "apkSha256": "5f2fdb6e85488c612c58ae0205cacccf8c147da55d05e7ab4d6d27568ad497ca",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "1d276a436d59dbdd02e539b934c2c96821169a224ebd7e9379dea73e501566f0",
+    "sw.js": "09882654f36e4c377c66b729d23ea42fc905393f06af507d0cead00106e3c111",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -27,7 +27,7 @@
     "assets/icon-512.png": "68b837301d9fc2d0f42d71a530442e0b8c2965bf007b0f2df6748bfe9e075eb4",
     "assets/icon-maskable-1024.png": "502ccfa9cfca0383fbd4e3d4534e2ec6ee66cdc41a2b1839783802d6f5bb40dc",
     "assets/media.js": "7a1a92aeea75d668a2f47fe0979bcf8248955f38a866b87fd9f52037089c8706",
-    "assets/app.js": "067444f89ec17a80b2431a1d5c85ff4dd199cc48ff75b8de5da21c1a27192283",
+    "assets/app.js": "2c4569a3c5185bbd85af74605675b2c97842646039696fc8510277941a7c978f",
     "assets/icon-192.png": "1b2a8cb8dee495dcf6132782153d3fe5181f9d1ec02dbd0d82b1272c0a7c4228",
     "assets/icon-maskable.svg": "bdf6210bb8c01e1fd1f51a83836b5aea41a9fa6140d97a6c18be47618a316c22",
     "assets/icon-maskable-512.png": "9936dcb0300e0ee3673bd39144fdb56b639bbb785b7560d04d3bd8ecaae5331d",
@@ -39,5 +39,5 @@
     "assets/peta.js": "ed807aae2c4f31c9435a1f4fe2b501f7be94565ee8a6fdd34b324153c88643e4",
     "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
   },
-  "notes": "Baterai, WiFi, dan operator di peta sekarang muncul, dengan animasi. Ikon hujan diperbaiki."
+  "notes": "Foto profil besar atau GIF tidak lagi membuat sinkron gagal."
 }
