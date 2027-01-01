@@ -84,3 +84,10 @@ Tambahan permintaan (05:43), masuk v9.4 juga:
 - `assets/izin.js` + `permStatus/askPerm/openPermSettings`: di APK wajib kamera, mikrofon, notifikasi, lokasi, lokasi sepanjang waktu, bebas penghemat baterai. Tidak bisa dilewati. "Mulai otomatis" MIUI hanya tombol (tidak bisa dicek).
 - Dites di browser dengan data tiruan; HP fisik BELUM.
 - APK v9.5 sudah rilis dan version.json menunjuk ke sana.
+
+## v9.6 (2 Jan) — perbaikan dari tes pemilik
+- Ikon cuaca di kartu peta: kode hujan/gerimis/salju dipetakan benar (sebelumnya semua di atas 48 jadi hujan).
+- Cuaca "Ikut Cuaca" yang lebih dari 1 jam tidak lagi dianggap hujan (cache lama).
+- Ikon WiFi di panel peta sekarang berkedip halus.
+- Baterai ngecas & operator: kode Android sudah membaca, belum dites di HP. Kedua HP harus pasang v9.6.
+- Belum dites di HP fisik.

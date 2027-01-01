@@ -295,7 +295,7 @@
       fetch("https://api.open-meteo.com/v1/forecast?latitude=" + v.lat.toFixed(2) + "&longitude=" + v.lng.toFixed(2) + "&current=weather_code,temperature_2m")
         .then(function (r) { return r.json(); }).then(function (d) {
           var c = d.current.weather_code;
-          w.text = ic(c === 0 ? "sun" : c <= 48 ? "cloud" : c >= 95 ? "storm" : "rain", 16) + " " + Math.round(d.current.temperature_2m) + "°";
+          w.text = ic(c === 0 ? "sun" : c >= 95 ? "storm" : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? "rain" : "cloud", 16) + " " + Math.round(d.current.temperature_2m) + "°";
           draw();
         }).catch(function () {});
     }
@@ -521,7 +521,7 @@
     ".pt-gauge{align-self:center;position:relative;width:240px;text-align:center}.pt-gauge svg{display:block;width:100%}#peta .pt-gauge b{display:block;margin-top:-62px;font-size:42px}",
     ".pt-clock{align-self:center;width:200px;height:200px;border-radius:999px;display:flex;align-items:center;justify-content:center}.pt-clock span{width:150px;height:150px;border-radius:999px;background:var(--app-bg);display:flex;flex-direction:column;align-items:center;justify-content:center}#peta .pt-clock b{font-size:24px}",
     ".pt-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#peta .pt-day{border-radius:14px;background:#fff;padding:6px 0}#peta .pt-day.on{background:var(--primary);color:#fff}#peta .pt-day.on small{color:#fff}",
-    ".pt-cas{color:#2fae5b}.pt-cas .pt-ic{animation:ptCas 1.2s ease-in-out infinite}@keyframes ptCas{50%{opacity:.3}}.pt-lemah{color:#ff4d5e}",
+    ".pt-net .pt-ic{animation:ptWifi 1.6s ease-in-out infinite}@keyframes ptWifi{50%{opacity:.3}}.pt-cas{color:#2fae5b}.pt-cas .pt-ic{animation:ptCas 1.2s ease-in-out infinite}@keyframes ptCas{50%{opacity:.3}}.pt-lemah{color:#ff4d5e}",
     ".pt-minimap{position:relative;height:190px;border-radius:18px;overflow:hidden;isolation:isolate}#peta-mini{position:absolute;inset:0}.pt-minimap>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:28px;z-index:1000;pointer-events:none}",
     ".pt-lbl{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#1c1c22;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.2)}.pt-lbl.jarak{background:#a28bf8;color:#fff;border-radius:99px}",
     "@keyframes petaDenyut{from{transform:scale(1);opacity:.4}to{transform:scale(1.8);opacity:0}}@keyframes petaJejak{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(34px)}}"

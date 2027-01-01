@@ -10,7 +10,8 @@
   var ONKEY = "withlis.weather.on";
   if (read(KEY) === "cuaca") { try { localStorage.setItem(ONKEY, "1"); localStorage.setItem(KEY, "bokeh"); } catch (e) {} }
   function follow() { return read(ONKEY) === "1"; }
-  function raining() { return follow() && !!weather && isRain(weather.code); }
+  function fresh() { return !!weather && Date.now() - weather.at < 60 * 60000; }
+  function raining() { return follow() && fresh() && isRain(weather.code); }
   function setFollow(on) {
     try { localStorage.setItem(ONKEY, on ? "1" : "0"); } catch (e) {}
     apply(); try { window.dispatchEvent(new Event("withlis-bg")); } catch (e) {}
