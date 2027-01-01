@@ -48,6 +48,8 @@
       items: [],
       goals: [],
       dates: [],
+      locs: {},
+      places: [],
       savedAt: null
     };
   }
@@ -153,6 +155,12 @@
       sumGoal(o);
     });
     out.dates = mergeRows(local.dates, remote.dates, del);
+    out.places = mergeRows(local.places, remote.places, del);
+    out.locs = out.locs || {};
+    Object.keys(remote.locs || {}).forEach(function (k) {
+      var a = out.locs[k], b = remote.locs[k];
+      if (!a || String(b.at) > String(a.at)) out.locs[k] = b;
+    });
     out.members = out.members || {};
     Object.keys(remote.members || {}).forEach(function (k) {
       var a = out.members[k], b = remote.members[k];
@@ -171,7 +179,7 @@
       return v;
     }
     return JSON.stringify(sorted({ items: st.items || [], goals: st.goals || [], dates: st.dates || [],
-      members: st.members || {}, deleted: st.deleted || {}, since: (st.profile || {}).since }));
+      members: st.members || {}, deleted: st.deleted || {}, locs: st.locs || {}, places: st.places || [], since: (st.profile || {}).since }));
   }
 
   function save() {
@@ -252,6 +260,24 @@
       state.deleted = state.deleted || {};
       state.deleted[id] = new Date().toISOString();
       state.dates = state.dates.filter(function (d) { return d.id !== id; });
+      save(); emit();
+    },
+
+    // --- peta (isi sudah terenkripsi; lihat peta.js) ---
+    setLoc: function (enc) {
+      state.locs = state.locs || {};
+      state.locs[myId()] = { enc: enc, at: new Date().toISOString() };
+      save(); emit();
+    },
+    addPlace: function (enc) {
+      state.places = state.places || [];
+      state.places.push({ id: "p-" + uid(), enc: enc, updatedAt: new Date().toISOString() });
+      save(); emit();
+    },
+    removePlace: function (id) {
+      state.deleted = state.deleted || {};
+      state.deleted[id] = new Date().toISOString();
+      state.places = (state.places || []).filter(function (p) { return p.id !== id; });
       save(); emit();
     },
 
