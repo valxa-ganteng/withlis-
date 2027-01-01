@@ -13,7 +13,7 @@
     satelit: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", "© Esri"]
   };
   var root, map, tile, layer, watch = null, last = null, lastSent = null, timer = null;
-  var openHistory = false, mode = "jalan", follow = "aku", centered = false, inside = {}, cache = {}, view = { locs: {}, places: [], salah: false };
+  var pending = null, openHistory = false, mode = "jalan", follow = "aku", centered = false, inside = {}, cache = {}, view = { locs: {}, places: [], salah: false };
 
   function $(id) { return document.getElementById(id); }
   function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
@@ -117,7 +117,7 @@
     warn("!dekat", c.dekat > 0 && !!me && meter(me, d) <= c.dekat, who + " sudah dekat denganmu");
     view.places.forEach(function (p) {
       var now = meter(d, p) <= p.r;
-      if (inside[p.id] !== undefined && inside[p.id] !== now) {
+      if (inside[p.id] !== undefined && inside[p.id] !== now && (now ? p.tiba !== 0 : p.pergi !== 0)) {
         var text = (Store.get().profile.partner || "Pasangan") + (now ? " tiba di " : " pergi dari ") + p.name;
         say(text);
         if (window.Notify && Notify.local) Notify.local("Peta Berdua", text);
@@ -131,7 +131,11 @@
     if (!sharing() || !last || !get(PASS)) return;
     var now = Date.now();
     if (!force && lastSent && now - lastSent.t < 60000 && (now - lastSent.t < 10000 || meter(lastSent, last) < 25)) return;
-    var point = { lat: last.lat, lng: last.lng, kmj: last.kmj };
+    var spot = null;
+    try { spot = JSON.parse(get("withlis.peta.diam")); } catch (e) {}
+    if (!spot || meter(spot, last) > 100) { spot = { lat: last.lat, lng: last.lng, t: now }; set("withlis.peta.diam", JSON.stringify(spot)); }
+    var point = { lat: last.lat, lng: last.lng, kmj: last.kmj, sejak: spot.t };
+    if (navigator.connection && navigator.connection.type) point.net = navigator.connection.type === "wifi" ? "WiFi" : "Data seluler";
     lastSent = { t: now, lat: point.lat, lng: point.lng };
     var battery = navigator.getBattery ? navigator.getBattery().then(function (b) { point.batt = Math.round(b.level * 100); }, function () {}) : Promise.resolve();
     battery.then(function () { return seal(point); }).then(function (enc) {
@@ -190,18 +194,19 @@
     root = document.createElement("div");
     root.id = "peta";
     root.className = "screen";
-    root.style.cssText = "position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--app-bg)";
+    root.style.cssText = "position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;background:var(--app-bg);padding:var(--wl-system-inset-top,0px) 0 calc(86px + var(--wl-system-inset-bottom,0px))";
     root.innerHTML = '<header class="flex items-center justify-between gap-2 p-3">' +
-      '<a href="#/kita" ' + BTN + '>← Kembali</a><h1 class="font-display font-bold text-[20px] ink">Peta Berdua</h1>' +
-      '<button type="button" id="peta-mode" ' + BTN + '>Satelit</button></header>' +
-      '<div id="peta-map" style="flex:1;min-height:0;isolation:isolate"></div>' +
-      '<div id="peta-panel" class="surface p-3 flex flex-col gap-2 safe-bottom" style="max-height:44%;overflow:auto"></div>';
+      '<h1 class="font-display font-bold text-[20px] ink">Peta Berdua</h1><span id="peta-cuaca" class="text-[12px] ink-muted"></span>' +
+      '<div class="flex gap-2"><button type="button" id="peta-besar" ' + BTN + '>⇅</button><button type="button" id="peta-mode" ' + BTN + '>Satelit</button></div></header>' +
+      '<div style="flex:1;min-height:0;position:relative;isolation:isolate"><div id="peta-map" style="position:absolute;inset:0"></div><div id="peta-efek" style="position:absolute;inset:0;z-index:500;pointer-events:none;overflow:hidden"></div></div>' +
+      '<div id="peta-panel" class="surface p-3 flex flex-col gap-2 safe-bottom" style="max-height:38%;overflow:auto"></div>' + (window.Screens && Screens.bottomNav ? Screens.bottomNav("peta") : "");
     document.body.appendChild(root);
     var style = document.createElement("style");
-    style.textContent = "@keyframes petaJejak{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(34px)}}";
+    style.textContent = "@keyframes petaDenyut{from{transform:scale(1);opacity:.6}to{transform:scale(2);opacity:0}}@keyframes petaCuaca{from{transform:translateY(-20px)}to{transform:translateY(420px)}}@keyframes petaJejak{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(34px)}}";
     root.appendChild(style);
     root.addEventListener("toggle", function (e) { openHistory = e.target.open; }, true);
     root.addEventListener("click", click);
+    root.addEventListener("change", function (e) { var j = e.target.getAttribute("data-jam"); if (j) { setConf(j, e.target.value); panel(); } });
   }
 
   function gate() {
@@ -211,29 +216,70 @@
       '<button type="button" data-peta="pass" ' + ON + ">Simpan</button>";
   }
 
+  var ICONS = ["📍","🏠","🏫","💼","✈️","🚉","🛒","🏪","🏋️","🥤","☕","🍸","🍽️","🏖️","🎤","🌳","🏛️","🎡"];
+  var geo = {}, weather = null, weatherAt = 0;
+  function address(v) {
+    var k = v.lat.toFixed(3) + "," + v.lng.toFixed(3);
+    if (geo[k] === undefined) {
+      geo[k] = "";
+      fetch("https://nominatim.openstreetmap.org/reverse?format=json&accept-language=id&lat=" + v.lat.toFixed(4) + "&lon=" + v.lng.toFixed(4))
+        .then(function (r) { return r.json(); })
+        .then(function (d) { geo[k] = String(d.display_name || "").split(",").slice(0, 3).join(","); if (root) panel(); })
+        .catch(function () {});
+    }
+    return geo[k];
+  }
+  function sky(v) {
+    if (!v || Date.now() - weatherAt < 900000) return;
+    weatherAt = Date.now();
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + v.lat.toFixed(2) + "&longitude=" + v.lng.toFixed(2) + "&current=weather_code,temperature_2m")
+      .then(function (r) { return r.json(); }).then(function (d) { weather = d.current; paintSky(); }).catch(function () { weatherAt = 0; });
+  }
+  function paintSky() {
+    if (!root || !weather) return;
+    var c = weather.weather_code, icon = c === 0 ? "☀️" : c <= 48 ? "☁️" : c >= 95 ? "⛈️" : "🌧️";
+    $("peta-cuaca").textContent = icon + " " + Math.round(weather.temperature_2m) + "°";
+    var drops = "";
+    if (c >= 51) for (var i = 0; i < 24; i++) drops += '<span style="position:absolute;top:0;left:' + (i * 4.2) + '%;width:2px;height:14px;background:rgba(90,130,220,.55);animation:petaCuaca ' + (0.8 + (i % 5) * 0.15) + "s " + (i % 7) * 0.2 + 's linear infinite"></span>';
+    $("peta-efek").innerHTML = drops;
+  }
+  function lama(t) { var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + " mnt" : Math.floor(m / 60) + " jam " + (m % 60) + " mnt"; }
+
   function row(who, name) {
     var v = view.locs[who];
     var info = !v ? (who === "dia" ? "Belum membagikan lokasi" : sharing() ? "Mencari lokasi..." : "Tidak dibagikan")
-      : ago(v.at) + (v.kmj >= 2 ? " · " + v.kmj + " km/j" : "") + (v.batt != null ? " · baterai " + v.batt + "%" : "");
+      : ago(v.at) + (v.sejak && Date.now() - v.sejak > 120000 ? " · di sini " + lama(v.sejak) : "") + (v.net ? " · " + v.net : "") + (v.kmj >= 2 ? " · " + v.kmj + " km/j" : "") + (v.batt != null ? " · baterai " + v.batt + "%" : "");
     var far = who === "dia" && v && view.locs.aku ? meter(view.locs.aku, v) : null;
     if (far != null) info += " · " + (far < 1000 ? Math.round(far) + " m" : (far / 1000).toFixed(1) + " km") + " darimu";
-    return '<button type="button" data-peta="go" data-who="' + who + '" class="flex flex-col text-left"><span class="text-[14px] ink font-bold">' + esc(name) +
-      '</span><span class="text-[12px] ink-muted">' + esc(info) + "</span></button>";
+    var p = Store.get().profile, src = who === "aku" ? p.photo : p.partnerPhoto, where = v ? address(v) : "";
+    var pic = src ? '<img src="' + esc(src) + '" class="w-full h-full object-cover">' : esc(String(name || "?").charAt(0));
+    return '<button type="button" data-peta="go" data-who="' + who + '" class="flex items-center gap-2 text-left">' +
+      '<span class="w-10 h-10 shrink-0 rounded-full overflow-hidden bg-secondary-container ink-on-secondary flex items-center justify-center font-bold">' + pic + "</span>" +
+      '<span class="flex flex-col min-w-0"><span class="text-[14px] ink font-bold">' + esc(name) + '</span><span class="text-[12px] ink-muted">' +
+      (conf().status === 0 ? "" : esc(info)) + "</span>" + (where ? '<span class="text-[11px] ink-muted">' + esc(where) + "</span>" : "") + "</span></button>";
   }
 
   function panel() {
     if (!get(PASS)) return;
     var p = Store.get().profile;
+    if (pending) {
+      $("peta-panel").innerHTML = '<p class="text-[14px] font-bold ink">' + esc(pending.name) + " · pilih ikon</p>" +
+        '<div class="flex gap-2 flex-wrap">' + ICONS.map(function (i) { return chip("ikon", i, pending.icon || "📍", i); }).join("") + "</div>" +
+        '<div class="flex gap-2 flex-wrap">' + chip("tiba", 1, pending.tiba, "Kabari saat tiba") + chip("pergi", 1, pending.pergi, "Kabari saat pergi") + "</div>" +
+        '<div class="flex gap-2"><button type="button" data-peta="simpantempat" ' + ON + '>Simpan tempat</button><button type="button" data-peta="bataltempat" ' + BTN + ">Batal</button></div>";
+      return;
+    }
     $("peta-panel").innerHTML =
       (view.salah ? '<p class="text-[12px] font-bold ink-primary">Sebagian data tidak bisa dibuka. Samakan kata sandi peta di dua HP.</p>' : "") +
+      '<p class="text-[12px] font-bold ink-primary">💗 Bersama selama ' + Math.max(1, Math.floor((Date.now() - new Date(p.since)) / 86400000) + 1) + " hari</p>" +
       row("aku", p.name) + row("dia", p.partner) +
       '<div class="flex gap-2 flex-wrap">' +
       '<button type="button" data-peta="share" ' + (sharing() ? ON : BTN) + ">" + (sharing() ? "Bagikan lokasi: nyala" : "Bagikan lokasiku") + "</button>" +
       '<button type="button" data-peta="add" ' + BTN + ">+ Tempat di tengah peta</button>" +
       '<button type="button" data-peta="repass" ' + BTN + ">Ganti sandi</button></div>" +
       view.places.map(function (x) {
-        return '<div class="flex items-center justify-between gap-2"><button type="button" data-peta="place" data-id="' + esc(x.id) + '" class="text-[13px] ink text-left">📍 ' +
-          esc(x.name) + " · " + x.r + ' m</button><button type="button" data-peta="del" data-id="' + esc(x.id) + '" class="text-[12px] ink-muted">Hapus</button></div>';
+        return '<div class="flex items-center justify-between gap-2"><button type="button" data-peta="place" data-id="' + esc(x.id) + '" class="text-[13px] ink text-left">' +
+          esc(x.icon || "📍") + " " + esc(x.name) + " · " + x.r + ' m</button><button type="button" data-peta="del" data-id="' + esc(x.id) + '" class="text-[12px] ink-muted">Hapus</button></div>';
       }).join("") +
       extras() +
       '<p class="text-[11px] ink-muted">' + (native() && conf().latar ? "Lokasi tetap terkirim di latar belakang."
@@ -246,6 +292,11 @@
   }
   function group(title, html) { return '<p class="text-[12px] font-bold ink mt-1">' + title + '</p><div class="flex gap-2 flex-wrap">' + html + "</div>"; }
 
+  function tidur(c) {
+    function m(t) { var a = t.split(":"); return a[0] * 60 + +a[1]; }
+    var d = (m(c.bangun || "06:00") - m(c.tidur || "22:00") + 1440) % 1440;
+    return Math.floor(d / 60) + " jam " + (d % 60) + " menit";
+  }
   function extras() {
     var c = conf(), d = view.locs.dia;
     var days = history().slice(0, 30).map(function (h) {
@@ -257,6 +308,10 @@
       group("Kabari kalau sudah dekat", chip("dekat", 0, c.dekat || 0, "Mati") + [300, 500, 1000].map(function (v) { return chip("dekat", v, c.dekat, v + " m"); }).join("")) +
       group("Baterai pasangan di bawah 20%", chip("batt", 0, c.batt || 0, "Mati") + chip("batt", 1, c.batt, "Kabari")) +
       group("Animasi jejak", Object.keys(TRAIL).map(function (k) { return chip("jejakan", k, c.jejak || "", TRAIL[k]); }).join("")) +
+      group("Lapisan", chip("status", 1, c.status === 0 ? 0 : 1, "Info status") + chip("cepatlabel", 1, c.label === 0 ? 0 : 1, "Label kecepatan")) +
+      '<div class="flex gap-2 items-center text-[12px] ink">😴 Tidur <input type="time" data-jam="tidur" class="ifield" style="width:auto" value="' + esc(c.tidur || "22:00") + '">' +
+      'Bangun <input type="time" data-jam="bangun" class="ifield" style="width:auto" value="' + esc(c.bangun || "06:00") + '"></div>' +
+      '<p class="text-[12px] ink-muted">Target tidurmu: ' + tidur(c) + "</p>" +
       (days ? '<details' + (openHistory ? " open" : "") + '><summary class="text-[12px] font-bold ink">Riwayat lokasiku</summary><div class="flex flex-col gap-1">' + days +
         '<button type="button" data-peta="hapusriwayat" class="text-[12px] ink-primary text-left">Hapus riwayat</button></div></details>' : "");
   }
@@ -276,8 +331,11 @@
     var inner = src ? '<img src="' + esc(src) + '" style="width:100%;height:100%;object-fit:cover">'
       : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;background:' + color + '">' +
         esc(String((who === "aku" ? p.name : p.partner) || "?").charAt(0).toUpperCase()) + "</div>";
+    var v = who === "aku" && last ? last : view.locs[who];
+    var speed = v && v.kmj >= 2 && conf().label !== 0 ? '<span style="position:absolute;top:-18px;left:0;background:#222;color:#fff;border-radius:9px;padding:1px 6px;font-size:10px;white-space:nowrap">' + v.kmj + " km/j</span>" : "";
+    var pulse = '<span style="position:absolute;inset:0;border-radius:999px;background:' + color + ';animation:petaDenyut 1.8s infinite"></span>';
     return L.divIcon({ className: "", iconSize: [48, 48], iconAnchor: [24, 24],
-      html: trail(who) + '<div style="width:48px;height:48px;border-radius:999px;overflow:hidden;border:3px solid ' + color + ';box-shadow:0 2px 10px rgba(0,0,0,.35)">' + inner + "</div>" });
+      html: pulse + speed + trail(who) + '<div style="position:relative;width:48px;height:48px;border-radius:999px;overflow:hidden;border:3px solid ' + color + ';box-shadow:0 2px 10px rgba(0,0,0,.35)">' + inner + "</div>" });
   }
 
   function draw() {
@@ -291,7 +349,9 @@
     ["dia", "aku"].forEach(function (who) {
       var v = who === "aku" && last ? last : view.locs[who];
       if (!v) return;
+      L.circle([v.lat, v.lng], { radius: 60, color: "#fff", weight: 2, fillColor: "#8E5BB5", fillOpacity: 0.2 }).addTo(layer);
       L.marker([v.lat, v.lng], { icon: face(who) }).addTo(layer);
+      if (who === "aku" || !last) sky(v);
       if (follow === who) { map.setView([v.lat, v.lng], centered ? map.getZoom() : 16); centered = true; }
     });
   }
@@ -303,11 +363,19 @@
   }
 
   function click(e) {
+    if (e.target.id === "peta-besar") {
+      var pn = $("peta-panel"); pn.style.maxHeight = pn.style.maxHeight === "70%" ? "38%" : "70%";
+      if (map) map.invalidateSize();
+      return;
+    }
     if (e.target.id === "peta-mode") { mode = mode === "jalan" ? "satelit" : "jalan"; if (map) tiles(); return; }
     var el = e.target.closest("[data-peta]");
     if (!el) return;
     var act = el.getAttribute("data-peta"), id = el.getAttribute("data-id");
-    if (act === "cepat" || act === "dekat" || act === "batt") {
+    if (act === "status" || act === "cepatlabel") {
+      var k = act === "status" ? "status" : "label";
+      setConf(k, conf()[k] === 0 ? 1 : 0); draw();
+    } else if (act === "cepat" || act === "dekat" || act === "batt") {
       setConf(act, Number(id)); draw();
     } else if (act === "jejakan") {
       setConf("jejak", id); draw();
@@ -348,7 +416,15 @@
       if (!name) return;
       var r = Math.min(1000, Math.max(100, parseInt(prompt("Radius dalam meter (100-1000)", "150"), 10) || 150));
       var c = map.getCenter();
-      seal({ name: name.slice(0, 40), lat: c.lat, lng: c.lng, r: r }).then(function (enc) { Store.addPlace(enc); });
+      pending = { name: name.slice(0, 40), lat: c.lat, lng: c.lng, r: r, tiba: 1, pergi: 1 };
+      panel();
+    } else if (act === "ikon" || act === "tiba" || act === "pergi") {
+      if (act === "ikon") pending.icon = id; else pending[act] = pending[act] ? 0 : 1;
+      panel();
+    } else if (act === "simpantempat" || act === "bataltempat") {
+      var baru = pending; pending = null;
+      if (act === "simpantempat") seal(baru).then(function (enc) { Store.addPlace(enc); });
+      panel();
     }
   }
 
@@ -364,6 +440,7 @@
       map = L.map($("peta-map"), { zoomControl: false }).setView([-6.9175, 107.6191], 12);
       map.on("dragstart", function () { follow = ""; });
       layer = L.layerGroup().addTo(map);
+      weatherAt = 0;
       tiles(); draw();
     }, function () { say("Peta gagal dimuat, cek internet"); });
   }

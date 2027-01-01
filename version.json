@@ -1,12 +1,12 @@
 {
-  "web": 354,
+  "web": 355,
   "apk": 900,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.0/withlis-v9.0.apk",
   "apkSha256": "562f32f04b18c7737c36115173e22ec2e0f3a190f513557b5b6b0f1da808bfb4",
   "webSha256": {
-    "index.html": "8b396ee4f380e6ff0ab55aa4d61aafc45cfa4a26b3e505432a92f9606b913dac",
+    "index.html": "838beb84000193345f1b0f6305a82c7348d759342051d43836c217188ba70ca4",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "9a5660f62427fa18edfaa63e3c2d0d3cade0257f7712a2b1947f93fc28573161",
+    "sw.js": "d0a2d1ce912093e5e9cab51271c4746b8bec0eb65cde4d9b4e71a711589053ae",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -22,7 +22,7 @@
     "assets/auth.js": "52a08f12b11239f1001747f62445850c217db9678b968350a54da3ee867fd859",
     "assets/icon.svg": "b3b93c37d46b62aea9fc70df12cf60595a83baa95f5b262835579e34277d33b7",
     "assets/store.js": "945bbe22cc48b77c45baf64ef7cbfdc4db8012dfc12715e8e316f4816bc13216",
-    "assets/screens.js": "c302329f81789a47d1e7c9abad58be49dec6b9c0344e6df06b8c73e516edf9f9",
+    "assets/screens.js": "443461369ecc23edad3773084e9df0095047239ccbdd88cfa3b9b037acce7a89",
     "assets/widget.js": "aadbede08da95a0d52e44b3175310b87d3ac7a32efc7964d060a423dbdded4ae",
     "assets/icon-512.png": "68b837301d9fc2d0f42d71a530442e0b8c2965bf007b0f2df6748bfe9e075eb4",
     "assets/icon-maskable-1024.png": "502ccfa9cfca0383fbd4e3d4534e2ec6ee66cdc41a2b1839783802d6f5bb40dc",
@@ -36,7 +36,7 @@
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "33a7a488bde7b9ad4042c6127913c94c0dd6602fdc74c79d8f4999307f29ef0f"
+    "assets/peta.js": "6d03aaf1608af736936a9d0263bc6502a28c28b227adcf196a7bc42d577ad086"
   },
-  "notes": "Withlis v9.0 - Peta Berdua, lokasi & wishlist bisa jalan di latar belakang (atur di Pengaturan)."
+  "notes": "Withlis v9.1 - tab Peta, layar penuh, fitur peta lebih lengkap."
 }

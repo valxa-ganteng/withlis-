@@ -239,7 +239,8 @@
       font-size: 13px; font-weight: 700; white-space: nowrap; max-width: 90vw; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .safe-bottom { padding-bottom: var(--wl-system-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+    #modal-root > * { padding-top: var(--wl-system-inset-top, 0px); padding-bottom: var(--wl-system-inset-bottom, 0px); }
   </style>
 </head>
 <body class="antialiased">
