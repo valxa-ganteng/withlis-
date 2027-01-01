@@ -91,3 +91,8 @@ Tambahan permintaan (05:43), masuk v9.4 juga:
 - Ikon WiFi di panel peta sekarang berkedip halus.
 - Baterai ngecas & operator: kode Android sudah membaca, belum dites di HP. Kedua HP harus pasang v9.6.
 - Belum dites di HP fisik.
+
+## Laporan pemilik 2 Jan 06:21 (screenshot, setelah v9.6) — SEDANG DIKERJAKAN
+- Panel peta: baterai "–" dan jaringan "–" (HP-nya 6% sedang dicas, pakai WiFi). Nama operator/WiFi tidak muncul.
+- Cuaca masih ikon hujan 23° padahal di lokasi pemilik tidak hujan.
+- Langkah: telusuri alur data baterai/jaringan (peta.js → deviceStatus di APK), cek APK benar membawa web terbaru, cek sumber cuaca.
