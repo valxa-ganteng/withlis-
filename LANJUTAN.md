@@ -54,3 +54,13 @@ Peta asli (ubin), server Supabase asli, HP fisik, izin "sepanjang waktu", layana
 - APK v9.2 sudah rilis (GitHub Release) dan version.json sudah menunjuk ke sana.
 - Belum dites di HP fisik; tunggu laporan pemilik apakah goyang/kotak/tersendat sudah hilang.
 - Masih terbuka: kode pairing `KITA-XXX` mudah ditebak (tanya pemilik sebelum migrasi).
+
+## v9.3 (2 Jan 05:2x) — layout peta berdua ala video pemilik
+Yang dibuat, semua di `assets/peta.js` (ditulis ulang, ikon & warna Withlis, tanpa premium):
+- `#/peta`: peta penuh, dua avatar + garis jarak, "Bersama selama", tombol Lokasi/Wishlist/Patungan/Kita.
+- `#/peta/lokasi`: panel geser (status, alamat, Perlindungan, Tampilan Jalan, Sejarah, Tidur, Harian, Riwayat).
+- Halaman: lapisan, aman, cepat, dekat, tempat, tambah, tidur, harian, sejarah (putar ulang), izin, notif.
+- Dites di browser dengan data tiruan. BELUM di HP fisik / dua HP.
+Belum ada: peringatan saat app tertutup, deteksi gerak/tidur otomatis, riwayat pasangan saat app tertutup.
+Database: tidak diubah. `withlis_save` menolak data > 65536 byte, padahal upload GIF profil boleh 500 KB
+(`assets/app.js`) → kalau dipakai, sinkron bisa gagal total. Tunggu keputusan pemilik.
