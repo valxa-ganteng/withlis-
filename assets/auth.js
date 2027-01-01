@@ -102,8 +102,7 @@
       .catch(function () { return { enabled: false, reason: "offline" }; });
   }
 
-  /* Callback dari APK memakai deep link withlis://auth (Custom Tab menangkap
-     redirect_uri ini lalu mengembalikan kode ke app). Di web tetap URL asal. */
+  /* APK memakai deep link withlis://auth; web tetap memakai URL asal. */
   function redirectTo() {
     try {
       if (window.WithlisNative && WithlisNative.authRedirect) {
@@ -111,6 +110,7 @@
         if (r) return r;
       }
     } catch (e) {}
+    if (location.hostname === "appassets.androidplatform.net") return "withlis://auth";
     return location.origin + location.pathname;
   }
   function safeRedirect() { return redirectTo(); }

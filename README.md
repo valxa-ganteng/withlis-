@@ -125,7 +125,7 @@ Provider Google **belum aktif** di project Supabase default. Untuk mengaktifkann
    (OAuth client type = Web, Authorized redirect URI =
    `https://<ref>.supabase.co/auth/v1/callback`)
 3. Tambahkan redirect URL app di Supabase → Authentication → URL Configuration:
-   `https://valxa-ganteng.github.io/withlis-/` (dan `https://localhost` untuk APK)
+   `https://valxa-ganteng.github.io/withlis-/` dan `withlis://auth` untuk APK.
 
 Aplikasi memakai alur **OAuth 2.0 Authorization Code + PKCE** (tanpa client secret di
 browser), jadi otomatis aman untuk PWA + APK.
@@ -187,6 +187,23 @@ fallback ke cache. Naikkan versi kalau ada perubahan aset besar.
 python3 -m http.server 8765
 # buka http://localhost:8765/index.html
 ```
+
+## APK Android
+
+Folder `android/` berisi shell WebView yang membundel file aplikasi dari root repo. Build
+debug APK memerlukan JDK 17, Android SDK (platform 35), dan Gradle 8.9:
+
+```bash
+gradle -p android assembleDebug
+```
+
+APK tersedia di `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions juga
+membangun APK pada push terkait Android/app atau lewat **Actions → Build Android APK →
+Run workflow**; hasilnya dapat diunduh sebagai artifact `withlis-debug-apk`.
+
+APK menerima teks/link lewat Android **Bagikan ke Withlis** dan memakai deep link
+`withlis://auth` untuk callback OAuth. Jika login OAuth digunakan, tambahkan
+`withlis://auth` ke Supabase → Authentication → URL Configuration → Redirect URLs.
 
 ## Deploy
 
