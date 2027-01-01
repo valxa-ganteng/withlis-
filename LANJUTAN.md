@@ -83,3 +83,4 @@ Tambahan permintaan (05:43), masuk v9.4 juga:
 - `peta.js`: tema terang, ikon berwarna (gambar sendiri), kotak pastel, panel bisa digeser (kecil/setengah/penuh), tukar profil di header, halaman Peta/Perlindungan/Tempat/Kecepatan ikut tata letak referensi. Fitur tidak ditambah.
 - `assets/izin.js` + `permStatus/askPerm/openPermSettings`: di APK wajib kamera, mikrofon, notifikasi, lokasi, lokasi sepanjang waktu, bebas penghemat baterai. Tidak bisa dilewati. "Mulai otomatis" MIUI hanya tombol (tidak bisa dicek).
 - Dites di browser dengan data tiruan; HP fisik BELUM.
+- APK v9.5 sudah rilis dan version.json menunjuk ke sana.
