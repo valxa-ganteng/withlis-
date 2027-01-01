@@ -1,12 +1,12 @@
 {
-  "web": 357,
+  "web": 358,
   "apk": 930,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.3/withlis-v9.3.apk",
   "apkSha256": "9c991fd434c2f8b5716d7c5b22e4f1de73b2c96c35938e640e1b665eb37bda5e",
   "webSha256": {
     "index.html": "0833bf1a4918d83b99e417397c0494c698906bb6fb195e098ec8f36fc0a109b7",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "1647956e6880973900a24da25bc641e9c044e6bb87febc71d08c374b85509d2d",
+    "sw.js": "651bcfcfdcc0127d1d40e183ea870a6cd985c4717b7d77b8e48b3037eb7407c4",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -36,7 +36,7 @@
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "a0a86cbd73bc4d184334f205798b23317cb152c75fa180e434425ac72d588c94"
+    "assets/peta.js": "a68bf3d80b5939ea36e279973938402e213fcfaf437f8998af45b1ddec35a801"
   },
-  "notes": "Peta berdua layar penuh dengan tata letak baru."
+  "notes": "Ikon peta baru, warna dirapikan, peta diganti, baterai & jaringan."
 }

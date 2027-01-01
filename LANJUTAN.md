@@ -65,3 +65,11 @@ Belum ada: peringatan saat app tertutup, deteksi gerak/tidur otomatis, riwayat p
 Database: tidak diubah. `withlis_save` menolak data > 65536 byte, padahal upload GIF profil boleh 500 KB
 (`assets/app.js`) → kalau dipakai, sinkron bisa gagal total. Tunggu keputusan pemilik.
 - APK v9.3 sudah rilis dan version.json menunjuk ke sana.
+
+## v9.4 (2 Jan ~05:50) — ikon, warna panel, peta, baterai/jaringan
+- Pemilik bilang ikon di peta jelek/aneh dan warnanya norak: semua ikon/emoji UI di `peta.js` jadi SVG garis sendiri; kotak pastel dihapus (netral + aksen tema); latar panel ikut latar app.
+- Peta: ubin jalan pindah ke Esri World_Street_Map (tanpa API key), cadangan OpenStreetMap kalau gagal.
+- Baterai & jaringan dibaca dari Android (`deviceStatus`, dan `net` ikut dikirim LocationService).
+- Cek sinkron (dari rekaman layar pemilik, 05:35): ruang baru 1 anggota & 1 lokasi → HP pasangan belum gabung. Proyek & publishable key Supabase di app sudah cocok.
+- Dites di browser dengan data tiruan; ubin peta dan HP fisik BELUM dites.
+- Langkah berikutnya: pasang v9.4 di dua HP, gabung kode pairing yang sama, sandi peta sama, nyalakan bagikan lokasi.

@@ -9,7 +9,7 @@
   var PASS = "withlis.peta.pass", SHARE = "withlis.peta.share";
   var LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min";
   var TILES = {
-    jalan: ["https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", "© OpenStreetMap © CARTO"],
+    jalan: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", "© Esri"],
     satelit: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", "© Esri"]
   };
   var root, map, layer, watch = null, last = null, lastSent = null, timer = null;
@@ -26,6 +26,48 @@
   function setConf(k, v) { var c = conf(); c[k] = v; set("withlis.peta.conf", JSON.stringify(c)); }
   function native() { var n = window.WithlisNative; return n && n.bgLocation ? n : null; }
   function mine(id) { var ids = []; try { ids = JSON.parse(get("withlis.myids.v1")) || []; } catch (e) {} return id === Store.myId() || ids.indexOf(id) >= 0; }
+
+  /* ---------- ikon SVG (tidak bergantung font dari internet) ---------- */
+  var IC = {
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    next: '<path d="M9 5l7 7-7 7"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    shield: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+    layers: '<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>',
+    target: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    sync: '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M6 12.5a9 9 0 0 1 12 0M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19.5" r="1"/>',
+    signal: '<path d="M4 20v-3M9 20v-7M14 20V9M19 20V4"/>',
+    pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    wallet: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',
+    heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+    home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+    car: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2M3 12h18M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    batt: '<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M22 11v2"/>',
+    near: '<path d="M21 3l-7 18-3-8-8-3z"/>',
+    route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    cloud: '<path d="M7 18a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11 1.5 3.8 3.8 0 0 1-.5 7.5z"/>',
+    rain: '<path d="M7 15a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11 1.5 3.8 3.8 0 0 1-.5 7.5M8 18l-1 3M13 18l-1 3M18 18l-1 3"/>',
+    storm: '<path d="M7 15a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11 1.5 3.8 3.8 0 0 1-.5 7.5M13 12l-3 5h4l-3 5"/>',
+    list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'
+  };
+  function ic(n, size) {
+    return '<svg class="pt-ic" width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + "</svg>";
+  }
+
+  /* baterai & jaringan: dari Android kalau ada, kalau tidak dari browser */
+  function device() {
+    var n = window.WithlisNative, d = {};
+    if (n && n.deviceStatus) { try { d = JSON.parse(n.deviceStatus()); } catch (e) {} }
+    if (!d.net && navigator.connection && navigator.connection.type) d.net = navigator.connection.type === "wifi" ? "Wi-Fi" : "Data seluler";
+    if (d.batt == null && navigator.getBattery) return navigator.getBattery().then(function (b) { d.batt = Math.round(b.level * 100); return d; }, function () { return d; });
+    return Promise.resolve(d);
+  }
 
   /* ---------- enkripsi ---------- */
   var keyFor = "", keyPromise = null;
@@ -140,7 +182,7 @@
   setInterval(function () {
     var c = conf(), h = new Date(), t = ("0" + h.getHours()).slice(-2) + ":" + ("0" + h.getMinutes()).slice(-2);
     if (c.ingattidur && t === (c.tidur || "22:00") && get("withlis.peta.diingatkan") !== ymd(h)) {
-      set("withlis.peta.diingatkan", ymd(h)); alertUser("Waktunya tidur 🌙");
+      set("withlis.peta.diingatkan", ymd(h)); alertUser("Waktunya tidur");
     }
   }, 30000);
 
@@ -152,10 +194,12 @@
     var spot = json("withlis.peta.diam", null);
     if (!spot || meter(spot, last) > 100) { spot = { lat: last.lat, lng: last.lng, t: now }; set("withlis.peta.diam", JSON.stringify(spot)); }
     var c = conf(), point = { lat: last.lat, lng: last.lng, kmj: last.kmj, sejak: spot.t, tidur: c.tidur || "22:00", bangun: c.bangun || "06:00" };
-    if (navigator.connection && navigator.connection.type) point.net = navigator.connection.type === "wifi" ? "Wi-Fi" : "Data seluler";
     lastSent = { t: now, lat: point.lat, lng: point.lng };
-    var battery = navigator.getBattery ? navigator.getBattery().then(function (b) { point.batt = Math.round(b.level * 100); }, function () {}) : Promise.resolve();
-    battery.then(function () { return seal(point); }).then(function (enc) {
+    device().then(function (d) {
+      if (d.batt != null) point.batt = d.batt;
+      if (d.net) point.net = d.net;
+      return seal(point);
+    }).then(function (enc) {
       if (sharing()) Store.setLoc(enc);
     });
   }
@@ -224,7 +268,7 @@
       fetch("https://api.open-meteo.com/v1/forecast?latitude=" + v.lat.toFixed(2) + "&longitude=" + v.lng.toFixed(2) + "&current=weather_code,temperature_2m")
         .then(function (r) { return r.json(); }).then(function (d) {
           var c = d.current.weather_code;
-          w.text = (c === 0 ? "☀️" : c <= 48 ? "☁️" : c >= 95 ? "⛈️" : "🌧️") + " " + Math.round(d.current.temperature_2m) + "°";
+          w.text = ic(c === 0 ? "sun" : c <= 48 ? "cloud" : c >= 95 ? "storm" : "rain", 16) + " " + Math.round(d.current.temperature_2m) + "°";
           draw();
         }).catch(function () {});
     }
@@ -241,12 +285,12 @@
   function act(a, id, cls, html, label) {
     return '<button type="button" data-peta="' + a + '" data-id="' + esc(id == null ? "" : id) + '" class="' + cls + '"' + (label ? ' aria-label="' + label + '"' : "") + ">" + html + "</button>";
   }
-  function fab(a, icon, label, id) { return act(a, id, "pt-fab", ms(icon, "text-[22px]"), label); }
+  function fab(a, icon, label, id) { return act(a, id, "pt-fab", ic(icon), label); }
   function sw(a, id, on, label) { return act(a, id, "pt-sw" + (on ? " on" : ""), "<i></i>", label); }
   function line(title, sub, right) { return '<div class="pt-card pt-row"><span class="pt-grow"><b>' + title + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span>" + (right || "") + "</div>"; }
   function chip(a, val, now, label) { return act(a, val, "pt-chip" + (String(val) === String(now) ? " on" : ""), label); }
   function big_(a, label, id) { return act(a, id, "pt-primary", label); }
-  function top(title, right) { return '<header class="pt-head">' + fab("back", "arrow_back_ios_new", "Kembali") + "<h2>" + title + "</h2>" + (right || '<span style="width:42px"></span>') + "</header>"; }
+  function top(title, right) { return '<header class="pt-head">' + fab("back", "back", "Kembali") + "<h2>" + title + "</h2>" + (right || '<span style="width:42px"></span>') + "</header>"; }
 
   function banner() {
     var text = !get(PASS) ? "" : !sharing() ? "Lokasimu belum dibagikan." : native() && !native().petaAllowed() ? 'Izinkan lokasi "Sepanjang waktu".' : "";
@@ -258,10 +302,10 @@
       '<input id="peta-pass" class="ifield" type="password" autocomplete="off" placeholder="Kata sandi peta">' + big_("pass", "Simpan");
   }
 
-  function tile(a, icon, label, color, id) { return act(a, id, "pt-tile " + color, ms(icon, "text-[28px]", true) + "<b>" + label + "</b>"); }
+  function tile(a, icon, label, id) { return act(a, id, "pt-tile", ic(icon, 22) + "<b>" + label + "</b>"); }
   function overviewSheet() {
-    return '<div class="pt-tiles4">' + tile("go", "location_on", "Lokasi", "blue", "lokasi") + tile("hash", "grid_view", "Wishlist", "violet", "#/home") +
-      tile("hash", "savings", "Patungan", "pink", "#/patungan") + tile("hash", "favorite", "Kita", "yellow", "#/kita") + "</div>";
+    return '<div class="pt-tiles4">' + tile("go", "pin", "Lokasi", "lokasi") + tile("hash", "grid", "Wishlist", "#/home") +
+      tile("hash", "wallet", "Patungan", "#/patungan") + tile("hash", "heart", "Kita", "#/kita") + "</div>";
   }
 
   function personSheet() {
@@ -272,18 +316,18 @@
     if (!v) return html + line(esc(n[who]), who === "dia" ? "Belum membagikan lokasi." : sharing() ? "Mencari lokasi…" : "Nyalakan bagikan lokasi dulu.",
       who === "aku" && !sharing() ? act("share", "", "pt-mini", "Nyalakan") : "");
     var c = conf(), at = placeAt(v), addr = address(v), w = sky(v);
-    html += '<div class="pt-row pt-meta"><span>' + ms("smartphone", "text-[15px]") + " " + (v.at ? ago(v.at) : "Baru saja") + "</span>" +
-      "<span>" + ms("battery_full", "text-[15px]") + " " + (v.batt != null ? Number(v.batt) + "%" : "–") + "</span>" +
-      "<span>" + ms("wifi", "text-[15px]") + " " + esc(v.net || "–") + "</span>" + (w ? "<span>" + w + "</span>" : "") + "</div>" +
+    html += '<div class="pt-row pt-meta"><span>' + ic("phone", 16) + " " + (v.at ? ago(v.at) : "Baru saja") + "</span>" +
+      "<span>" + ic("batt", 16) + " " + (v.batt != null ? Number(v.batt) + "%" : "–") + "</span>" +
+      "<span>" + ic(v.net === "Wi-Fi" ? "wifi" : "signal", 16) + " " + esc(v.net || "–") + "</span>" + (w ? "<span>" + w + "</span>" : "") + "</div>" +
       line(esc(addr || (v.lat.toFixed(5) + ", " + v.lng.toFixed(5))), at ? "Di " + esc(at.name) : "", c.status !== 0 && v.sejak ? '<span class="pt-pill">' + lama(v.sejak) + "</span>" : "");
     var far = where("aku") && where("dia") ? jarak(meter(where("aku"), where("dia"))) : "–";
     html += '<div class="pt-card pt-guard"><div class="pt-row"><b class="pt-grow">Perlindungan aman</b>' + act("go", "aman", "pt-mini", "Atur ›") + '</div><div class="pt-grid4">' +
-      [["tempat", "home", "Tempat", view.places.length + " disimpan"], ["cepat", "directions_car", "Kecepatan", c.cepat > 0 ? c.cepat + " km/j" : "Mati"],
-        ["aman", "battery_alert", "Baterai", c.batt === 0 ? "Mati" : "< 20%"], ["dekat", "near_me", "Terdekat", far]].map(function (x) {
-        return act("go", x[0], "pt-guarditem", "<i>" + ms(x[1], "text-[22px]", true) + "</i><b>" + x[2] + "</b><small>" + x[3] + "</small>");
+      [["tempat", "home", "Tempat", view.places.length + " disimpan"], ["cepat", "car", "Kecepatan", c.cepat > 0 ? c.cepat + " km/j" : "Mati"],
+        ["aman", "batt", "Baterai", c.batt === 0 ? "Mati" : "< 20%"], ["dekat", "near", "Terdekat", far]].map(function (x) {
+        return act("go", x[0], "pt-guarditem", "<i>" + ic(x[1]) + "</i><b>" + x[2] + "</b><small>" + x[3] + "</small>");
       }).join("") + "</div></div>" +
-      '<div class="pt-tiles2">' + tile("street", "streetview", "Tampilan Jalan", "yellow") + tile("go", "route", "Sejarah hari ini", "peach", "sejarah") +
-      tile("go", "bedtime", "Laporan tidur", "blue", "tidur") + tile("go", "summarize", "Laporan harian", "green", "harian") + "</div>" +
+      '<div class="pt-tiles2">' + tile("street", "eye", "Tampilan Jalan") + tile("go", "route", "Sejarah hari ini", "sejarah") +
+      tile("go", "moon", "Laporan tidur", "tidur") + tile("go", "list", "Laporan harian", "harian") + "</div>" +
       '<b class="pt-title">Riwayat Lokasi</b>' + timeline(who, ymd(Date.now()), 8);
     return html;
   }
@@ -313,9 +357,9 @@
     aman: function () {
       var c = conf(), n = esc(names().dia);
       return top("Perlindungan") + '<div class="pt-hero">' + avatar("dia", 84) + "<b>Perlindungan langsung</b></div>" +
-        [["cepat", "🚗", "Peringatan kecepatan", c.cepat > 0 ? "Di atas " + c.cepat + " km/j" : "Mati"], ["tempat", "🏠", "Peringatan lokasi", "Saat " + n + " tiba atau pergi"],
-          ["dekat", "💗", "Peringatan sekitar", c.dekat > 0 ? "Dalam " + c.dekat + " meter" : "Mati"], ["tidur", "😴", "Jadwal tidur", (c.tidur || "22:00") + " – " + (c.bangun || "06:00")]].map(function (x) {
-          return act("go", x[0], "pt-card pt-row pt-full", '<span class="pt-emo">' + x[1] + '</span><span class="pt-grow"><b>' + x[2] + "</b><small>" + x[3] + "</small></span>›");
+        [["cepat", "car", "Peringatan kecepatan", c.cepat > 0 ? "Di atas " + c.cepat + " km/j" : "Mati"], ["tempat", "home", "Peringatan lokasi", "Saat " + n + " tiba atau pergi"],
+          ["dekat", "near", "Peringatan sekitar", c.dekat > 0 ? "Dalam " + c.dekat + " meter" : "Mati"], ["tidur", "moon", "Jadwal tidur", (c.tidur || "22:00") + " – " + (c.bangun || "06:00")]].map(function (x) {
+          return act("go", x[0], "pt-card pt-row pt-full", '<span class="ink-primary">' + ic(x[1], 24) + '</span><span class="pt-grow"><b>' + x[2] + "</b><small>" + x[3] + "</small></span>" + ic("next", 18));
         }).join("") + line("Peringatan baterai lemah", "Saat baterai " + n + " di bawah 20%", sw("flip", "batt", c.batt !== 0, "Peringatan baterai")) +
         "<small>Peringatan muncul selama Withlis terbuka.</small>";
     },
@@ -341,8 +385,8 @@
       var c = conf(), d = view.locs.dia, mins = function (t) { var a = t.split(":"); return a[0] * 60 + +a[1]; };
       var a = mins(c.tidur || "22:00"), len = (mins(c.bangun || "06:00") - a + 1440) % 1440;
       return top("Jadwal Tidur") + '<div class="pt-clock" style="background:conic-gradient(from ' + (a / 4) + "deg,var(--primary) " + (len / 4) + 'deg,var(--muted-bg-3) 0)"><span><b>' + Math.floor(len / 60) + " j " + (len % 60) + ' m</b><small>Durasi</small></span></div>' +
-        line("🛏️ Waktu tidur", "", '<input type="time" data-jam="tidur" class="ifield" style="width:auto" value="' + esc(c.tidur || "22:00") + '">') +
-        line("☀️ Waktu bangun", "", '<input type="time" data-jam="bangun" class="ifield" style="width:auto" value="' + esc(c.bangun || "06:00") + '">') +
+        line("Waktu tidur", "", '<input type="time" data-jam="tidur" class="ifield" style="width:auto" value="' + esc(c.tidur || "22:00") + '">') +
+        line("Waktu bangun", "", '<input type="time" data-jam="bangun" class="ifield" style="width:auto" value="' + esc(c.bangun || "06:00") + '">') +
         line("Ingatkan aku", "Saat jam tidur, selama app terbuka", sw("flip", "ingattidur", !!c.ingattidur, "Ingatkan tidur")) +
         line("Jadwal " + esc(names().dia), d && d.tidur ? esc(d.tidur) + " – " + esc(d.bangun) : "Belum dibagikan");
     },
@@ -364,11 +408,11 @@
       return h + "</div>" + big_("putar", "▶ Putar ulang di peta") + timeline(who_, day || ymd(Date.now()), 60) + act("hapusriwayat", "", "pt-mini", "Hapus riwayat");
     },
     izin: function () {
-      var n = native(), rows = [["izinlokasi", "location_on", "Lokasi", 'Pilih "Sepanjang waktu" dan lokasi presisi.', n ? n.petaAllowed() : false],
-        ["izinnotif", "notifications", "Pemberitahuan", "Peringatan tentang lokasi pasanganmu.", n && n.notifPermission ? n.notifPermission() === "granted" : false]];
-      if (n && n.requestBatteryExempt) rows.push(["izinbaterai", "battery_charging_full", "Optimasi baterai", "Supaya status tetap tersinkron.", n.batteryExempt()]);
+      var n = native(), rows = [["izinlokasi", "pin", "Lokasi", 'Pilih "Sepanjang waktu" dan lokasi presisi.', n ? n.petaAllowed() : false],
+        ["izinnotif", "bell", "Pemberitahuan", "Peringatan tentang lokasi pasanganmu.", n && n.notifPermission ? n.notifPermission() === "granted" : false]];
+      if (n && n.requestBatteryExempt) rows.push(["izinbaterai", "batt", "Optimasi baterai", "Supaya status tetap tersinkron.", n.batteryExempt()]);
       return top("Aktifkan izin") + rows.map(function (x) {
-        return act(x[0], "", "pt-card pt-row pt-full", ms(x[1], "text-[28px] ink-primary", true) + '<span class="pt-grow"><b>' + x[2] + "</b><small>" + x[3] + "</small></span>" + (x[4] ? "✅" : "›"));
+        return act(x[0], "", "pt-card pt-row pt-full", '<span class="ink-primary">' + ic(x[1], 24) + "</span>" + '<span class="pt-grow"><b>' + x[2] + "</b><small>" + x[3] + "</small></span>" + (x[4] ? "<small>Aktif</small>" : ic("next", 18)));
       }).join("") + line("Bagikan lokasiku", "Pasanganmu bisa melihat posisimu. Bisa dimatikan kapan saja.", sw("share", "", sharing(), "Bagikan lokasi")) + big_("back", "Lanjut");
     },
     notif: function () {
@@ -391,26 +435,25 @@
     ".pt-top{position:absolute;z-index:2;left:12px;right:12px;top:calc(10px + var(--wl-system-inset-top,0px));display:flex;flex-direction:column;gap:10px;pointer-events:none}.pt-top>*,.pt-top button{pointer-events:auto}" +
     ".pt-fab{width:42px;height:42px;flex:none;border-radius:99px;background:var(--card);border:0;box-shadow:0 2px 10px rgba(0,0,0,.18);display:inline-flex;align-items:center;justify-content:center;position:relative}" +
     ".pt-fab em{position:absolute;top:6px;right:7px;width:9px;height:9px;border-radius:9px;background:#e5484d}" +
-    ".pt-days-pill{background:var(--card);border:2px solid #f3b6cf;border-radius:16px;padding:4px 16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}" +
+    ".pt-days-pill{background:var(--card);border:1px solid var(--outline-variant);border-radius:16px;padding:4px 16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.12)}" +
     ".pt-side{align-self:flex-end;display:flex;flex-direction:column;gap:10px}" +
-    ".pt-sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;max-height:46%;display:flex;flex-direction:column;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.16);transition:max-height .25s ease,height .25s ease}" +
+    ".pt-sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;max-height:46%;display:flex;flex-direction:column;background:var(--app-bg);color:var(--app-fg);border-radius:24px 24px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.16);transition:max-height .25s ease,height .25s ease}" +
     ".pt-sheet.big{height:86%;max-height:86%}.pt-sheet.nav{padding-bottom:calc(84px + var(--wl-system-inset-bottom,0px))}.pt-handle{flex:none;height:24px;touch-action:none;display:flex;align-items:center;justify-content:center;border:0;background:none}.pt-handle i{width:40px;height:4px;border-radius:4px;background:var(--outline-variant)}" +
     ".pt-body{overflow:auto;overscroll-behavior:contain;padding:0 14px calc(14px + var(--wl-system-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}.pt-body>*,.pt-page>*{flex:none}.pt-sheet.nav .pt-body{padding-bottom:8px}" +
     ".pt-page{position:absolute;z-index:6;inset:0;overflow:auto;background:var(--app-bg);padding:calc(10px + var(--wl-system-inset-top,0px)) 16px calc(24px + var(--wl-system-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}.pt-page.in{animation:ptIn .22s ease}@keyframes ptIn{from{transform:translateX(30px);opacity:0}}" +
     ".pt-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.pt-head h2{font-size:18px;font-weight:700}" +
     ".pt-row{display:flex;align-items:center;gap:10px}.pt-grow{flex:1;min-width:0}.pt-left{text-align:left;border:0;background:none;padding:0}.pt-full{width:100%;text-align:left}.pt-center{text-align:center}.pt-wrap{display:flex;flex-wrap:wrap;gap:8px}.pt-title{display:block;margin-top:4px}" +
-    ".pt-meta>span{display:flex;align-items:center;gap:4px}#peta .pt-meta .material-symbols-outlined{font-size:16px}.pt-card{background:var(--muted-bg-3);border:2px solid transparent;border-radius:18px;padding:12px}.pt-card.on,.pt-type.on{border-color:var(--primary)}.pt-meta{justify-content:space-between;font-size:12px;flex-wrap:wrap}" +
+    ".pt-meta>span{display:flex;align-items:center;gap:4px}.pt-card{background:var(--card);border:2px solid var(--outline-variant);border-radius:18px;padding:12px}.pt-card.on,.pt-type.on{border-color:var(--primary)}.pt-meta{justify-content:space-between;font-size:12px;flex-wrap:wrap}" +
     ".pt-person{display:flex;align-items:center;gap:6px;border:2px solid transparent;border-radius:99px;background:none;padding:2px 10px 2px 2px}.pt-person.on{border-color:var(--primary)}" +
     ".pt-ava{display:inline-flex;flex:none;overflow:hidden;border-radius:99px;align-items:center;justify-content:center;color:#fff;font-weight:700;border:3px solid}.pt-ava img{width:100%;height:100%;object-fit:cover}.pt-aku{background:#8E5BB5;border-color:#8E5BB5}.pt-dia{background:#E0567A;border-color:#E0567A}" +
-    ".pt-guard{background:color-mix(in srgb,#f59ac4 22%,var(--card));display:flex;flex-direction:column;gap:10px}.pt-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pt-guarditem{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0}.pt-guarditem i{width:44px;height:44px;border-radius:99px;background:var(--card);display:flex;align-items:center;justify-content:center;font-style:normal}#peta .pt-guarditem b{font-size:12px}" +
-    ".pt-tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pt-tiles2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pt-tile{border:0;border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}#peta .pt-tile b{font-size:12px}.pt-tiles2 .pt-tile{flex-direction:row-reverse;justify-content:space-between;padding:14px}" +
-    ".blue{background:color-mix(in srgb,#5bc0eb 28%,var(--card))}.violet{background:color-mix(in srgb,#8f8cf0 28%,var(--card))}.pink{background:color-mix(in srgb,#f279b8 28%,var(--card))}.yellow{background:color-mix(in srgb,#ffd84d 35%,var(--card))}.peach{background:color-mix(in srgb,#ffa77a 30%,var(--card))}.green{background:color-mix(in srgb,#6fdc8c 28%,var(--card))}" +
+    ".pt-guard{display:flex;flex-direction:column;gap:10px}.pt-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pt-guarditem{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0}.pt-guarditem i{width:44px;height:44px;border-radius:99px;background:var(--card);color:var(--primary);display:flex;align-items:center;justify-content:center;font-style:normal}#peta .pt-guarditem b{font-size:12px}" +
+    ".pt-tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pt-tiles2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pt-tile{border:1px solid var(--outline-variant);background:var(--card);border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}#peta .pt-tile b{font-size:12px}.pt-tiles2 .pt-tile{flex-direction:row;gap:10px;padding:14px}.pt-tile .pt-ic{color:var(--primary)}.pt-ic{flex:none;vertical-align:middle}" +
     ".pt-banner{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:8px 8px 8px 14px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.15)}" +
     ".pt-mini{border:0;border-radius:99px;padding:6px 12px;background:var(--primary);color:var(--on-primary)!important;font-size:12px!important;font-weight:700!important;align-self:center}.pt-pill{border-radius:99px;padding:3px 10px;background:var(--card);font-size:11px}" +
     ".pt-primary{border:0;border-radius:99px;padding:13px;background:var(--primary);color:var(--on-primary)!important;font-weight:700!important}.pt-chip{border:2px solid transparent;border-radius:14px;padding:8px 12px;background:var(--muted-bg-3);font-size:13px!important}.pt-chip.on{border-color:var(--primary)}" +
     ".pt-sw{width:46px;height:28px;flex:none;border:0;border-radius:99px;background:var(--outline-variant);padding:3px}.pt-sw i{display:block;width:22px;height:22px;border-radius:99px;background:#fff;transition:transform .15s}.pt-sw.on{background:var(--primary)}.pt-sw.on i{transform:translateX(18px)}" +
     ".pt-type{height:84px;border:3px solid transparent;border-radius:18px;display:flex;align-items:flex-end;justify-content:center;padding:6px}.pt-type.jalan{background:linear-gradient(135deg,#bfe6c8,#f4f1e8 55%,#a9d3f0)}.pt-type.satelit{background:linear-gradient(135deg,#2f4a2c,#6b6a52 55%,#24405a)}.pt-type b{background:var(--card);border-radius:99px;padding:1px 10px}" +
-    ".pt-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px;border-radius:22px;background:linear-gradient(160deg,color-mix(in srgb,#c9a6ff 40%,var(--card)),var(--card))}.pt-emo{font-size:26px}" +
+    ".pt-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px}.pt-emo{font-size:26px}" +
     ".pt-gauge{align-self:center;width:180px;height:180px;border-radius:999px;border:14px solid var(--primary);display:flex;flex-direction:column;align-items:center;justify-content:center}#peta .pt-gauge b{font-size:44px}" +
     ".pt-clock{align-self:center;width:200px;height:200px;border-radius:999px;display:flex;align-items:center;justify-content:center}.pt-clock span{width:150px;height:150px;border-radius:999px;background:var(--app-bg);display:flex;flex-direction:column;align-items:center;justify-content:center}#peta .pt-clock b{font-size:24px}" +
     ".pt-grid3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:10px 0}.pt-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.pt-day{border:0;border-radius:14px;background:var(--muted-bg-3);padding:6px 0}.pt-day.on{background:var(--primary);color:var(--on-primary)!important}#peta .pt-day.on small{color:var(--on-primary)}" +
@@ -462,12 +505,12 @@
 
   function chrome() {
     var p = page(), detail = p === "lokasi", n = names();
-    var bell = act("go", "notif", "pt-fab", ms("notifications", "text-[22px]"), "Pemberitahuan");
+    var bell = act("go", "notif", "pt-fab", ic("bell"), "Pemberitahuan");
     $("peta-atas").innerHTML = '<div class="pt-row" style="justify-content:space-between">' +
-      (detail ? fab("back", "arrow_back_ios_new", "Kembali") : fab("go", "shield", "Perlindungan", "aman")) +
+      (detail ? fab("back", "back", "Kembali") : fab("go", "shield", "Perlindungan", "aman")) +
       (detail ? "" : '<div class="pt-days-pill"><small>Bersama selama</small><b>' + days() + " hari</b></div>") + bell + "</div>" + banner() +
-      '<div class="pt-side">' + fab("go", "layers", "Jenis peta", "lapisan") + fab("pusat", "my_location", "Pusatkan") +
-      (detail ? fab("street", "streetview", "Tampilan jalan") : "") + "</div>";
+      '<div class="pt-side">' + fab("go", "layers", "Jenis peta", "lapisan") + fab("pusat", "target", "Pusatkan") +
+      (detail ? fab("street", "eye", "Tampilan jalan") : "") + "</div>";
     badge();
     var sheet = $("peta-sheet"), panel = $("peta-panel");
     sheet.classList.toggle("nav", !detail);
@@ -493,7 +536,7 @@
     shownPage = p;
     if (p === "tambah" && pending && window.L) {
       mini = L.map($("peta-mini"), { zoomControl: false, attributionControl: false }).setView([pending.lat, pending.lng], 16);
-      L.tileLayer(url("jalan"), { maxZoom: 19 }).addTo(mini);
+      base(mini, "jalan", { maxZoom: 19 });
       miniRing = L.circle([pending.lat, pending.lng], { radius: pending.r, color: "#8E5BB5", weight: 1 }).addTo(mini);
       mini.on("move", function () { var c = mini.getCenter(); pending.lat = c.lat; pending.lng = c.lng; miniRing.setLatLng(c); });
     }
@@ -501,7 +544,7 @@
 
   function face(who) {
     var v = where(who), c = conf(), color = who === "aku" ? "#8E5BB5" : "#E0567A", e = c.jejak;
-    var lbl = c.label !== 0 && v.kmj >= 2 ? Number(v.kmj) + " km/j" : c.status !== 0 && v.sejak && Date.now() - v.sejak > 120000 ? "🏠 " + lama(v.sejak) : esc(names()[who]);
+    var lbl = c.label !== 0 && v.kmj >= 2 ? Number(v.kmj) + " km/j" : c.status !== 0 && v.sejak && Date.now() - v.sejak > 120000 ? lama(v.sejak) : esc(names()[who]);
     var trail = e && TRAIL[e] ? [0, 1, 2].map(function (i) {
       return '<span style="position:absolute;left:' + (i * 20) + 'px;top:48px;animation:petaJejak 1.8s ' + (i * 0.6) + 's linear infinite;opacity:0">' + e + "</span>";
     }).join("") : "";
@@ -541,11 +584,19 @@
     }
   }
 
-  function url(kind) { var u = TILES[kind][0]; return kind === "jalan" && window.devicePixelRatio > 1 ? u.replace(".png", "@2x.png") : u; }
+  /* kalau ubin gagal dimuat, pindah ke OpenStreetMap supaya peta tetap ada */
+  function base(m, kind, opt) {
+    var t = L.tileLayer(TILES[kind][0], opt).addTo(m), pindah = false;
+    t.on("tileerror", function () {
+      if (pindah) return;
+      pindah = true; t.setUrl("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+    });
+    return t;
+  }
   function tiles() {
     if (tile_) tile_.remove();
     var kind = conf().peta === "satelit" ? "satelit" : "jalan";
-    tile_ = L.tileLayer(url(kind), { maxZoom: 19, attribution: TILES[kind][1] }).addTo(map);
+    tile_ = base(map, kind, { maxZoom: 19, attribution: TILES[kind][1] });
   }
 
   function endReplay() { if (!replay) return; clearInterval(replay.timer); replay.group.remove(); replay = null; }
