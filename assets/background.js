@@ -64,7 +64,7 @@
   setInterval(function () { if (!document.hidden) updateWeather(false); }, 60000);
 
   var canvas = null, ctx = null, W = 0, H = 0, mode = "", parts = [], raf = 0, last = 0;
-  var tiltX = 0, tiltY = 0;
+  var tiltX = 0, tiltY = 0; // sengaja 0: sensor miring bikin latar goyang
   var COLORS = ["176,112,220", "240,140,190", "150,120,230", "255,180,140", "130,190,255"];
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
@@ -233,7 +233,11 @@
   function resize(el) {
     var w = el.clientWidth, h = el.clientHeight;
     if (!canvas || (w === W && Math.abs(h - H) < 2)) return;
-    W = canvas.width = w; H = canvas.height = h; seed();
+    /* bar browser/keyboard mengubah tinggi: geser partikel, jangan diacak ulang (latar melompat) */
+    var kx = W ? w / W : 0, ky = H ? h / H : 0;
+    W = canvas.width = w; H = canvas.height = h;
+    if (kx && parts.length) parts.forEach(function (d) { d.x *= kx; d.y *= ky; });
+    else seed();
     /* gambar sekali di sini supaya piksel tepi atas/bawah langsung ada
        (page-theme.js men-sampling canvas untuk warna system bar). */
     if (ctx) draw(0, 0);
@@ -264,12 +268,6 @@
     if (!document.hidden) updateWeather(false);
   });
   window.addEventListener("resize", function () { var el = document.getElementById("bg"); if (el) resize(el); });
-  /* HP dimiringkan → lapisan depan bergeser lebih jauh (efek 3D). */
-  window.addEventListener("deviceorientation", function (e) {
-    if (e.gamma == null) return;
-    tiltX = Math.max(-1, Math.min(1, e.gamma / 30));
-    tiltY = Math.max(-1, Math.min(1, (e.beta - 45) / 40));
-  });
 
   function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); try { window.dispatchEvent(new Event("withlis-bg")); } catch (e) {} }
   function setPhoto(file, done) {

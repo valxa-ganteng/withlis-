@@ -339,7 +339,7 @@
   }
 
   function draw() {
-    if (!root) return;
+    if (!root || root.style.display === "none") return;
     panel();
     if (!map) return;
     layer.clearLayers();
@@ -429,7 +429,15 @@
   }
 
   function show() {
-    if (root) return;
+    if (root) {
+      /* sudah pernah dibuka: tampilkan lagi tanpa memuat ulang peta */
+      if (root.style.display === "none") {
+        root.style.display = "flex"; follow = "aku";
+        if (get(PASS)) { refresh(); start(); }
+        if (map) { map.invalidateSize(); draw(); }
+      }
+      return;
+    }
     shell();
     follow = "aku"; centered = false;
     if (!window.crypto || !crypto.subtle) { $("peta-panel").textContent = "Peta butuh koneksi https."; return; }
@@ -445,10 +453,7 @@
     }, function () { say("Peta gagal dimuat, cek internet"); });
   }
   function hide() {
-    if (!root) return;
-    if (map) map.remove();
-    map = tile = layer = null;
-    root.remove(); root = null;
+    if (root) root.style.display = "none";
   }
   function route() { if (/^#\/?peta/.test(location.hash)) show(); else hide(); }
 

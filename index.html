@@ -206,17 +206,16 @@
     .screen { background: transparent; }
     .card-paper { background: color-mix(in srgb, var(--card) 90%, transparent); }
     #bg canvas { display: block; width: 100%; height: 100%; }
-    @keyframes bgDrift { from { transform: scale(1); } to { transform: scale(1.12) translate(-2%, -1.5%); } }
-    #bg.bg-foto { filter: blur(14px); opacity: .45; animation: bgDrift 16s ease-in-out infinite alternate; }
+    #bg.bg-foto { filter: blur(14px); opacity: .45; }
 
     /* aurora orbs */
-    .aurora { position: absolute; border-radius: 9999px; filter: blur(64px); pointer-events: none; }
+    .aurora { display: none; } /* blur besar = kotak-kotak di WebView & pindah tab tersendat */
 
     /* bottom nav */
     .bottom-nav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
       width: 100%; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     /* navigasi ikut transparan supaya latar (bokeh/hujan/sinar) kelihatan lewat */
-    .bottom-nav nav.surface { background: color-mix(in srgb, var(--card) 68%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
+    .bottom-nav nav.surface { background: color-mix(in srgb, var(--card) 88%, transparent); }
 
     /* screen transitions: none — instant switch so pindah tab tidak terasa nge-lag */
     .screen-enter { animation: none; }

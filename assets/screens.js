@@ -694,8 +694,6 @@
 
       '<div class="relative z-10 px-5 flex flex-col gap-4">' +
       syncBanner() +
-      '<a href="#/peta" class="surface card-paper p-4 flex items-center gap-3">' + ms("map", "text-[22px] ink-primary", false) +
-      '<span class="flex flex-col"><span class="text-[14px] font-bold ink">Peta Berdua</span><span class="text-[12px] ink-muted">Lihat lokasi kalian &amp; tempat favorit</span></span></a>' +
       '<article class="surface card-paper p-5 shadow-sm flex flex-col gap-4">' +
       '<div class="flex items-center justify-between gap-3">' +
       '<div class="flex items-center gap-3">' + pairAvatars() +

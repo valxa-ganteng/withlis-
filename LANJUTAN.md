@@ -39,3 +39,17 @@ Peta asli (ubin), server Supabase asli, HP fisik, izin "sepanjang waktu", layana
 2. Layar penuh: bar atas & bawah transparan mengikuti latar.
 3. Foto profil GIF tampil di peta dan tersinkron.
 4. Semua fitur peta ell-ubill dibawa. Rilis APK baru.
+
+## Aturan catatan (dari pemilik, 2 Jan 05:07)
+- Setiap selesai satu kerjaan, ATAU pemilik bilang "limit": langsung tulis catatan di file ini
+  (apa yang beres, apa yang belum, langkah berikutnya), lalu commit + push ke `main`.
+- Sesi baru: baca file ini dulu, lanjutkan dari sini.
+
+## v9.2 (2 Jan pagi) — latar & pindah tab
+- Latar goyang: efek miring HP dihapus, animasi geser latar foto dihapus, partikel tidak diacak ulang saat tinggi layar berubah.
+- Kotak & tersendat: bola `.aurora` (blur besar) disembunyikan, blur nav bawah dihapus.
+- Peta tidak dimuat ulang tiap pindah tab (disembunyikan saja).
+- Kartu "Peta Berdua" di tab Kita dihapus (sudah ada tab Peta).
+- Peta buram: pemilik bilang biarkan dulu.
+- Belum dites di HP fisik; tunggu laporan pemilik apakah goyang/kotak/tersendat sudah hilang.
+- Masih terbuka: kode pairing `KITA-XXX` mudah ditebak (tanya pemilik sebelum migrasi).

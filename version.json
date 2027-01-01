@@ -1,12 +1,12 @@
 {
-  "web": 355,
+  "web": 356,
   "apk": 910,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.1/withlis-v9.1.apk",
   "apkSha256": "9133fe377ce0e78e7b4fde7f95f757d72b93ce3f0b56adc88597a19bc6ffcb56",
   "webSha256": {
-    "index.html": "838beb84000193345f1b0f6305a82c7348d759342051d43836c217188ba70ca4",
+    "index.html": "0833bf1a4918d83b99e417397c0494c698906bb6fb195e098ec8f36fc0a109b7",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "d0a2d1ce912093e5e9cab51271c4746b8bec0eb65cde4d9b4e71a711589053ae",
+    "sw.js": "e937628ead1eb271a245c04785f6fa45077592f014a007ed1fa8905840824536",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -17,12 +17,12 @@
     "assets/icon-maskable-192.png": "d70fd5fe20efd267a5c5e32e25ffe03f17a1c0cf35a3f7a0c712fd2e4df0792d",
     "assets/icons.js": "79ccc74975a1bc04ffac1eb3a21f80f981559d5cf1701757719e4df777ae6914",
     "assets/notify.js": "16b6c78ed05acb7549d910d95b138175660caff9806136348bae19e502a27bf0",
-    "assets/background.js": "1894d48cc420c4bfbe14721363b087da7c42ad73ed23ca2eaf4f30149dd9a3d4",
+    "assets/background.js": "fecb4a2a3abe5f0b87524eb89311cb8a056d9aef70820bb4bb0adaa8ff8301b1",
     "assets/favicon-16.png": "9c5cea3f45b4b6e6784fe93f4f2e53ef82abcf7c2dbc38e7e48f5c56e3318a2c",
     "assets/auth.js": "52a08f12b11239f1001747f62445850c217db9678b968350a54da3ee867fd859",
     "assets/icon.svg": "b3b93c37d46b62aea9fc70df12cf60595a83baa95f5b262835579e34277d33b7",
     "assets/store.js": "945bbe22cc48b77c45baf64ef7cbfdc4db8012dfc12715e8e316f4816bc13216",
-    "assets/screens.js": "443461369ecc23edad3773084e9df0095047239ccbdd88cfa3b9b037acce7a89",
+    "assets/screens.js": "66a82e8ad6f33fd4a8b0ebfd428d813b44035bde34a046a36afb0bbe25fa7da0",
     "assets/widget.js": "aadbede08da95a0d52e44b3175310b87d3ac7a32efc7964d060a423dbdded4ae",
     "assets/icon-512.png": "68b837301d9fc2d0f42d71a530442e0b8c2965bf007b0f2df6748bfe9e075eb4",
     "assets/icon-maskable-1024.png": "502ccfa9cfca0383fbd4e3d4534e2ec6ee66cdc41a2b1839783802d6f5bb40dc",
@@ -36,7 +36,7 @@
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "6d03aaf1608af736936a9d0263bc6502a28c28b227adcf196a7bc42d577ad086"
+    "assets/peta.js": "322a5848507563fb3fcdf5d209c0a103abcd1aad5653275b4a1c19aad1569cde"
   },
-  "notes": "Withlis v9.1 - tab Peta, layar penuh, fitur peta lebih lengkap."
+  "notes": "Latar tidak goyang/kotak, pindah tab lebih lancar."
 }
