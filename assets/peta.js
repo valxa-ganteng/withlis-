@@ -47,6 +47,8 @@
     home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
     car: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2M3 12h18M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
     batt: '<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M22 11v2"/>',
+    cas: '<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M22 11v2M12 5l-3 7h4l-3 7"/>',
+    lemah: '<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M22 11v2M6.5 11v2"/>',
     near: '<path d="M21 3l-7 18-3-8-8-3z"/>',
     route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
     moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
@@ -106,7 +108,7 @@
     if (!n) return;
     var c = conf(), code = Store.get().profile.pairingCode;
     var on = !!(c.latar && sharing() && get(PASS));
-    var menit = c.menit || 5;
+    var menit = c.menit || 1;
     var sig = [on, code, Store.myId(), get(PASS), menit].join("|");
     if (sig === nativeSig) return;
     nativeSig = sig;
@@ -190,18 +192,26 @@
   function send(force) {
     if (!sharing() || !last || !get(PASS)) return;
     var now = Date.now();
-    if (!force && lastSent && now - lastSent.t < 60000 && (now - lastSent.t < 10000 || meter(lastSent, last) < 25)) return;
+    if (!force && lastSent && now - lastSent.t < 30000 && (now - lastSent.t < 5000 || meter(lastSent, last) < 10)) return;
     var spot = json("withlis.peta.diam", null);
     if (!spot || meter(spot, last) > 100) { spot = { lat: last.lat, lng: last.lng, t: now }; set("withlis.peta.diam", JSON.stringify(spot)); }
     var c = conf(), point = { lat: last.lat, lng: last.lng, kmj: last.kmj, sejak: spot.t, tidur: c.tidur || "22:00", bangun: c.bangun || "06:00" };
     lastSent = { t: now, lat: point.lat, lng: point.lng };
     device().then(function (d) {
-      if (d.batt != null) point.batt = d.batt;
-      if (d.net) point.net = d.net;
+      ["batt", "cas", "net", "wifi", "op"].forEach(function (k) { if (d[k] != null) point[k] = d[k]; });
+      devSig = sig(d);
       return seal(point);
     }).then(function (enc) {
       if (sharing()) Store.setLoc(enc);
     });
+  }
+
+  /* cas dicabut/dipasang atau ganti jaringan: langsung kirim, tidak menunggu */
+  var devSig = "";
+  function sig(d) { return [d.cas, d.net, d.wifi, d.op].join("|"); }
+  function tick() {
+    if (!sharing() || !last) return;
+    device().then(function (d) { send(sig(d) !== devSig); });
   }
 
   /* Riwayat hanya di HP ini; titik pasangan dicatat saat diterima (app terbuka). */
@@ -223,7 +233,7 @@
       send(false);
       draw();
     }, function () { say("Lokasi belum terbaca. Cek GPS & izin lokasi."); }, { enableHighAccuracy: true, maximumAge: 5000 });
-    timer = setInterval(function () { send(false); }, 60000);
+    timer = setInterval(tick, 10000);
   }
   function stop() {
     if (watch !== null) navigator.geolocation.clearWatch(watch);
@@ -317,8 +327,7 @@
       who === "aku" && !sharing() ? act("share", "", "pt-mini", "Nyalakan") : "");
     var c = conf(), at = placeAt(v), addr = address(v), w = sky(v);
     html += '<div class="pt-row pt-meta"><span>' + ic("phone", 16) + " " + (v.at ? ago(v.at) : "Baru saja") + "</span>" +
-      "<span>" + ic("batt", 16) + " " + (v.batt != null ? Number(v.batt) + "%" : "–") + "</span>" +
-      "<span>" + ic(v.net === "Wi-Fi" ? "wifi" : "signal", 16) + " " + esc(v.net || "–") + "</span>" + (w ? "<span>" + w + "</span>" : "") + "</div>" +
+      battery(v) + (w ? "<span>" + w + "</span>" : "") + "</div>" + network(v) +
       line(esc(addr || (v.lat.toFixed(5) + ", " + v.lng.toFixed(5))), at ? "Di " + esc(at.name) : "", c.status !== 0 && v.sejak ? '<span class="pt-pill">' + lama(v.sejak) + "</span>" : "");
     var far = where("aku") && where("dia") ? jarak(meter(where("aku"), where("dia"))) : "–";
     html += '<div class="pt-card pt-guard"><div class="pt-row"><b class="pt-grow">Perlindungan aman</b>' + act("go", "aman", "pt-mini", "Atur ›") + '</div><div class="pt-grid4">' +
@@ -338,6 +347,18 @@
       var p = placeAt(h);
       return act("jejak", h.t, "pt-card pt-row pt-full", "<small>" + jam(h.t) + '</small><span class="pt-grow"><b>' + esc(p ? p.name : address(h) || "Titik lokasi") + "</b></span>");
     }).join("");
+  }
+
+  function battery(v) {
+    var cas = v.cas === 1, lemah = !cas && v.batt != null && v.batt <= 20;
+    return '<span class="' + (cas ? "pt-cas" : lemah ? "pt-lemah" : "") + '">' + ic(cas ? "cas" : lemah ? "lemah" : "batt", 18) + " " +
+      (v.batt != null ? Number(v.batt) + "%" : "–") + (cas ? " · Dicas" : lemah ? " · Lemah" : "") + "</span>";
+  }
+  function network(v) {
+    var wifi = v.net === "Wi-Fi";
+    return '<div class="pt-card pt-row">' + '<span class="ink-primary">' + ic(wifi ? "wifi" : "signal", 22) + '</span><span class="pt-grow"><b>' +
+      esc(wifi ? v.wifi || "Wi-Fi" : v.net || "Jaringan belum terbaca") + "</b><small>" +
+      (v.op ? "Operator: " + esc(v.op) : "Nama operator belum terbaca") + "</small></span></div>";
   }
 
   /* ---------- halaman ---------- */
@@ -448,6 +469,7 @@
     ".pt-ava{display:inline-flex;flex:none;overflow:hidden;border-radius:99px;align-items:center;justify-content:center;color:#fff;font-weight:700;border:3px solid}.pt-ava img{width:100%;height:100%;object-fit:cover}.pt-aku{background:#8E5BB5;border-color:#8E5BB5}.pt-dia{background:#E0567A;border-color:#E0567A}" +
     ".pt-guard{display:flex;flex-direction:column;gap:10px}.pt-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pt-guarditem{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0}.pt-guarditem i{width:44px;height:44px;border-radius:99px;background:var(--card);color:var(--primary);display:flex;align-items:center;justify-content:center;font-style:normal}#peta .pt-guarditem b{font-size:12px}" +
     ".pt-tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pt-tiles2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pt-tile{border:1px solid var(--outline-variant);background:var(--card);border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}#peta .pt-tile b{font-size:12px}.pt-tiles2 .pt-tile{flex-direction:row;gap:10px;padding:14px}.pt-tile .pt-ic{color:var(--primary)}.pt-ic{flex:none;vertical-align:middle}" +
+    ".pt-cas{color:#3fb66b}.pt-cas .pt-ic{animation:ptCas 1.2s ease-in-out infinite}@keyframes ptCas{50%{opacity:.35}}.pt-lemah{color:#e5484d}" +
     ".pt-banner{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:8px 8px 8px 14px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.15)}" +
     ".pt-mini{border:0;border-radius:99px;padding:6px 12px;background:var(--primary);color:var(--on-primary)!important;font-size:12px!important;font-weight:700!important;align-self:center}.pt-pill{border-radius:99px;padding:3px 10px;background:var(--card);font-size:11px}" +
     ".pt-primary{border:0;border-radius:99px;padding:13px;background:var(--primary);color:var(--on-primary)!important;font-weight:700!important}.pt-chip{border:2px solid transparent;border-radius:14px;padding:8px 12px;background:var(--muted-bg-3);font-size:13px!important}.pt-chip.on{border-color:var(--primary)}" +

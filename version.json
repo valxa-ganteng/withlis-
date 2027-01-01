@@ -36,7 +36,7 @@
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "a68bf3d80b5939ea36e279973938402e213fcfaf437f8998af45b1ddec35a801"
+    "assets/peta.js": "62d5124a2edd901bd4b9f161818ec9a560850cfec42d048bafcf1ff660f4dff0"
   },
-  "notes": "Ikon peta baru, warna dirapikan, peta diganti, baterai & jaringan."
+  "notes": "Ikon peta baru, nama WiFi & operator, status cas/baterai lemah, lokasi lebih cepat diperbarui."
 }

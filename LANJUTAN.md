@@ -73,3 +73,7 @@ Database: tidak diubah. `withlis_save` menolak data > 65536 byte, padahal upload
 - Cek sinkron (dari rekaman layar pemilik, 05:35): ruang baru 1 anggota & 1 lokasi → HP pasangan belum gabung. Proyek & publishable key Supabase di app sudah cocok.
 - Dites di browser dengan data tiruan; ubin peta dan HP fisik BELUM dites.
 - Langkah berikutnya: pasang v9.4 di dua HP, gabung kode pairing yang sama, sandi peta sama, nyalakan bagikan lokasi.
+Tambahan permintaan (05:43), masuk v9.4 juga:
+- Panel: nama WiFi, nama operator, ikon dicas (berkedip) & baterai lemah (merah). Kode: `DeviceStatus.java`.
+- Lebih real-time: kirim tiap 30 dtk / geser 10 m, cas/jaringan berubah terkirim ±10 dtk; latar belakang default 1 menit (tetap harus nyalakan Mode Lanjutan).
+- Kedua HP harus update ke v9.4. Nama WiFi butuh izin lokasi + GPS nyala.
