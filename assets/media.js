@@ -457,7 +457,8 @@
         if (Array.isArray(d.images)) {
           images = d.images.map(absoluteTikwm).filter(Boolean);
         }
-        var video = d.hdplay || d.play || d.wmplay || "";
+        /* postingan foto slide: "play" hanya musiknya, bukan video */
+        var video = images.length ? "" : d.hdplay || d.play || d.wmplay || "";
         var poi = tiktokPoiOf(d);
         var loc = poi.name || "";
         var maps = poi.maps || "";

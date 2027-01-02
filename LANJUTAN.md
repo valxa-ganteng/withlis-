@@ -210,3 +210,8 @@ notif melayang + layar terkunci, balas cepat, tombol Kangen, hitung mundur anniv
 
 ## Permintaan (2 Jan 18:21) — foto slide TikTok, BELUM dibuat
 Rinciannya di README.md. Geser + titik-titik di halaman wishlist. Lewat update web saja.
+
+## web 371 (2 Jan ~18:30) — foto slide TikTok
+- `screens.js` (`slideBox`/`slides`): geser + titik di halaman wishlist; foto diambil dari link, tidak disimpan. `media.js`: postingan foto tidak lagi dianggap video.
+- Dites di browser dengan API tiruan. BELUM dengan link asli maupun di HP.
+- Data sinkron pemilik ~40 KB dari 64 KB: perlu dipikirkan.

@@ -61,6 +61,64 @@
     return /youtube\.com|youtu\.be/i.test(it.url || "");
   }
 
+  /* ---------- foto slide TikTok ---------- */
+  /* Daftar foto tidak disimpan di data bersama (batas 64 KB, link kedaluwarsa):
+     yang disimpan link TikTok-nya, fotonya diambil saat wishlist dibuka. */
+  var slideCache = {}, slidePos = {};
+  function isSlide(it) {
+    return !!it && it.source === "tiktok" &&
+      (it.kind === "photo" || !!(it.images && it.images.length) || /\/photo\//.test(it.url || ""));
+  }
+
+  function slideBox(it) {
+    var first = thumbOf(it) || (it.images && it.images[0]) || "";
+    return '<div class="slides relative w-full bg-black overflow-hidden" style="aspect-ratio:9/16" data-slides="' + esc(it.id) + '">' +
+      (first ? '<img src="' + esc(first) + '" alt="' + esc(it.title || "") + '" class="absolute inset-0 w-full h-full object-contain">' : "") +
+      '<span class="slides-info" style="position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 4px #000">Memuat foto…</span></div>';
+  }
+
+  function drawSlides(box, id, list) {
+    box.innerHTML = '<div class="no-scrollbar" style="position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory">' +
+      list.map(function (src, i) {
+        return '<img src="' + esc(src) + '" alt="Foto ' + (i + 1) + '"' + (i > 1 ? ' loading="lazy"' : "") +
+          ' style="flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always">';
+      }).join("") + "</div>" +
+      (list.length > 1
+        ? '<span class="slides-count" style="position:absolute;right:12px;top:12px;background:rgba(0,0,0,.65);color:#fff;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700"></span>' +
+          '<div style="position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;flex-wrap:wrap;gap:5px;pointer-events:none">' +
+          list.map(function () { return '<i class="slides-dot" style="width:7px;height:7px;border-radius:99px;background:#fff;box-shadow:0 0 3px #000"></i>'; }).join("") + "</div>"
+        : "");
+    var track = box.firstChild, dots = box.querySelectorAll(".slides-dot"), count = box.querySelector(".slides-count");
+    function mark() {
+      var i = Math.max(0, Math.min(list.length - 1, Math.round(track.scrollLeft / (track.clientWidth || 1))));
+      slidePos[id] = i;
+      dots.forEach(function (d, k) { d.style.opacity = k === i ? "1" : ".4"; });
+      if (count) count.textContent = i + 1 + "/" + list.length;
+    }
+    track.scrollLeft = (slidePos[id] || 0) * track.clientWidth;
+    track.addEventListener("scroll", mark, { passive: true });
+    mark();
+  }
+
+  /* Dipanggil setiap layar selesai digambar. */
+  function slides(root) {
+    root.querySelectorAll("[data-slides]").forEach(function (box) {
+      var id = box.getAttribute("data-slides"), it = window.Store.getItem(id);
+      if (!it) return;
+      if (slideCache[it.url]) return drawSlides(box, id, slideCache[it.url]);
+      function gagal() {
+        if (it.images && it.images.length) return drawSlides(box, id, it.images);
+        var info = box.querySelector(".slides-info");
+        if (info) info.textContent = "Foto belum bisa dimuat. Cek internet, lalu buka lagi.";
+      }
+      window.WithlisMedia.fetchTikwmDirect(it.url).then(function (r) {
+        if (!r.images.length) return gagal();
+        slideCache[it.url] = r.images;
+        if (box.isConnected) drawSlides(box, id, r.images);
+      }).catch(gagal);
+    });
+  }
+
   /* Pemutar video bersih: HTML5 <video> untuk TikTok/IG, iframe untuk YouTube. */
   function mediaPlayer(it, opts) {
     opts = opts || {};
@@ -314,7 +372,7 @@
         '<span class="truncate">' + esc(src + (it.handle ? " • " + it.handle : "")) + "</span></span>" +
         "</div>" +
 
-        (hasCleanVideo(it)
+        (hasCleanVideo(it) && !isSlide(it)
           ? mediaPlayer(it, { ratio: "9/16" })
           : '<a href="' + href + '" class="block">' + itemImage(it, "h-56") + "</a>") +
 
@@ -435,7 +493,9 @@
 
       '<div class="px-5 flex flex-col gap-5">' +
       '<section class="detail-media relative rounded-3xl overflow-hidden bg-inverse shadow-md">' +
-      (hasCleanVideo(it)
+      (isSlide(it)
+        ? slideBox(it)
+        : hasCleanVideo(it)
         ? mediaPlayer(it, { ratio: "9/16" })
         : itemImage(it, "h-72")) +
       '<div class="absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/70 ink-on-inverse px-3 py-1.5 rounded-full font-bold text-[12px]">' +
@@ -1175,6 +1235,7 @@
 
   window.Screens = {
     home: home,
+    slides: slides,
     itemDetail: itemDetail,
     patungan: patungan,
     kita: kita,

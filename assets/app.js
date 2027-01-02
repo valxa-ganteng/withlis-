@@ -87,6 +87,7 @@
     }
     applyTheme();
     bindScreen(r);
+    Screens.slides(appEl);
     if (!keepScroll) window.scrollTo(0, 0);
     else {
       var screen = appEl.querySelector(".screen-enter");
@@ -920,6 +921,7 @@
       return { duplicate: true, title: dup.title, item: dup };
     }
 
+    var foto = source === "tiktok" && !!meta && (meta.kind === "photo" || !!(meta.images && meta.images.length));
     var added = Store.addItem({
       title: title,
       category: cat,
@@ -927,18 +929,18 @@
       handle: (meta && meta.handle) || "",
       image: (meta && meta.thumb) || "",
       thumb: (meta && meta.thumb) || "",
-      images: (meta && meta.images) || [],
+      images: source !== "tiktok" && meta && meta.images || [],
       place: source === "maps" ? ((meta && meta.title) || title) : "",
       address: source === "maps" ? ((meta && meta.desc) || "") : "",
       mapsUrl: mapsUrl,
       locationName: locName,
-      videoUrl: (meta && (meta.videoUrl || meta.video_url)) || "",
+      videoUrl: !foto && meta && (meta.videoUrl || meta.video_url) || "",
       youtubeEmbed: (meta && (meta.youtubeEmbed || meta.youtube_embed)) || "",
       youtubeId: (meta && (meta.youtubeId || meta.youtube_id)) || "",
       url: (meta && meta.url) || url,
       embed: (meta && meta.embed) || "",
       desc: desc,
-      kind: (meta && meta.kind) || "link",
+      kind: foto ? "photo" : (meta && meta.kind) || "link",
       status: "belum",
       priority: "normal",
       notes: []
