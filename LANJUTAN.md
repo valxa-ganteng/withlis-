@@ -142,3 +142,6 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 - Layar izin wajib (`izin.js`) sudah meminta kamera, mic, notif, lokasi, latar, baterai; izin yang sudah diberikan dilewati.
 - Peta: dua profil + garis titik-titik di atas; panel bawah jadi status berdua (menu dobel dihapus).
 - Belum: ganti gaya ikon; minta contoh/referensi dari pemilik.
+
+## Laporan pemilik (2 Jan 12:11, sudah pakai v10.0) — SEDANG dikerjakan
+- Ada bug di peta dan di panel bawah. Cari dan perbaiki, push ke main.
