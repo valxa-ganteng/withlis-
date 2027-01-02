@@ -1,8 +1,8 @@
 {
   "web": 363,
-  "apk": 960,
-  "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.6/withlis-v9.6.apk",
-  "apkSha256": "5f2fdb6e85488c612c58ae0205cacccf8c147da55d05e7ab4d6d27568ad497ca",
+  "apk": 970,
+  "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.7/withlis-v9.7.apk",
+  "apkSha256": "0121db533285a018bc8c6dd5f310c3f3146f2f586bb8c6acb722e584b68d60d5",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
@@ -39,5 +39,5 @@
     "assets/peta.js": "61f4a1d0fd540eb0e1dc738eb25ab63d74a1bf372ce8b79c8edfa680276c0da3",
     "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
   },
-  "notes": "Peta sekarang punya efek cuaca bergerak: matahari, awan, hujan, petir."
+  "notes": "Update otomatis diperbaiki. Peta punya efek cuaca bergerak."
 }

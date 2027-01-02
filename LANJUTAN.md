@@ -110,3 +110,7 @@ Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan pa
 - Pemilik minta cek peta di branch ell-ubill `arena/0b9e9823-ell-ubill`. Hampir semua sudah ada di Withlis; yang kurang hanya efek cuaca bergerak di atas peta.
 - `assets/peta.js` (`effect()`): matahari (siang saja), awan, hujan, petir; mati kalau HP memakai "kurangi gerakan".
 - Lewat update web (tanpa APK baru). Dites di browser dengan cuaca tiruan, ubin peta tidak termuat; HP fisik BELUM.
+
+## APK v9.7 (2 Jan siang) — update otomatis diperbaiki
+- Update otomatis di v9.6 ke bawah tidak pernah jalan (NPE di `Updater.copy`). v9.7 memperbaikinya dan membundel web 363.
+- Pasang v9.7 manual sekali di kedua HP. HP fisik BELUM dites.
