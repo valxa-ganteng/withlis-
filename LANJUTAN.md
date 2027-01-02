@@ -145,3 +145,9 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 
 ## Laporan pemilik (2 Jan 12:11, sudah pakai v10.0) — SEDANG dikerjakan
 - Ada bug di peta dan di panel bawah. Cari dan perbaiki, push ke main.
+
+## v10.1 / web 367 (2 Jan ~12:20)
+- Panel: posisi kecil di halaman utama tidak memotong isi; panel kosong tidak bisa ditarik penuh; isi panel & penanda peta hanya digambar ulang kalau berubah.
+- APK: `setAllowFileAccess(true)`; sebelumnya update web (file:// di getFilesDir) pasti gagal dimuat.
+- Semua sudah di `main`. Dites di browser dengan Leaflet tiruan; HP fisik BELUM.
+- Berikutnya: tunggu laporan apakah popup update v10.1 muncul di v10.0. Pemilik belum merinci bug petanya.

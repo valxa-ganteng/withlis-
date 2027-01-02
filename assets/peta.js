@@ -546,7 +546,7 @@
     ".pt-days-pill{background:#fff;border:2.5px solid #ffc2da;border-radius:14px;padding:3px 16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.1)}#peta .pt-days-pill small{color:var(--app-fg)}#peta .pt-days-pill b{font-size:15px}",
     ".pt-title-top{font-size:17px;font-weight:700}.pt-side{align-self:flex-end;display:flex;flex-direction:column;gap:10px}",
     ".pt-sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;max-height:46%;display:flex;flex-direction:column;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.12);transition:max-height .25s ease,height .25s ease}",
-    ".pt-sheet.big{height:calc(100% - 62px - var(--wl-system-inset-top,0px));max-height:none}.pt-sheet.low{max-height:120px}.pt-sheet.drag{transition:none;max-height:none}.pt-sheet.nav{padding-bottom:calc(84px + var(--wl-system-inset-bottom,0px))}",
+    ".pt-sheet.big{height:calc(100% - 62px - var(--wl-system-inset-top,0px));max-height:none}.pt-sheet.low{max-height:120px}.pt-sheet.nav.low .pt-body{display:none}.pt-sheet.drag{transition:none;max-height:none}.pt-sheet.nav{padding-bottom:calc(84px + var(--wl-system-inset-bottom,0px))}",
     "#peta .pt-handle{flex:none;height:24px;touch-action:none;display:flex;align-items:center;justify-content:center}.pt-handle i{width:38px;height:4px;border-radius:4px;background:#d6d6de}.pt-who{touch-action:none}",
     ".pt-body{overflow:auto;overscroll-behavior:contain;padding:3px 14px calc(14px + var(--wl-system-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}.pt-body>*,.pt-page>*{flex:none}.pt-sheet.nav .pt-body{padding-bottom:8px}",
     ".pt-page{position:absolute;z-index:6;inset:0;overflow:auto;background:var(--app-bg);padding:calc(10px + var(--wl-system-inset-top,0px)) 16px calc(24px + var(--wl-system-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}.pt-page.in{animation:ptIn .22s ease}@keyframes ptIn{from{transform:translateX(30px);opacity:0}}",
@@ -629,7 +629,7 @@
       y = null;
       if (!moved) return;
       var h = sheet.offsetHeight / root.clientHeight;
-      big = page() === "lokasi" && h > 0.62; low = !big && h < 0.28;
+      big = page() === "lokasi" && !!where(who_) && h > 0.62; low = !big && h < 0.28;
       sheet.style.height = ""; sheet.classList.remove("drag");
       sizeSheet();
     }
@@ -638,7 +638,7 @@
     sheet.querySelector(".pt-handle").addEventListener("click", function (e) {
       e.stopPropagation();
       if (moved) { moved = false; return; }
-      if (low) low = false; else if (page() === "lokasi") big = !big; else low = true;
+      if (low) low = false; else if (page() === "lokasi") big = !big && !!where(who_); else low = true;
       sizeSheet();
     });
   }
@@ -647,6 +647,10 @@
     $("peta-sheet").classList.toggle("low", low);
     chrome();
     setTimeout(function () { if (fitted !== "geser") fitted = false; draw(); }, 280);
+  }
+  function fill(el, html) {
+    if (el._h === html && el.firstChild) return;
+    el._h = html; el.innerHTML = html;
   }
   function badge() {
     if (!root) return;
@@ -663,11 +667,11 @@
   function chrome() {
     var p = page(), detail = p === "lokasi", n = names();
     var bell = act("go", "notif", "pt-fab", ic("bell"), "Pemberitahuan");
-    $("peta-atas").innerHTML = '<div class="pt-row" style="justify-content:space-between">' +
+    fill($("peta-atas"), '<div class="pt-row" style="justify-content:space-between">' +
       (detail ? fab("back", "back", "Kembali") : fab("go", "shield", "Perlindungan", "aman")) +
       (detail ? '<span class="pt-title-top">' + (big ? "Lokasi" : "") + "</span>" : duo()) + bell + "</div>" + (big && detail ? "" : banner()) +
       '<div class="pt-side">' + fab("go", "layers", "Jenis peta", "lapisan") + fab("pusat", "target", "Pusatkan") +
-      (detail ? fab("street", "eye", "Tampilan jalan") : "") + "</div>";
+      (detail ? fab("street", "eye", "Tampilan jalan") : "") + "</div>" + (alerts().some(function (a) { return a.baru; }) ? "<!--baru-->" : ""));
     badge();
     var sheet = $("peta-sheet"), panel = $("peta-panel");
     sheet.classList.toggle("nav", !detail);
@@ -677,7 +681,7 @@
     if (!window.crypto || !crypto.subtle) { panel.textContent = "Peta butuh koneksi https."; return; }
     if (!get(PASS)) { if (!$("peta-pass")) panel.innerHTML = gate(); return; }
     var scroll = panel.scrollTop;
-    panel.innerHTML = detail ? personSheet() : overviewSheet();
+    fill(panel, detail ? personSheet() : overviewSheet());
     panel.scrollTop = scroll;
   }
 
@@ -718,6 +722,11 @@
     effect();
     if (!map) return;
     var c = conf(), a1 = where("aku"), d = where("dia");
+    var p = Store.get().profile, kunci = JSON.stringify([c, view.places, names(), p.photo, p.partnerPhoto, ["aku", "dia"].map(function (w) {
+      var v = where(w); return v && [v.lat, v.lng, v.kmj, v.sejak && Date.now() - v.sejak > 120000 && lama(v.sejak)];
+    })]);
+    if (layer._kunci !== kunci) {
+    layer._kunci = kunci;
     layer.clearLayers();
     if (c.lingkar !== 0) view.places.forEach(function (x) {
       L.circle([x.lat, x.lng], { radius: x.r, color: "#8E5BB5", weight: 1, fillOpacity: 0.12 }).bindTooltip(esc((x.icon || "📍") + " " + x.name)).addTo(layer);
@@ -730,6 +739,7 @@
       var v = where(who);
       if (v) L.marker([v.lat, v.lng], { icon: face(who) }).on("click", function () { who_ = who; follow = who; if (page() === "lokasi") draw(); else go("lokasi"); }).addTo(layer);
     });
+    }
     if (replay) return;
     var bottom = $("peta-sheet").offsetHeight;
     if (follow && where(follow)) {
