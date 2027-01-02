@@ -19,6 +19,10 @@ assets/
   notify.js           # notifikasi dalam & luar aplikasi
   widget.js           # jembatan home screen widget Android
   app.js              # router + interaksi
+  peta.js             # peta berdua: lokasi, tempat, riwayat
+  call.js             # telepon & video call
+  izin.js             # layar izin wajib (APK)
+  background.js       # latar & animasi
   icon-192.png        # ikon PWA (foto, 1:1)
   icon-512.png
   icon-maskable-192.png / icon-maskable-512.png   # versi safe-zone 78%
@@ -175,6 +179,12 @@ Notifikasi memakai Web Notifications API + service worker (`sw.js`):
   form Tambah dan di-parse otomatis.
 - `WithlisNative.resolveUrl(url, cbId)` dipakai untuk mengikuti redirect link pendek
   (`vm.tiktok.com`, `instagram.com/share/...`) — callback lewat `window.__withlisResolve`.
+
+## Peta berdua
+
+Lokasi dienkripsi (AES-GCM) dengan sandi yang diisi di kedua HP, lalu disimpan di
+`data.locs[id]`. Pengiriman saat app di latar belakang ditangani `LocationService` di repo
+app `withlis-app-`.
 
 ## Service worker
 

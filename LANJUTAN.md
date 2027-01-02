@@ -175,3 +175,12 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 - Lewat update web (tanpa APK baru, jangan hapus/instal ulang). Hash cocok dan sintaks JS dicek; BELUM dites di browser maupun HP untuk rilis ini.
 - Berikutnya: cek popup update di kedua HP, tunggu laporan pemilik.
 - Masih terbuka: kode pairing `KITA-XXX` mudah ditebak; `LocationService` menyimpan seluruh data (bisa menimpa perubahan pasangan).
+
+## App PR #5 (2 Jan ~17:20) — lokasi tidak menimpa data pasangan
+- Repo app, branch `fix/lokasi-atomik`: `LocationService` pakai RPC `withlis_loc` (hanya `locs[id]`), coba lagi kalau ditolak, versi 10.2. README app diperbarui.
+- Build branch di GitHub Actions sukses. BELUM di-merge, BELUM dites di HP.
+- Langkah berikutnya:
+  1. Jalankan `supabase/lokasi_atomik.sql` (ada di repo app) di Supabase → SQL Editor. Perlu izin pemilik.
+  2. Merge PR #5 → Release v10.2, lalu isi `apk`, `apkUrl`, `apkSha256` di `version.json`.
+- Masih terbuka: kode pairing `KITA-XXX` mudah ditebak.
+- README app versi lama memuat password keystore (repo publik). Sudah dihapus dari README di branch PR, tapi masih ada di `main` sampai di-merge dan tetap ada di riwayat git.
