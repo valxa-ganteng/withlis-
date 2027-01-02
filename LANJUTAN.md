@@ -196,3 +196,9 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 Daftar lengkap di README.md bagian "Fitur berikutnya": acak kencan, notif sampai rumah, notif pakai nama pasangan,
 notif melayang + layar terkunci, balas cepat, tombol Kangen, hitung mundur anniversary (sinkron tab Kita dan peta).
 - Catatan teknis: push apa pun ke `main` repo app memicu rilis ulang APK versi yang sama; naikkan versi dulu.
+
+## v10.3 (2 Jan ~17:50) — di branch `fitur/notif-pasangan` (dua repo), BELUM rilis
+- Selesai: notif pakai nama pasangan, balas cepat, melayang + layar kunci (wajib di layar izin), tiba/pergi saat app tertutup, kategori Photobooth.
+- Build APK branch sukses; JS dicek sintaks. BELUM dites di HP.
+- Rilis (tunggu izin pemilik): merge web dulu, baru app, lalu isi `apk`, `apkUrl`, `apkSha256` di `version.json`.
+- Belum dibuat: acak kencan, hitung mundur anniversary. Tombol Kangen dibatalkan.
