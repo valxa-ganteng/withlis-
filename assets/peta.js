@@ -441,7 +441,9 @@
         var on = !!c.latar === !!v;
         return act("modelatar", v, "pt-mode" + (on ? " on" : ""), '<span class="pt-grow"><b>' + title + "</b><small>" + sub + '</small></span><i class="pt-radio"></i>');
       }
-      var h = top("Peta") + '<b class="pt-h">Jenis peta</b><div class="pt-box pt-tiles2">' + jenis("jalan", "Default") + jenis("satelit", "Satelit") + "</div>";
+      var h = top("Peta") + '<b class="pt-h">Jenis peta</b><div class="pt-box pt-tiles2">' + jenis("jalan", "Default") + jenis("satelit", "Satelit") + "</div>" +
+        '<b class="pt-h">Peta HD (MapTiler)</b><div class="pt-box"><div class="pt-row"><input id="peta-kunci" type="password" class="ifield pt-grow" autocomplete="off" placeholder="Tempel kunci MapTiler" value="' + esc(c.maptiler || "") + '">' +
+        act("kunci", "", "pt-mini", "Simpan") + "</div><small>Disimpan di HP ini saja. Kosongkan lalu simpan untuk peta biasa.</small></div>";
       if (native()) h += '<b class="pt-h">Pilih Mode</b>' + mode(1, "Mode Lanjutan", "Lokasi tetap terkirim di latar belakang saat app ditutup. (Sedikit lebih boros baterai)") +
         mode(0, "Mode Standar", "Lokasi terkirim hanya saat app terbuka. (Hemat baterai)");
       return h + '<b class="pt-h">Real-Time</b><div class="pt-box pt-scroll">' + [["label", "Kecepatan", "mobil"], ["status", "Durasi Singgah", "rumah"], ["lingkar", "Tempat", "pin"], ["garis", "Garis Jarak", "sejarah"]].map(function (x) {
@@ -634,7 +636,7 @@
     $("peta-sheet").classList.toggle("big", big && page() === "lokasi");
     $("peta-sheet").classList.toggle("low", low);
     chrome();
-    setTimeout(function () { fitted = false; draw(); }, 280);
+    setTimeout(function () { if (fitted !== "geser") fitted = false; draw(); }, 280);
   }
   function badge() {
     if (!root) return;
@@ -718,25 +720,32 @@
       var v = where(follow);
       map.setView([v.lat, v.lng], fitted ? map.getZoom() : 16, { animate: false });
       map.panBy([0, bottom / 2], { animate: false }); fitted = true;
-    } else if ((a1 || d) && fitted !== (a1 && d ? 2 : 1) && (!follow)) {
+    } else if ((a1 || d) && fitted !== "geser" && fitted !== (a1 && d ? 2 : 1) && (!follow)) {
       var pts = [a1, d].filter(Boolean).map(function (v) { return [v.lat, v.lng]; });
       map.fitBounds(pts, { paddingTopLeft: [60, 130], paddingBottomRight: [60, bottom + 40], maxZoom: 16, animate: false }); fitted = a1 && d ? 2 : 1;
     }
   }
 
-  /* kalau ubin gagal dimuat, pindah ke OpenStreetMap supaya peta tetap ada */
+  /* Ubin HD: pakai kunci MapTiler milik pengguna (disimpan di HP saja), kalau tidak ada pakai Esri versi tajam.
+     Kalau ubin gagal dimuat, pindah ke sumber cadangan supaya peta tetap ada. */
   function base(m, kind, opt) {
-    var t = L.tileLayer(TILES[kind][0], opt).addTo(m), pindah = false;
+    var key = conf().maptiler;
+    var cadangan = key ? TILES[kind][0] : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    var url = key ? "https://api.maptiler.com/maps/" + (kind === "satelit" ? "hybrid" : "streets-v2") + "/256/{z}/{x}/{y}{r}." + (kind === "satelit" ? "jpg" : "png") + "?key=" + encodeURIComponent(key) : TILES[kind][0];
+    var o = Object.assign({ maxZoom: 19 }, opt);
+    if (key) o.attribution = "© MapTiler © OpenStreetMap";
+    else { o.detectRetina = true; o.maxNativeZoom = 17; }
+    var t = L.tileLayer(url, o).addTo(m), pindah = false;
     t.on("tileerror", function () {
       if (pindah) return;
-      pindah = true; t.setUrl("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+      pindah = true; t.setUrl(cadangan);
     });
     return t;
   }
   function tiles() {
     if (tile_) tile_.remove();
     var kind = conf().peta === "satelit" ? "satelit" : "jalan";
-    tile_ = base(map, kind, { maxZoom: 19, attribution: TILES[kind][1] });
+    tile_ = base(map, kind, { attribution: TILES[kind][1] });
   }
 
   function endReplay() { if (!replay) return; clearInterval(replay.timer); replay.group.remove(); replay = null; }
@@ -797,6 +806,7 @@
     else if (a === "izinnotif") { if (n && n.requestNotifPermission) n.requestNotifPermission(); else if (window.Notification) Notification.requestPermission(); }
     else if (a === "izinbaterai") n.requestBatteryExempt();
     else if (a === "jenis") { setConf("peta", id); if (map) tiles(); renderPage(); }
+    else if (a === "kunci") { setConf("maptiler", $("peta-kunci").value.trim()); if (map) tiles(); say("Disimpan"); renderPage(); }
     else if (a === "modelatar") { setConf("latar", Number(id)); syncNative(); renderPage(); }
     else if (a === "flip") { setConf(id, id === "ingattidur" ? (c[id] ? 0 : 1) : (c[id] === 0 ? 1 : 0)); renderPage(); draw(); }
     else if (a === "jejakan") { setConf("jejak", id); renderPage(); draw(); }
@@ -819,12 +829,12 @@
     } else if (a === "hapus") { if (confirm("Hapus tempat ini?")) { Store.removePlace(id); setTimeout(renderPage, 300); } }
     else if (a === "lihat") {
       x = view.places.filter(function (p) { return p.id === id; })[0];
-      if (x && map) { follow = ""; fitted = 2; go(""); setTimeout(function () { map.setView([x.lat, x.lng], 16); }, 60); }
+      if (x && map) { follow = ""; fitted = "geser"; go(""); setTimeout(function () { map.setView([x.lat, x.lng], 16); }, 60); }
     } else if (a === "hari") { day = id; renderPage(); }
     else if (a === "putar") playReplay();
     else if (a === "jejak") {
       x = history().filter(function (p) { return String(p.t) === id; })[0];
-      if (x && map) { follow = ""; big = false; go("lokasi"); setTimeout(function () { sizeSheet(); map.setView([x.lat, x.lng], 17); }, 60); }
+      if (x && map) { follow = ""; fitted = "geser"; big = false; go("lokasi"); setTimeout(function () { sizeSheet(); map.setView([x.lat, x.lng], 17); }, 60); }
     } else if (a === "hapusriwayat") { if (confirm("Hapus semua riwayat di HP ini?")) { set("withlis.peta.riwayat", "[]"); renderPage(); } }
   }
 
@@ -836,7 +846,10 @@
       loadLeaflet().then(function () {
         if (root !== mounted) return;
         map = L.map($("peta-map"), { zoomControl: false }).setView([-6.9175, 107.6191], 12);
-        map.on("dragstart", function () { follow = ""; fitted = 2; });
+        var hold = function () { follow = ""; fitted = "geser"; };
+        map.on("dragstart", hold);
+        $("peta-map").addEventListener("touchstart", function (e) { if (e.touches.length > 1) hold(); }, { passive: true }); /* cubit */
+        $("peta-map").addEventListener("wheel", hold, { passive: true });
         layer = L.layerGroup().addTo(map);
         tiles(); draw(); if (page() === "tambah") renderPage();
       }, function () { say("Peta gagal dimuat, cek internet"); });

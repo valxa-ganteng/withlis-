@@ -118,3 +118,9 @@ Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan pa
 ## Catatan bug (2 Jan 11:32, dari pemilik) — BELUM selesai
 - Peta saat digeser kembali sendiri ke posisi semula.
 - Peta jelek/kurang HD. Pemilik tanya apakah kunci Google Maps dari ell-ubill bisa dipakai.
+
+## web 364 / v9.8 (2 Jan) — geser peta & peta HD
+- Bug balik sendiri: kalau hanya satu lokasi, `draw()` terus `fitBounds` setelah digeser. Sekarang posisi ditahan (`fitted = "geser"`) sampai tekan Pusatkan.
+- Ubin Esri pakai `detectRetina`; ada isian kunci MapTiler di Jenis peta (localStorage tiap HP, jangan dikomit).
+- ell-ubill: Google Maps (`KUNCI_MAPS`, Android) dan MapTiler (`KUNCI_PETA`) ada di GitHub Secrets, nilainya tidak bisa dibaca dari repo.
+- Dites dengan Leaflet tiruan; ubin asli dan HP fisik BELUM.
