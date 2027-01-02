@@ -1,12 +1,12 @@
 {
-  "web": 368,
+  "web": 369,
   "apk": 1010,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v10.1/withlis-v10.1.apk",
   "apkSha256": "42504b0a3551cc864c4f8a010c2a2eaf1bf866c689ee9f2e8db72a369b5405b2",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "a4dbbf6684189a046786d838676e9b7ded644664f99cbbeca1e2ccf797c2e497",
+    "sw.js": "4392b110058c2f48f3f2efd43d7af94932e663d925aa95487e75b4593e524f7b",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -17,7 +17,7 @@
     "assets/icon-maskable-192.png": "d70fd5fe20efd267a5c5e32e25ffe03f17a1c0cf35a3f7a0c712fd2e4df0792d",
     "assets/icons.js": "79ccc74975a1bc04ffac1eb3a21f80f981559d5cf1701757719e4df777ae6914",
     "assets/notify.js": "16b6c78ed05acb7549d910d95b138175660caff9806136348bae19e502a27bf0",
-    "assets/background.js": "a7ee0174b0ad6e04d5ffb85dabe95b215a7701c5cd0f61907761c2281c4f0286",
+    "assets/background.js": "04b9b3cd655ad6e4ec659a90b9c1355724337645c36e8e9030168a2ab168dbd7",
     "assets/favicon-16.png": "9c5cea3f45b4b6e6784fe93f4f2e53ef82abcf7c2dbc38e7e48f5c56e3318a2c",
     "assets/auth.js": "52a08f12b11239f1001747f62445850c217db9678b968350a54da3ee867fd859",
     "assets/icon.svg": "b3b93c37d46b62aea9fc70df12cf60595a83baa95f5b262835579e34277d33b7",
@@ -36,8 +36,8 @@
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "e1e0f64fe546fed344b3b2f391c7b6d758a02ffbecaf9fba4ffcba5e3c1c56e3",
+    "assets/peta.js": "82060c63912abf12c9086964c653e845fac1955c38c113bcfba24c3853b5f6ba",
     "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
   },
-  "notes": "Video wishlist tidak berhenti sendiri lagi. Tombol telepon dan video call dirapikan."
+  "notes": "Peta tidak patah-patah lagi dan panel peta bisa ditarik."
 }
