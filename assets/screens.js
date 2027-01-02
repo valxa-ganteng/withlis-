@@ -10,7 +10,8 @@
     { key: "kuliner", label: "Kuliner & Cafe" },
     { key: "liburan", label: "Liburan" },
     { key: "barang", label: "Barang Impian" },
-    { key: "kado", label: "Kado" }
+    { key: "kado", label: "Kado" },
+    { key: "photobooth", label: "Photobooth" }
   ];
 
   var SOURCE_ICON = { tiktok: "play_circle", instagram: "movie", reels: "movie", maps: "location_on", shopee: "shopping_bag", link: "link" };
@@ -231,7 +232,7 @@
   /* ---------- helpers ---------- */
 
   /* Tempat "dikunjungi", barang "dibeli". */
-  function verb(it) { return it.category === "kuliner" || it.category === "liburan" ? "dikunjungi" : "dibeli"; }
+  function verb(it) { return it.category === "kuliner" || it.category === "liburan" || it.category === "photobooth" ? "dikunjungi" : "dibeli"; }
 
   function statusPill(it) {
     var g = goalOfItem(it.id);
@@ -649,6 +650,7 @@
     return '<div class="p-4 border-b border-line flex flex-col gap-3">' +
       row("Wishlist jalan di latar belakang", c.wishlist !== 0, "latar-wishlist") +
       row("Bagikan lokasi di latar belakang", !!c.latar, "latar-lokasi") +
+      (n.identitas ? '<button type="button" data-action="notif-popup" class="self-start px-3 py-1.5 rounded-full font-bold text-[12px] surface ink border border-line">Notifikasi melayang &amp; layar kunci</button>' : "") +
       (c.latar ? '<div class="flex gap-2 flex-wrap">' + [1, 5, 15].map(function (m) {
         return '<button type="button" data-action="latar-menit" data-m="' + m + '" class="px-3 py-1.5 rounded-full font-bold text-[12px] ' +
           ((c.menit || 5) === m ? "bg-primary ink-on-primary" : "surface ink border border-line") + '">Tiap ' + m + " mnt</button>";
@@ -780,7 +782,7 @@
      SCREEN: add item
      ====================================================================== */
   function tambah() {
-    var chips = ['kuliner', 'liburan', 'barang', 'kado'].map(function (k, i) {
+    var chips = ['kuliner', 'liburan', 'barang', 'kado', 'photobooth'].map(function (k, i) {
       var on = i === 0;
       return '<button type="button" data-cat="' + k + '" class="px-3.5 py-2 rounded-full font-bold text-[12px] transition-colors ' +
         (on ? "bg-primary ink-on-primary" : "surface-muted ink-muted border border-line") + '">' + catLabel(k) + "</button>";
