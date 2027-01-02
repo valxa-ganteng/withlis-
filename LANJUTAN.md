@@ -167,3 +167,11 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 - Lewat update web (tanpa APK baru, data aman). Dites di browser dengan server tiruan; HP fisik BELUM.
 - YouTube: masih dimuat ulang kalau isi layar benar-benar berubah, kecuali pemutarnya sedang disentuh/fokus.
 - Berikutnya: peta patah-patah, bug panel peta.
+
+## web 369 (2 Jan ~17:00) — peta patah-patah & panel peta
+- `assets/peta.js`: penanda & lingkaran lokasi diperbarui di tempat (tidak dibuat ulang), tidak memusatkan ulang kalau data sama, pegangan panel bisa diketuk/ditarik.
+- `assets/background.js`: animasi latar & hujan berhenti selama peta dibuka.
+- `sw.js` (v39) dan `version.json` (web 369 + hash) sudah diperbarui. PR #2 sudah di-merge.
+- Lewat update web (tanpa APK baru, jangan hapus/instal ulang). Hash cocok dan sintaks JS dicek; BELUM dites di browser maupun HP untuk rilis ini.
+- Berikutnya: cek popup update di kedua HP, tunggu laporan pemilik.
+- Masih terbuka: kode pairing `KITA-XXX` mudah ditebak; `LocationService` menyimpan seluruh data (bisa menimpa perubahan pasangan).
