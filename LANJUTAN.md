@@ -202,3 +202,8 @@ notif melayang + layar terkunci, balas cepat, tombol Kangen, hitung mundur anniv
 - Build APK branch sukses; JS dicek sintaks. BELUM dites di HP.
 - Rilis (tunggu izin pemilik): merge web dulu, baru app, lalu isi `apk`, `apkUrl`, `apkSha256` di `version.json`.
 - Belum dibuat: acak kencan, hitung mundur anniversary. Tombol Kangen dibatalkan.
+
+## v10.3 / web 370 (2 Jan ~17:55) — SUDAH rilis
+- Di-merge (web PR #3, app PR #6), Release v10.3 jadi, `version.json` sudah menunjuk ke sana (hash + sertifikat dicek).
+- Belum dites di HP. Berikutnya: update kedua HP, nyalakan "Mengambang" + "Layar kunci", tes balas cepat dan tiba di tempat.
+- Belum dibuat: acak kencan, hitung mundur anniversary.
