@@ -203,6 +203,13 @@ tidak tertimpa. Fungsi sudah dipasang di Supabase. Belum dites di HP.
 1. **Acak kencan** — pilih satu wishlist secara acak.
 2. **Hitung mundur anniversary** — tanggal di tab Kita dan angka hari di peta harus sinkron.
 
+## Fitur diminta: foto slide TikTok (belum dibuat)
+
+- Link TikTok berisi foto slide: semua fotonya ikut masuk.
+- Di halaman wishlist bisa digeser kiri-kanan seperti TikTok, dengan titik-titik penanda.
+- Kondisi sekarang: daftar foto sudah diambil (`images`), tapi yang ditampilkan hanya foto pertama.
+- Perhatikan: data sinkron dibatasi 64 KB, dan link foto TikTok bisa kedaluwarsa.
+
 ## Service worker
 
 `sw.js` cache `withlis-v7` (naik dari v6): aset app di-precache, request jaringan

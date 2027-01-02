@@ -207,3 +207,6 @@ notif melayang + layar terkunci, balas cepat, tombol Kangen, hitung mundur anniv
 - Di-merge (web PR #3, app PR #6), Release v10.3 jadi, `version.json` sudah menunjuk ke sana (hash + sertifikat dicek).
 - Belum dites di HP. Berikutnya: update kedua HP, nyalakan "Mengambang" + "Layar kunci", tes balas cepat dan tiba di tempat.
 - Belum dibuat: acak kencan, hitung mundur anniversary.
+
+## Permintaan (2 Jan 18:21) — foto slide TikTok, BELUM dibuat
+Rinciannya di README.md. Geser + titik-titik di halaman wishlist. Lewat update web saja.
