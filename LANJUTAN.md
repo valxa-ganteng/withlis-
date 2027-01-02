@@ -114,3 +114,7 @@ Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan pa
 ## APK v9.7 (2 Jan siang) — update otomatis diperbaiki
 - Update otomatis di v9.6 ke bawah tidak pernah jalan (NPE di `Updater.copy`). v9.7 memperbaikinya dan membundel web 363.
 - Pasang v9.7 manual sekali di kedua HP. HP fisik BELUM dites.
+
+## Catatan bug (2 Jan 11:32, dari pemilik) — BELUM selesai
+- Peta saat digeser kembali sendiri ke posisi semula.
+- Peta jelek/kurang HD. Pemilik tanya apakah kunci Google Maps dari ell-ubill bisa dipakai.
