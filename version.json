@@ -1,12 +1,12 @@
 {
-  "web": 369,
+  "web": 370,
   "apk": 1020,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v10.2/withlis-v10.2.apk",
   "apkSha256": "1abf0cd90be0ef0f3f81ea8dbc1699431b696a7697a24d17e964a73564badcc6",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
-    "README.md": "7e0d7f6b0d845bc1e6ec5cdf968d80361b775211adb05c73eb2f8e3eba7ae5da",
-    "sw.js": "4392b110058c2f48f3f2efd43d7af94932e663d925aa95487e75b4593e524f7b",
+    "README.md": "799ac3383a9f2bdfd03e6a3effd832ce350bce5e06dbc3c17c64c8e5911fbcf7",
+    "sw.js": "1b4bb1a089dffd27e69c273ae7a1143bf2cc3fb77b559db3e1e549bb8aa95834",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -21,23 +21,23 @@
     "assets/favicon-16.png": "9c5cea3f45b4b6e6784fe93f4f2e53ef82abcf7c2dbc38e7e48f5c56e3318a2c",
     "assets/auth.js": "52a08f12b11239f1001747f62445850c217db9678b968350a54da3ee867fd859",
     "assets/icon.svg": "b3b93c37d46b62aea9fc70df12cf60595a83baa95f5b262835579e34277d33b7",
-    "assets/store.js": "945bbe22cc48b77c45baf64ef7cbfdc4db8012dfc12715e8e316f4816bc13216",
-    "assets/screens.js": "1a22f9a7931af6cb971d49dae7daec2a0251515833ac6c1821b3eeb95c783607",
+    "assets/store.js": "28cf25cf35b53ffd1880ccf27bda97ff6d49de698022e44ea8536d8c1d5095f2",
+    "assets/screens.js": "c0957649a21344e8309e2c20ce66aca38132bc0a41c5eeba419e7d9c3ee8f76b",
     "assets/widget.js": "aadbede08da95a0d52e44b3175310b87d3ac7a32efc7964d060a423dbdded4ae",
     "assets/icon-512.png": "68b837301d9fc2d0f42d71a530442e0b8c2965bf007b0f2df6748bfe9e075eb4",
     "assets/icon-maskable-1024.png": "502ccfa9cfca0383fbd4e3d4534e2ec6ee66cdc41a2b1839783802d6f5bb40dc",
     "assets/media.js": "7a1a92aeea75d668a2f47fe0979bcf8248955f38a866b87fd9f52037089c8706",
-    "assets/app.js": "fa7bca76ce185f66fac695c7a4d07d8806fb59b11881ce52a29e8e203bb0b929",
+    "assets/app.js": "ca72085c9e3ae37ea7afef684c57048798293f8c60168b6e86a921525cc54862",
     "assets/icon-192.png": "1b2a8cb8dee495dcf6132782153d3fe5181f9d1ec02dbd0d82b1272c0a7c4228",
     "assets/icon-maskable.svg": "bdf6210bb8c01e1fd1f51a83836b5aea41a9fa6140d97a6c18be47618a316c22",
     "assets/icon-maskable-512.png": "9936dcb0300e0ee3673bd39144fdb56b639bbb785b7560d04d3bd8ecaae5331d",
-    "assets/sync.js": "aacc6a5cd8d4d56afa1e9e72859e9a0e254179026c79fba2e4a48049712d9ffa",
+    "assets/sync.js": "2238eb2363e1ae445d3f5c20597c9617ad773760b90a7099950f15a4abb681f8",
     "api/extract.js": "ec012038dce2cb0c7ce6adcd88070e6a42b70b61f6be5a23b3e1454f7915e823",
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "82060c63912abf12c9086964c653e845fac1955c38c113bcfba24c3853b5f6ba",
-    "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
+    "assets/peta.js": "bee7ecc8056383cee1d809419bb41270832e6ce4c189fc89a83c057c717a1bf1",
+    "assets/izin.js": "d6ae71ceed03a64a5f846500dc3c5016c6abe8bffc9eac79fe5f3aebaee3eb65"
   },
-  "notes": "Lokasi tidak lagi menimpa data pasangan."
+  "notes": "Notifikasi pasangan dan kategori Photobooth."
 }

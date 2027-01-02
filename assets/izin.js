@@ -10,14 +10,15 @@
     ["notif", "Notifikasi", "Supaya panggilan dan pesan pasangan masuk."],
     ["location", "Lokasi", 'Untuk Peta Berdua. Pilih lokasi "Presisi".'],
     ["background", "Lokasi sepanjang waktu", 'Di pengaturan, pilih "Izinkan sepanjang waktu".'],
-    ["battery", "Penghemat baterai", 'Matikan pembatasan baterai untuk Withlis ("Tanpa batasan").']
+    ["battery", "Penghemat baterai", 'Matikan pembatasan baterai untuk Withlis ("Tanpa batasan").'],
+    ["popup", "Notifikasi melayang & layar kunci", 'Nyalakan "Mengambang" dan "Layar kunci", lalu kembali ke sini.']
   ];
   var box, tried = {}, sig = "";
 
   function check() {
     var s;
     try { s = JSON.parse(n.permStatus()); } catch (e) { return; }
-    var next = ITEMS.filter(function (x) { return !s[x[0]]; })[0];
+    var next = ITEMS.filter(function (x) { return x[0] in s && !s[x[0]]; })[0];
     if (!next) {
       if (box) { box.remove(); box = null; sig = ""; document.documentElement.style.overflow = ""; }
       return;
@@ -35,7 +36,7 @@
         if (!b) return;
         var k = b.getAttribute("data-izin");
         /* kalau Android tidak memunculkan dialog lagi, ketukan berikutnya membuka Pengaturan */
-        if (tried[k] && k !== "battery") n.openPermSettings(k); else n.askPerm(k);
+        if (tried[k] && k !== "battery" && k !== "popup") n.openPermSettings(k); else n.askPerm(k);
         tried[k] = 1;
       });
       document.body.appendChild(box);
@@ -43,7 +44,7 @@
     }
     box.innerHTML = '<h1 style="font-size:24px;font-weight:800;margin:0 0 6px">Aktifkan izin dulu</h1>' +
       '<p style="font-size:13px;color:#6d6d78;margin:0 0 16px">Semua izin ini wajib supaya Withlis bisa dipakai.</p>' +
-      ITEMS.map(function (x) {
+      ITEMS.filter(function (x) { return x[0] in s; }).map(function (x) {
         var ok = !!s[x[0]];
         return '<div style="display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid ' + (x === next ? "#8b6cf6" : "#e8e8ee") + ';border-radius:16px;padding:13px;margin-bottom:10px">' +
           '<div style="flex:1"><b style="font-size:14px">' + x[1] + '</b><div style="font-size:12px;color:#8b8b95">' + x[2] + "</div></div>" +

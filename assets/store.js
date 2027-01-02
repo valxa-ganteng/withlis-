@@ -195,6 +195,7 @@
   window.Store = {
     get: function () { return state; },
     myId: myId,
+    myIds: myIds,
     combine: combine,
     signature: signature,
     /* Pakai hasil gabungan dari server. */

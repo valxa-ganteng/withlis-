@@ -475,6 +475,8 @@
       render({ keepScroll: true });
     } else if (act === "bg-battery") {
       try { WithlisNative.requestBatteryExempt(); } catch (e) {}
+    } else if (act === "notif-popup") {
+      WithlisNative.askPerm("popup");
     } else if (act === "bg-autostart") {
       try { WithlisNative.openAutostart(); } catch (e) {}
     } else if (act === "gif-open") {

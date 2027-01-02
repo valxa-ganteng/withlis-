@@ -174,11 +174,12 @@
   /* ---------- notifikasi (disimpan di HP ini) ---------- */
   function json(k, d) { try { return JSON.parse(get(k)) || d; } catch (e) { return d; } }
   function alerts() { return json("withlis.peta.notif", []); }
-  function alertUser(text) {
+  function alertUser(text, dariService) {
     var a = alerts(); a.unshift({ t: Date.now(), text: text, baru: 1 });
     set("withlis.peta.notif", JSON.stringify(a.slice(0, 50)));
     say(text);
-    if (window.Notify && Notify.local) Notify.local("Peta Berdua", text);
+    var n = window.WithlisNative;
+    if (!(dariService && n && n.identitas && conf().wishlist !== 0) && window.Notify && Notify.local) Notify.local("Peta Berdua", text);
     badge();
   }
 
@@ -194,7 +195,7 @@
     view.places.forEach(function (p) {
       var now = meter(d, p) <= p.r;
       if (inside[p.id] !== undefined && inside[p.id] !== now && p.bunyi !== 0 && (now ? p.tiba !== 0 : p.pergi !== 0))
-        alertUser(who + (now ? " tiba di " : " pergi dari ") + p.name);
+        alertUser(who + (now ? " tiba di " : " pergi dari ") + p.name, true);
       inside[p.id] = now;
     });
   }

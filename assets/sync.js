@@ -223,6 +223,7 @@
     var p = Store.get().profile || {};
     var code = p.pairingCode;
     if (!c || !code) { nativeCall("unwatch", []); return; }
+    nativeCall("identitas", [Store.myId(), JSON.stringify(Store.myIds())]);
     nativeCall("watch", [code, c.url, c.anonKey, p.notify ? "1" : "0"]);
   }
 
