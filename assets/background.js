@@ -65,7 +65,7 @@
   }
   setInterval(function () { if (!document.hidden) updateWeather(false); }, 60000);
 
-  var canvas = null, ctx = null, W = 0, H = 0, mode = "", parts = [], raf = 0, last = 0;
+  var canvas = null, ctx = null, W = 0, H = 0, mode = "", parts = [], raf = 0, last = 0, paused = false;
   var tiltX = 0, tiltY = 0; // sengaja 0: sensor miring bikin latar goyang
   var COLORS = ["176,112,220", "240,140,190", "150,120,230", "255,180,140", "130,190,255"];
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -159,6 +159,7 @@
     front.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50";
     document.body.appendChild(front);
     fx = front.getContext("2d");
+    if (paused) front.style.visibility = "hidden";
   }
   function drawFront(dt) {
     if (!front) return;
@@ -224,12 +225,24 @@
   }
 
   function loop(now) {
+    if (paused || document.hidden) { raf = 0; return; }
     raf = requestAnimationFrame(loop);
     if (now - last < 32) return; // cukup 30 fps
     var dt = Math.min(.05, (now - last) / 1000 || .033);
     last = now;
     draw(now / 1000, dt);
     drawFront(dt);
+  }
+
+  function pause() {
+    paused = true;
+    cancelAnimationFrame(raf); raf = 0;
+    if (front) front.style.visibility = "hidden";
+  }
+  function resume() {
+    paused = false;
+    if (front) front.style.visibility = "";
+    if (!document.hidden && canvas && !raf) { last = 0; raf = requestAnimationFrame(loop); }
   }
 
   function resize(el) {
@@ -261,12 +274,12 @@
     ctx = canvas.getContext("2d");
     resize(el);
     draw(0, 0);
-    if (!document.hidden) raf = requestAnimationFrame(loop);
+    if (!document.hidden && !paused) raf = requestAnimationFrame(loop);
   }
 
   document.addEventListener("visibilitychange", function () {
     cancelAnimationFrame(raf); raf = 0;
-    if (!document.hidden && canvas) raf = requestAnimationFrame(loop);
+    if (!document.hidden && canvas && !paused) raf = requestAnimationFrame(loop);
     if (!document.hidden) updateWeather(false);
   });
   window.addEventListener("resize", function () { var el = document.getElementById("bg"); if (el) resize(el); });
@@ -289,7 +302,7 @@
     };
     fr.readAsDataURL(file);
   }
-  window.Background = { get: get, set: set, setPhoto: setPhoto, apply: apply, status: label, follow: follow, setFollow: setFollow };
+  window.Background = { get: get, set: set, setPhoto: setPhoto, apply: apply, status: label, follow: follow, setFollow: setFollow, pause: pause, resume: resume };
   apply();
   /* tunggu skrip lain siap sebelum minta lokasi */
   window.addEventListener("load", function () { updateWeather(true); });
