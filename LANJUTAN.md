@@ -128,3 +128,10 @@ Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan pa
 ## v9.9 / web 365 (2 Jan) — kunci MapTiler bawaan
 - Secret `KUNCI_PETA` di repo app masuk APK (`assets/kunci-peta.txt`), dibaca lewat `WithlisNative.mapKey()`. Kunci isian manual di HP tetap menang.
 - Sudah dicek: kunci ada di APK v9.9. Belum dites apakah diterima MapTiler dan di HP fisik.
+
+## Permintaan pemilik (2 Jan 11:58) — SEDANG dikerjakan
+1. Izin kamera & mikrofon tidak muncul / tidak diarahkan. Harus ada.
+2. Begitu app dibuka: minta semua izin (notifikasi, latar belakang) dan Mode Lanjutan langsung aktif.
+3. Ikon, tata letak, dan peta masih jelek; perbaiki.
+4. Saat sudah tersambung: garis titik-titik + dua profil di peta.
+Aturan: catat dulu, baru kerjakan (takut kena limit).
