@@ -1,11 +1,11 @@
 {
   "web": 369,
-  "apk": 1010,
-  "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v10.1/withlis-v10.1.apk",
-  "apkSha256": "42504b0a3551cc864c4f8a010c2a2eaf1bf866c689ee9f2e8db72a369b5405b2",
+  "apk": 1020,
+  "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v10.2/withlis-v10.2.apk",
+  "apkSha256": "1abf0cd90be0ef0f3f81ea8dbc1699431b696a7697a24d17e964a73564badcc6",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
-    "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
+    "README.md": "1bee8c46c46927786bc8a92865a45f3fc132917e18b125426d2c71d5acfc088f",
     "sw.js": "4392b110058c2f48f3f2efd43d7af94932e663d925aa95487e75b4593e524f7b",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
@@ -39,5 +39,5 @@
     "assets/peta.js": "82060c63912abf12c9086964c653e845fac1955c38c113bcfba24c3853b5f6ba",
     "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
   },
-  "notes": "Peta tidak patah-patah lagi dan panel peta bisa ditarik."
+  "notes": "Lokasi tidak lagi menimpa data pasangan."
 }

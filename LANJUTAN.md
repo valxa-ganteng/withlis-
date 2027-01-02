@@ -184,3 +184,10 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
   2. Merge PR #5 → Release v10.2, lalu isi `apk`, `apkUrl`, `apkSha256` di `version.json`.
 - Masih terbuka: kode pairing `KITA-XXX` mudah ditebak.
 - README app versi lama memuat password keystore (repo publik). Sudah dihapus dari README di branch PR, tapi masih ada di `main` sampai di-merge dan tetap ada di riwayat git.
+
+## v10.2 (2 Jan ~17:35) — sudah rilis
+- Fungsi `withlis_loc` sudah dipasang di Supabase (izin pemilik; tabel dan data tidak diubah). PR #5 app sudah di-merge.
+- `version.json` menunjuk APK v10.2 (hash dan sertifikat dicek). Hash `README.md` di `webSha256` juga dibetulkan.
+- Catatan: README.md ikut di `webSha256`, jadi setiap mengubahnya hash harus diperbarui.
+- Belum dites di HP fisik. Berikutnya: update kedua HP, cek lokasi dua-duanya muncul.
+- Masih terbuka: kode pairing mudah ditebak; password keystore lama ada di riwayat git.
