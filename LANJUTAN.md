@@ -135,3 +135,10 @@ Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan pa
 3. Ikon, tata letak, dan peta masih jelek; perbaiki.
 4. Saat sudah tersambung: garis titik-titik + dua profil di peta.
 Aturan: catat dulu, baru kerjakan (takut kena limit).
+
+## v10.0 / web 366 (2 Jan ~12:05)
+- Telepon: `isTrustedOrigin` kini menerima `file:///` (dugaan penyebab izin mic/kamera selalu ditolak). BELUM dites di HP.
+- Mode Lanjutan aktif bawaan (`latar !== 0`); hanya jalan kalau pemilik HP menyalakan bagikan lokasi (sengaja tidak dinyalakan otomatis).
+- Layar izin wajib (`izin.js`) sudah meminta kamera, mic, notif, lokasi, latar, baterai; izin yang sudah diberikan dilewati.
+- Peta: dua profil + garis titik-titik di atas; panel bawah jadi status berdua (menu dobel dihapus).
+- Belum: ganti gaya ikon; minta contoh/referensi dari pemilik.

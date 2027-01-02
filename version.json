@@ -1,12 +1,12 @@
 {
-  "web": 365,
+  "web": 366,
   "apk": 990,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.9/withlis-v9.9.apk",
   "apkSha256": "f861509d8bbf3514f42670b90d02427b3da0e6ab34163c353bc809474909c383",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "b1128376bd8e59dd87219329ef0e0faa4a7f4ff91a005899b06b72887de2cab0",
+    "sw.js": "ff66843820b770c11e84943c8d951a649407002e7a411bcd877d5b5b28dbcec4",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -36,8 +36,8 @@
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "5d0469509d549dfc9d39efb5511c232f512c95cdfe348185bc5f8ca8380e516b",
+    "assets/peta.js": "6d1c7c1b64f9893b6385adeb3f0f65b1aff99560479699108cd4333e965adcb0",
     "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
   },
-  "notes": "Peta HD bisa memakai kunci bawaan aplikasi."
+  "notes": "Telepon tidak lagi ditolak, Mode Lanjutan aktif, tampilan peta dirapikan."
 }

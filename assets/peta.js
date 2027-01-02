@@ -124,7 +124,7 @@
     var n = native();
     if (!n) return;
     var c = conf(), code = Store.get().profile.pairingCode;
-    var on = !!(c.latar && sharing() && get(PASS));
+    var on = c.latar !== 0 && sharing() && !!get(PASS);
     var menit = c.menit || 1;
     var sig = [on, code, Store.myId(), get(PASS), menit].join("|");
     if (sig === nativeSig) return;
@@ -363,8 +363,17 @@
   function tile4(a, icon, label, color, id) { return act(a, id, "pt-tile4 " + color, cic(icon, 40) + "<b>" + label + "</b>"); }
   function tile2(a, icon, label, color, id) { return act(a, id, "pt-tile2 " + color, "<b>" + label + "</b>" + cic(icon, 36)); }
   function overviewSheet() {
-    return '<div class="pt-tiles4">' + tile4("go", "lokasi", "Lokasi", "blue", "lokasi") + tile4("hash", "wishlist", "Wishlist", "violet", "#/home") +
-      tile4("hash", "dompet", "Patungan", "pink", "#/patungan") + tile4("hash", "hati", "Kita", "yellow", "#/kita") + "</div>";
+    var n = names();
+    var html = ["aku", "dia"].map(function (who) {
+      var v = where(who), sub;
+      if (v) sub = (who === "dia" && v.at ? ago(v.at) + " · " : "") + esc(address(v) || v.lat.toFixed(4) + ", " + v.lng.toFixed(4));
+      else sub = who === "dia" ? "Belum membagikan lokasi" : sharing() ? "Mencari lokasi…" : "Bagikan lokasi masih mati";
+      return act("orang", who, "pt-card pt-row pt-full", avatar(who, 44) + '<span class="pt-grow"><b>' + esc(n[who]) + "</b><small>" + sub + "</small></span>" +
+        (v && v.batt != null ? '<span class="pt-baterai">' + battery(v) + "</span>" : ic("next", 18)));
+    }).join("");
+    if (!sharing()) html += big_("share", "Nyalakan bagikan lokasi");
+    else if (!where("dia")) html += "<small class=\"pt-center\">Di HP pasangan: gabung kode yang sama, isi sandi peta yang sama, lalu nyalakan bagikan lokasi.</small>";
+    return html;
   }
 
   function personSheet() {
@@ -438,7 +447,7 @@
       var c = conf();
       function jenis(k, label) { return act("jenis", k, "pt-type" + ((c.peta === "satelit" ? "satelit" : "jalan") === k ? " on" : ""), '<i class="' + k + '"></i><span>' + label + "</span>"); }
       function mode(v, title, sub) {
-        var on = !!c.latar === !!v;
+        var on = (c.latar !== 0) === !!v;
         return act("modelatar", v, "pt-mode" + (on ? " on" : ""), '<span class="pt-grow"><b>' + title + "</b><small>" + sub + '</small></span><i class="pt-radio"></i>');
       }
       var h = top("Peta") + '<b class="pt-h">Jenis peta</b><div class="pt-box pt-tiles2">' + jenis("jalan", "Default") + jenis("satelit", "Satelit") + "</div>" +
@@ -575,6 +584,7 @@
     ".fx-cloud{left:-120px;width:110px;height:34px;border-radius:99px;background:rgba(255,255,255,.75);box-shadow:0 2px 10px rgba(110,125,150,.25);animation:fxCloud 28s linear infinite}.fx-cloud:after{content:'';position:absolute;left:40px;top:-14px;width:54px;height:32px;border-radius:99px;background:inherit}@keyframes fxCloud{to{transform:translateX(calc(100vw + 260px))}}",
     ".fx-rain{top:-20px;width:1.6px;height:17px;border-radius:2px;background:rgba(59,130,246,.55);rotate:20deg;animation:fxRain 1s linear infinite}@keyframes fxRain{to{transform:translateY(60vh)}}",
     ".fx-flash{inset:0;background:#fff;opacity:0;animation:fxFlash 4s linear infinite}@keyframes fxFlash{0%,92%,100%{opacity:0}94%{opacity:.35}}@media (prefers-reduced-motion:reduce){#peta-cuaca{display:none}}",
+    ".pt-duopill{display:flex;align-items:center;gap:7px;background:#fff;border-radius:99px;padding:5px 7px;box-shadow:0 3px 14px rgba(0,0,0,.16)}.pt-duopill>i{width:22px;border-top:3px dotted #ff8fb4}.pt-duopill>span{text-align:center;line-height:1.15}#peta .pt-duopill b{display:block;font-size:13px}.pt-off{opacity:.4;filter:grayscale(1)}.pt-baterai{font-size:12px;font-weight:700;white-space:nowrap}",
     "@keyframes petaDenyut{from{transform:scale(1);opacity:.4}to{transform:scale(1.8);opacity:0}}@keyframes petaJejak{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(34px)}}"
   ].join("");
 
@@ -644,12 +654,18 @@
     if (b && alerts().some(function (a) { return a.baru; }) && !b.querySelector("em")) b.appendChild(document.createElement("em"));
   }
 
+  function duo() {
+    var a = where("aku"), d = where("dia");
+    return '<div class="pt-duopill">' + avatar("aku", 34) + '<i></i><span><b>' + (a && d ? jarak(meter(a, d)) : "♥") + "</b><small>" + days() + " hari</small></span><i></i>" +
+      '<span class="' + (d ? "" : "pt-off") + '">' + avatar("dia", 34) + "</span></div>";
+  }
+
   function chrome() {
     var p = page(), detail = p === "lokasi", n = names();
     var bell = act("go", "notif", "pt-fab", ic("bell"), "Pemberitahuan");
     $("peta-atas").innerHTML = '<div class="pt-row" style="justify-content:space-between">' +
       (detail ? fab("back", "back", "Kembali") : fab("go", "shield", "Perlindungan", "aman")) +
-      (detail ? '<span class="pt-title-top">' + (big ? "Lokasi" : "") + "</span>" : '<div class="pt-days-pill"><small>Bersama selama</small><b>' + days() + " hari</b></div>") + bell + "</div>" + (big && detail ? "" : banner()) +
+      (detail ? '<span class="pt-title-top">' + (big ? "Lokasi" : "") + "</span>" : duo()) + bell + "</div>" + (big && detail ? "" : banner()) +
       '<div class="pt-side">' + fab("go", "layers", "Jenis peta", "lapisan") + fab("pusat", "target", "Pusatkan") +
       (detail ? fab("street", "eye", "Tampilan jalan") : "") + "</div>";
     badge();
@@ -786,6 +802,7 @@
       go(p === "tambah" ? "tempat" : p && p !== "lokasi" ? (get("withlis.peta.dari") || "") : "");
     } else if (a === "go") { if (page() === "" || page() === "lokasi") set("withlis.peta.dari", page()); go(id); }
     else if (a === "hash") location.hash = id;
+    else if (a === "orang") { who_ = follow = id; fitted = false; go("lokasi"); }
     else if (a === "who") { who_ = follow = id; fitted = false; draw(); }
     else if (a === "sync") { send(true); refresh(); say("Memuat ulang…"); }
     else if (a === "pusat") { follow = page() === "lokasi" ? who_ : ""; fitted = false; endReplay(); draw(); }
