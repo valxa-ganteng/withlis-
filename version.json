@@ -1,8 +1,8 @@
 {
   "web": 364,
-  "apk": 970,
-  "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.7/withlis-v9.7.apk",
-  "apkSha256": "0121db533285a018bc8c6dd5f310c3f3146f2f586bb8c6acb722e584b68d60d5",
+  "apk": 980,
+  "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.8/withlis-v9.8.apk",
+  "apkSha256": "1e7952b4c9dee990b2deb82fcdef6dc36726ff8065fe90b88eeaeaa4a5340187",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
