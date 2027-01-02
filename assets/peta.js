@@ -729,7 +729,7 @@
   /* Ubin HD: pakai kunci MapTiler milik pengguna (disimpan di HP saja), kalau tidak ada pakai Esri versi tajam.
      Kalau ubin gagal dimuat, pindah ke sumber cadangan supaya peta tetap ada. */
   function base(m, kind, opt) {
-    var key = conf().maptiler;
+    var n = native(), key = conf().maptiler || (n && n.mapKey ? n.mapKey() : "");
     var cadangan = key ? TILES[kind][0] : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     var url = key ? "https://api.maptiler.com/maps/" + (kind === "satelit" ? "hybrid" : "streets-v2") + "/256/{z}/{x}/{y}{r}." + (kind === "satelit" ? "jpg" : "png") + "?key=" + encodeURIComponent(key) : TILES[kind][0];
     var o = Object.assign({ maxZoom: 19 }, opt);
