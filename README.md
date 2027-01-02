@@ -191,16 +191,17 @@ app `withlis-app-`.
 Lokasi latar belakang hanya mengubah lokasi sendiri (RPC `withlis_loc`), jadi data pasangan
 tidak tertimpa. Fungsi sudah dipasang di Supabase. Belum dites di HP.
 
+## Fitur v10.3 (sudah dibuat, belum dites di HP)
+
+- Notifikasi memakai nama profil pasangan, bisa dibalas langsung.
+- Notifikasi melayang dan muncul di layar kunci (diminta di layar izin, ada juga di tab Kita).
+- Pasangan tiba/pergi dari tempat tersimpan dikabarkan walau app ditutup (kedua HP harus bagikan lokasi).
+- Kategori wishlist Photobooth.
+
 ## Fitur berikutnya (belum dibuat)
 
 1. **Acak kencan** — pilih satu wishlist secara acak.
-2. **Notifikasi sampai rumah** — masuk walau app ditutup.
-3. **Notifikasi pakai nama profil pasangan** — contoh: "Sesabila menambahkan wishlist",
-   atau nama pasangan diikuti isi pesannya.
-4. **Semua notifikasi muncul melayang di layar**, termasuk di layar terkunci.
-5. **Balas cepat** langsung dari notifikasi.
-6. **Tombol Kangen** — HP pasangan bunyi dan dapat notifikasi.
-7. **Hitung mundur anniversary** — tanggal di tab Kita dan angka hari di peta harus sinkron.
+2. **Hitung mundur anniversary** — tanggal di tab Kita dan angka hari di peta harus sinkron.
 
 ## Service worker
 
