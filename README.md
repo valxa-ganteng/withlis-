@@ -186,6 +186,22 @@ Lokasi dienkripsi (AES-GCM) dengan sandi yang diisi di kedua HP, lalu disimpan d
 `data.locs[id]`. Pengiriman saat app di latar belakang ditangani `LocationService` di repo
 app `withlis-app-`.
 
+## Perbaikan v10.2 (2 Jan 2027)
+
+Lokasi latar belakang hanya mengubah lokasi sendiri (RPC `withlis_loc`), jadi data pasangan
+tidak tertimpa. Fungsi sudah dipasang di Supabase. Belum dites di HP.
+
+## Fitur berikutnya (belum dibuat)
+
+1. **Acak kencan** — pilih satu wishlist secara acak.
+2. **Notifikasi sampai rumah** — masuk walau app ditutup.
+3. **Notifikasi pakai nama profil pasangan** — contoh: "Sesabila menambahkan wishlist",
+   atau nama pasangan diikuti isi pesannya.
+4. **Semua notifikasi muncul melayang di layar**, termasuk di layar terkunci.
+5. **Balas cepat** langsung dari notifikasi.
+6. **Tombol Kangen** — HP pasangan bunyi dan dapat notifikasi.
+7. **Hitung mundur anniversary** — tanggal di tab Kita dan angka hari di peta harus sinkron.
+
 ## Service worker
 
 `sw.js` cache `withlis-v7` (naik dari v6): aset app di-precache, request jaringan

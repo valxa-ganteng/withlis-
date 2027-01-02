@@ -191,3 +191,8 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 - Catatan: README.md ikut di `webSha256`, jadi setiap mengubahnya hash harus diperbarui.
 - Belum dites di HP fisik. Berikutnya: update kedua HP, cek lokasi dua-duanya muncul.
 - Masih terbuka: kode pairing mudah ditebak; password keystore lama ada di riwayat git.
+
+## Permintaan fitur (2 Jan 17:34) — BELUM dibuat
+Daftar lengkap di README.md bagian "Fitur berikutnya": acak kencan, notif sampai rumah, notif pakai nama pasangan,
+notif melayang + layar terkunci, balas cepat, tombol Kangen, hitung mundur anniversary (sinkron tab Kita dan peta).
+- Catatan teknis: push apa pun ke `main` repo app memicu rilis ulang APK versi yang sama; naikkan versi dulu.

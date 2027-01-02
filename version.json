@@ -5,7 +5,7 @@
   "apkSha256": "1abf0cd90be0ef0f3f81ea8dbc1699431b696a7697a24d17e964a73564badcc6",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
-    "README.md": "1bee8c46c46927786bc8a92865a45f3fc132917e18b125426d2c71d5acfc088f",
+    "README.md": "7e0d7f6b0d845bc1e6ec5cdf968d80361b775211adb05c73eb2f8e3eba7ae5da",
     "sw.js": "4392b110058c2f48f3f2efd43d7af94932e663d925aa95487e75b4593e524f7b",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
