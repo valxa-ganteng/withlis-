@@ -306,15 +306,31 @@
   function sky(v) {
     var k = v.lat.toFixed(1) + "," + v.lng.toFixed(1), w = weather[k];
     if (!w || Date.now() - w.at > 900000) {
-      w = weather[k] = { at: Date.now(), text: w ? w.text : "" };
-      fetch("https://api.open-meteo.com/v1/forecast?latitude=" + v.lat.toFixed(2) + "&longitude=" + v.lng.toFixed(2) + "&current=weather_code,precipitation,temperature_2m")
+      w = weather[k] = { at: Date.now(), text: w ? w.text : "", kind: w ? w.kind : "" };
+      fetch("https://api.open-meteo.com/v1/forecast?latitude=" + v.lat.toFixed(2) + "&longitude=" + v.lng.toFixed(2) + "&current=weather_code,precipitation,temperature_2m,is_day")
         .then(function (r) { return r.json(); }).then(function (d) {
           var c = d.current.weather_code;
-          w.text = ic(c === 0 ? "sun" : c >= 95 ? "storm" : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) && d.current.precipitation >= 0.2 ? "rain" : "cloud", 16) + " " + Math.round(d.current.temperature_2m) + "°";
+          var jenis = c === 0 ? "sun" : c >= 95 ? "storm" : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) && d.current.precipitation >= 0.2 ? "rain" : "cloud";
+          w.kind = jenis === "sun" && d.current.is_day === 0 ? "" : jenis;
+          w.text = ic(jenis, 16) + " " + Math.round(d.current.temperature_2m) + "°";
           draw();
         }).catch(function () {});
     }
     return w.text;
+  }
+  /* efek cuaca bergerak di atas peta, mengikuti cuaca di titik yang sedang dilihat */
+  function effect() {
+    var box = $("peta-cuaca"), v = where(page() === "lokasi" ? who_ : "aku") || where("dia");
+    if (v) sky(v);
+    var w = v && weather[v.lat.toFixed(1) + "," + v.lng.toFixed(1)], kind = (w && w.kind) || "";
+    if (box.getAttribute("data-kind") === kind) return; /* jangan ulang animasi */
+    var html = "", i;
+    if (kind === "sun") html = '<i class="fx-sun"></i>';
+    else if (kind === "cloud") for (i = 0; i < 3; i++) html += '<i class="fx-cloud" style="top:' + (90 + i * 55) + "px;animation-delay:-" + i * 9 + 's"></i>';
+    else if (kind) for (i = 0; i < 24; i++) html += '<i class="fx-rain" style="left:' + ((i * 53) % 100) + "%;animation-duration:" + (1.1 - (i % 3) * 0.18).toFixed(2) + "s;animation-delay:-" + ((i * 17) % 100) / 100 + 's"></i>';
+    if (kind === "storm") html += '<i class="fx-flash"></i>';
+    box.innerHTML = html;
+    box.setAttribute("data-kind", kind);
   }
   function placeAt(v) { return view.places.filter(function (p) { return meter(v, p) <= p.r; })[0]; }
   function avatar(who, size) {
@@ -552,6 +568,11 @@
     ".pt-net.mati{opacity:.35}.pt-loop>*{animation:ptLoop 1.6s ease-in-out infinite}.pt-loop .l2{animation-delay:.2s}.pt-loop .l3{animation-delay:.4s}.pt-loop .l4{animation-delay:.6s}@keyframes ptLoop{0%,100%{opacity:.25}35%,60%{opacity:1}}.pt-cas{color:#2fae5b}.pt-cas .pt-isi{transform-box:fill-box;transform-origin:left;animation:ptIsi 1.8s ease-in-out infinite}@keyframes ptIsi{0%{transform:scaleX(.25)}75%,100%{transform:scaleX(1)}}.pt-cas .pt-isi{opacity:.65}.pt-cas .pt-petir{animation:ptCas 1.2s ease-in-out infinite}@keyframes ptCas{50%{opacity:.45}}.pt-lemah{color:#ff4d5e}",
     ".pt-minimap{position:relative;height:190px;border-radius:18px;overflow:hidden;isolation:isolate}#peta-mini{position:absolute;inset:0}.pt-minimap>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:28px;z-index:1000;pointer-events:none}",
     ".pt-lbl{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#1c1c22;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.2)}.pt-lbl.jarak{background:#a28bf8;color:#fff;border-radius:99px}",
+    "#peta-cuaca{position:absolute;z-index:1;left:0;right:0;top:0;height:55%;overflow:hidden;pointer-events:none}#peta-cuaca i{position:absolute;display:block}",
+    ".fx-sun{width:220px;height:220px;right:-50px;top:-10px;border-radius:999px;background:radial-gradient(circle,rgba(253,224,90,.55),rgba(253,230,138,0) 70%);animation:fxSun 3s ease-in-out infinite}@keyframes fxSun{50%{transform:scale(1.18);opacity:.75}}",
+    ".fx-cloud{left:-120px;width:110px;height:34px;border-radius:99px;background:rgba(255,255,255,.75);box-shadow:0 2px 10px rgba(110,125,150,.25);animation:fxCloud 28s linear infinite}.fx-cloud:after{content:'';position:absolute;left:40px;top:-14px;width:54px;height:32px;border-radius:99px;background:inherit}@keyframes fxCloud{to{transform:translateX(calc(100vw + 260px))}}",
+    ".fx-rain{top:-20px;width:1.6px;height:17px;border-radius:2px;background:rgba(59,130,246,.55);rotate:20deg;animation:fxRain 1s linear infinite}@keyframes fxRain{to{transform:translateY(60vh)}}",
+    ".fx-flash{inset:0;background:#fff;opacity:0;animation:fxFlash 4s linear infinite}@keyframes fxFlash{0%,92%,100%{opacity:0}94%{opacity:.35}}@media (prefers-reduced-motion:reduce){#peta-cuaca{display:none}}",
     "@keyframes petaDenyut{from{transform:scale(1);opacity:.4}to{transform:scale(1.8);opacity:0}}@keyframes petaJejak{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(34px)}}"
   ].join("");
 
@@ -562,7 +583,7 @@
     var style = document.createElement("style"); style.textContent = CSS; document.head.appendChild(style);
     root = document.createElement("div");
     root.id = "peta";
-    root.innerHTML = '<div id="peta-map"></div><div id="peta-atas" class="pt-top"></div>' +
+    root.innerHTML = '<div id="peta-map"></div><div id="peta-cuaca" aria-hidden="true"></div><div id="peta-atas" class="pt-top"></div>' +
       '<section id="peta-sheet" class="pt-sheet">' + act("besar", "", "pt-handle", "<i></i>", "Perbesar panel") + '<div id="peta-panel" class="pt-body"></div></section>' +
       '<div id="peta-page"></div><div id="peta-nav"></div>';
     document.body.appendChild(root);
@@ -676,6 +697,7 @@
     /* jangan bangun ulang saat pengguna sedang mengetik */
     var a = document.activeElement;
     if (!(a && root.contains(a) && a.tagName === "INPUT")) chrome();
+    effect();
     if (!map) return;
     var c = conf(), a1 = where("aku"), d = where("dia");
     layer.clearLayers();

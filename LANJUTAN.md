@@ -105,3 +105,8 @@ Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan pa
 - `assets/app.js`: tiap foto dibatasi 12000 karakter. GIF kecil tetap bergerak, GIF besar jadi foto diam, foto lama yang kebesaran dikecilkan saat app dibuka.
 - GIF dari "Pilih GIF" berupa link, jadi tetap bergerak. Database tidak diubah.
 - Lewat update web (tanpa APK baru). Dites di browser dengan server tiruan; HP fisik BELUM.
+
+## web 363 (2 Jan siang) — efek cuaca di peta
+- Pemilik minta cek peta di branch ell-ubill `arena/0b9e9823-ell-ubill`. Hampir semua sudah ada di Withlis; yang kurang hanya efek cuaca bergerak di atas peta.
+- `assets/peta.js` (`effect()`): matahari (siang saja), awan, hujan, petir; mati kalau HP memakai "kurangi gerakan".
+- Lewat update web (tanpa APK baru). Dites di browser dengan cuaca tiruan, ubin peta tidak termuat; HP fisik BELUM.

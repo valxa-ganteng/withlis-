@@ -1,12 +1,12 @@
 {
-  "web": 362,
+  "web": 363,
   "apk": 960,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v9.6/withlis-v9.6.apk",
   "apkSha256": "5f2fdb6e85488c612c58ae0205cacccf8c147da55d05e7ab4d6d27568ad497ca",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "09882654f36e4c377c66b729d23ea42fc905393f06af507d0cead00106e3c111",
+    "sw.js": "a02605f610c9d948f7458dad499b524f12dbacef301c2e8024ec38777ef49d14",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -36,8 +36,8 @@
     "supabase/rls_ketat.sql": "e9fc0a6e196c14cb5c5fefe662d8fe1fa7ceb1ee816fbd734624b84a4d5a4672",
     "supabase/schema.sql": "a076dee3931e71f84cad166698dc7b2f62b0739f8387baa2a2a6bc9adc60936a",
     "supabase/functions/withlis-extract/index.ts": "c837db0c5b93df1dce01370d9834ed7b3a0f9c0ad8ac4bc53c18f2c0557aca23",
-    "assets/peta.js": "ed807aae2c4f31c9435a1f4fe2b501f7be94565ee8a6fdd34b324153c88643e4",
+    "assets/peta.js": "61f4a1d0fd540eb0e1dc738eb25ab63d74a1bf372ce8b79c8edfa680276c0da3",
     "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
   },
-  "notes": "Foto profil besar atau GIF tidak lagi membuat sinkron gagal."
+  "notes": "Peta sekarang punya efek cuaca bergerak: matahari, awan, hujan, petir."
 }
