@@ -12,7 +12,7 @@
     jalan: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", "© Esri"],
     satelit: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", "© Esri"]
   };
-  var root, map, layer, watch = null, last = null, lastSent = null, timer = null;
+  var root, map, layer, peopleMarkers = Object.create(null), placeCircles = Object.create(null), linePath = null, lineLabel = null, viewKey = "", watch = null, last = null, lastSent = null, timer = null;
   var pending = null, follow = "", fitted = false, inside = {}, cache = {}, view = { locs: {}, places: [], salah: false };
   var who_ = "dia", big = false, low = false, shownPage = "", day = "", replay = null;
 
@@ -617,7 +617,10 @@
     sheet.addEventListener("pointerdown", function (e) {
       var t = e.target;
       if (!t.closest(".pt-handle") && (!t.closest("[data-grab]") || t.closest("button"))) return;
-      y = e.clientY; h0 = sheet.offsetHeight; moved = false; sheet.setPointerCapture(e.pointerId);
+      y = e.clientY; h0 = sheet.offsetHeight; moved = false;
+      /* Tangkap pointer pada handle, bukan sheet: target klik tetap handle. */
+      var capture = t.closest(".pt-handle") || t.closest("[data-grab]") || sheet;
+      if (capture && capture.setPointerCapture) { try { capture.setPointerCapture(e.pointerId); } catch (err) {} }
     });
     sheet.addEventListener("pointermove", function (e) {
       if (y === null || Math.abs(e.clientY - y) < 6) return;
@@ -720,35 +723,99 @@
     var a = document.activeElement;
     if (!(a && root.contains(a) && a.tagName === "INPUT")) chrome();
     effect();
-    if (!map) return;
+    if (!map || !layer) return;
+
     var c = conf(), a1 = where("aku"), d = where("dia");
     var p = Store.get().profile, kunci = JSON.stringify([c, view.places, names(), p.photo, p.partnerPhoto, ["aku", "dia"].map(function (w) {
       var v = where(w); return v && [v.lat, v.lng, v.kmj, v.sejak && Date.now() - v.sejak > 120000 && lama(v.sejak)];
     })]);
+
+    /* Rekonsiliasi layer: objek penanda dipakai ulang, bukan clearLayers() setiap refresh. */
     if (layer._kunci !== kunci) {
-    layer._kunci = kunci;
-    layer.clearLayers();
-    if (c.lingkar !== 0) view.places.forEach(function (x) {
-      L.circle([x.lat, x.lng], { radius: x.r, color: "#8E5BB5", weight: 1, fillOpacity: 0.12 }).bindTooltip(esc((x.icon || "📍") + " " + x.name)).addTo(layer);
-    });
-    if (a1 && d && c.garis !== 0) {
-      L.polyline([[a1.lat, a1.lng], [d.lat, d.lng]], { color: "#8E5BB5", weight: 3, dashArray: "6 8" }).addTo(layer);
-      L.marker([(a1.lat + d.lat) / 2, (a1.lng + d.lng) / 2], { interactive: false, icon: L.divIcon({ className: "", iconSize: [0, 0], html: '<span class="pt-lbl jarak" style="top:-10px">' + jarak(meter(a1, d)) + "</span>" }) }).addTo(layer);
+      layer._kunci = kunci;
+
+      var wantedPlaces = Object.create(null);
+      if (c.lingkar !== 0) view.places.forEach(function (x) {
+        var id = String(x.id), circle = placeCircles[id];
+        wantedPlaces[id] = true;
+        if (!circle) {
+          circle = L.circle([x.lat, x.lng], { radius: x.r, color: "#8E5BB5", weight: 1, fillOpacity: 0.12 }).addTo(layer);
+          placeCircles[id] = circle;
+        } else {
+          circle.setLatLng([x.lat, x.lng]);
+          circle.setRadius(x.r);
+          circle.setStyle({ color: "#8E5BB5", weight: 1, fillOpacity: 0.12 });
+        }
+        circle.bindTooltip(esc((x.icon || "📍") + " " + x.name));
+      });
+      Object.keys(placeCircles).forEach(function (id) {
+        if (!wantedPlaces[id]) {
+          layer.removeLayer(placeCircles[id]);
+          delete placeCircles[id];
+        }
+      });
+
+      if (a1 && d && c.garis !== 0) {
+        var linePoints = [[a1.lat, a1.lng], [d.lat, d.lng]];
+        if (!linePath) linePath = L.polyline(linePoints, { color: "#8E5BB5", weight: 3, dashArray: "6 8" }).addTo(layer);
+        else linePath.setLatLngs(linePoints);
+
+        var mid = [(a1.lat + d.lat) / 2, (a1.lng + d.lng) / 2];
+        var labelIcon = L.divIcon({ className: "", iconSize: [0, 0], html: '<span class="pt-lbl jarak" style="top:-10px">' + jarak(meter(a1, d)) + "</span>" });
+        if (!lineLabel) lineLabel = L.marker(mid, { interactive: false, icon: labelIcon }).addTo(layer);
+        else { lineLabel.setLatLng(mid); lineLabel.setIcon(labelIcon); }
+      } else {
+        if (linePath) { layer.removeLayer(linePath); linePath = null; }
+        if (lineLabel) { layer.removeLayer(lineLabel); lineLabel = null; }
+      }
+
+      ["aku", "dia"].forEach(function (who) {
+        var v = where(who), marker = peopleMarkers[who];
+        if (!v) {
+          if (marker) { layer.removeLayer(marker); delete peopleMarkers[who]; }
+          return;
+        }
+        var position = [v.lat, v.lng], icon = face(who);
+        if (!marker) {
+          marker = L.marker(position, { icon: icon }).on("click", function () {
+            who_ = who; follow = who; viewKey = "";
+            if (page() === "lokasi") draw(); else go("lokasi");
+          }).addTo(layer);
+          marker._petaIconHtml = icon.options && icon.options.html;
+          peopleMarkers[who] = marker;
+        } else {
+          var current = marker.getLatLng();
+          if (current.lat !== v.lat || current.lng !== v.lng) marker.setLatLng(position);
+          var iconHtml = icon.options && icon.options.html;
+          if (marker._petaIconHtml !== iconHtml) {
+            marker.setIcon(icon);
+            marker._petaIconHtml = iconHtml;
+          }
+        }
+      });
     }
-    ["aku", "dia"].forEach(function (who) {
-      var v = where(who);
-      if (v) L.marker([v.lat, v.lng], { icon: face(who) }).on("click", function () { who_ = who; follow = who; if (page() === "lokasi") draw(); else go("lokasi"); }).addTo(layer);
-    });
-    }
+
     if (replay) return;
-    var bottom = $("peta-sheet").offsetHeight;
+    var sheet = $("peta-sheet"), bottom = sheet ? sheet.offsetHeight : 0;
     if (follow && where(follow)) {
-      var v = where(follow);
-      map.setView([v.lat, v.lng], fitted ? map.getZoom() : 16, { animate: false });
-      map.panBy([0, bottom / 2], { animate: false }); fitted = true;
-    } else if ((a1 || d) && fitted !== "geser" && fitted !== (a1 && d ? 2 : 1) && (!follow)) {
-      var pts = [a1, d].filter(Boolean).map(function (v) { return [v.lat, v.lng]; });
-      map.fitBounds(pts, { paddingTopLeft: [60, 130], paddingBottomRight: [60, bottom + 40], maxZoom: 16, animate: false }); fitted = a1 && d ? 2 : 1;
+      var v = where(follow), zoom = fitted ? map.getZoom() : 16;
+      var targetKey = JSON.stringify(["follow", follow, v.lat, v.lng, bottom, zoom]);
+      if (!fitted || viewKey !== targetKey) {
+        map.setView([v.lat, v.lng], zoom, { animate: false });
+        map.panBy([0, bottom / 2], { animate: false });
+        fitted = true;
+        viewKey = JSON.stringify(["follow", follow, v.lat, v.lng, bottom, map.getZoom()]);
+      }
+    } else if ((a1 || d) && fitted !== "geser" && !follow) {
+      var fitMode = a1 && d ? 2 : 1;
+      var fitKey = JSON.stringify(["bounds", fitMode, bottom,
+        a1 && [a1.lat, a1.lng], d && [d.lat, d.lng]]);
+      if (fitted !== fitMode || viewKey !== fitKey) {
+        var pts = [a1, d].filter(Boolean).map(function (v) { return [v.lat, v.lng]; });
+        map.fitBounds(pts, { paddingTopLeft: [60, 130], paddingBottomRight: [60, bottom + 40], maxZoom: 16, animate: false });
+        fitted = fitMode;
+        viewKey = fitKey;
+      }
     }
   }
 
@@ -867,13 +934,14 @@
 
   var tile_ = null;
   function show() {
+    if (window.Background && typeof Background.pause === "function") Background.pause();
     if (!root) {
       shell();
       var mounted = root;
       loadLeaflet().then(function () {
         if (root !== mounted) return;
         map = L.map($("peta-map"), { zoomControl: false }).setView([-6.9175, 107.6191], 12);
-        var hold = function () { follow = ""; fitted = "geser"; };
+        var hold = function () { follow = ""; fitted = "geser"; viewKey = ""; };
         map.on("dragstart", hold);
         $("peta-map").addEventListener("touchstart", function (e) { if (e.touches.length > 1) hold(); }, { passive: true }); /* cubit */
         $("peta-map").addEventListener("wheel", hold, { passive: true });
@@ -889,9 +957,11 @@
     draw(); renderPage(); readMine();
   }
   function hide() {
-    if (!root) return;
-    endReplay();
-    root.style.display = "none";
+    if (root) {
+      endReplay();
+      root.style.display = "none";
+    }
+    if (window.Background && typeof Background.resume === "function") Background.resume();
   }
   function route() { if (/^#\/?peta/.test(location.hash)) show(); else hide(); }
 
