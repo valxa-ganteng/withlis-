@@ -151,3 +151,8 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 - APK: `setAllowFileAccess(true)`; sebelumnya update web (file:// di getFilesDir) pasti gagal dimuat.
 - Semua sudah di `main`. Dites di browser dengan Leaflet tiruan; HP fisik BELUM.
 - Berikutnya: tunggu laporan apakah popup update v10.1 muncul di v10.0. Pemilik belum merinci bug petanya.
+
+## Laporan pemilik (2 Jan ~14:50) — SEDANG dikerjakan
+1. Video di wishlist baru diputar ±15 detik lalu berhenti / tersendat, "kayak 1 akun dipakai berdua".
+2. Panel peta masih ada bug (belum dirinci).
+- Syarat: perbaikan masuk lewat update di dalam app. Jangan sampai harus hapus lalu instal ulang (data wishlist sudah banyak).
