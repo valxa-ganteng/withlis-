@@ -124,3 +124,7 @@ Laporan pemilik (screenshot 06:21): baterai "–", jaringan "–", ikon hujan pa
 - Ubin Esri pakai `detectRetina`; ada isian kunci MapTiler di Jenis peta (localStorage tiap HP, jangan dikomit).
 - ell-ubill: Google Maps (`KUNCI_MAPS`, Android) dan MapTiler (`KUNCI_PETA`) ada di GitHub Secrets, nilainya tidak bisa dibaca dari repo.
 - Dites dengan Leaflet tiruan; ubin asli dan HP fisik BELUM.
+
+## v9.9 / web 365 (2 Jan) — kunci MapTiler bawaan
+- Secret `KUNCI_PETA` di repo app masuk APK (`assets/kunci-peta.txt`), dibaca lewat `WithlisNative.mapKey()`. Kunci isian manual di HP tetap menang.
+- Sudah dicek: kunci ada di APK v9.9. Belum dites apakah diterima MapTiler dan di HP fisik.
