@@ -487,7 +487,7 @@
 
       '<section class="flex flex-col gap-3 pt-1">' +
       '<div class="flex items-center justify-between"><h2 class="font-headline font-semibold text-[20px] ink">Obrolan Berdua</h2>' +
-      '<button type="button" data-call="voice" aria-label="Telepon suara" class="btn-ghost w-10 h-10 rounded-full flex items-center justify-center">' + ms("call", "text-[18px]", false) + "</button></div>" +
+      '<div class="flex items-center gap-2 shrink-0"><button type="button" data-call="voice" aria-label="Telepon suara" class="btn-ghost w-10 h-10 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></button></div></div>' +
       '<div class="flex flex-col gap-2" id="notes-list">' +
       (it.notes.length ? it.notes.map(noteRow).join("") : '<p class="text-[12px] ink-muted">Belum ada obrolan. Sapa duluan, yuk.</p>') +
       "</div>" +
@@ -695,11 +695,11 @@
       '<div class="relative z-10 px-5 flex flex-col gap-4">' +
       syncBanner() +
       '<article class="surface card-paper p-5 shadow-sm flex flex-col gap-4">' +
-      '<div class="flex items-center justify-between gap-3">' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
       '<div class="flex items-center gap-3">' + pairAvatars() +
       '<div class="flex flex-col gap-1"><h2 class="font-headline font-semibold text-[21px] leading-[27px] ink">' + esc(p.name) + " &amp; " + esc(p.partner) + "</h2>" +
       '<span class="inline-flex items-center gap-1 ink-success font-bold text-[12px]">' + ms("link", "text-[13px]", true) + "<span>Kode " + esc(p.pairingCode) + " • " + days + " hari</span></span></div></div>" +
-      '<button type="button" data-action="edit-profile" aria-label="Edit profil" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("edit", "text-[18px]", false) + "</button>" +
+      '<div class="flex items-center gap-2 shrink-0 ml-auto"><button type="button" data-action="edit-profile" aria-label="Edit profil" class="inline-flex items-center justify-center w-10 h-10 rounded-full surface-muted ink border border-line">' + ms("edit", "text-[18px]", false) + "</button></div>" +
       "</div>" +
       '<div class="grid grid-cols-2 gap-3 pt-4 border-t border-line">' +
       '<div class="surface-muted rounded-2xl p-4 flex flex-col gap-1"><span class="font-bold text-[11px] ink-muted uppercase tracking-wider">Total Wishes</span>' +

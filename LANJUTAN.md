@@ -160,3 +160,10 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 4. Peta patah-patah.
 5. Ikon telepon & video call di pesan wishlist posisinya tidak pas.
 - Temuan (14:55): video berhenti karena `render()` membangun ulang seluruh layar tiap data sinkron berubah (lokasi pasangan pun memicu). Sudah direproduksi di browser; perbaikan sedang dikerjakan di `assets/app.js`.
+
+## web 368 (2 Jan ~15:00) — video berhenti & tombol telepon/VC
+- `assets/app.js`: data dari luar (pasangan/lokasi/baterai) tidak lagi membangun ulang layar kalau isinya sama; elemen `<video>` dipakai ulang saat layar digambar ulang, jadi tetap jalan.
+- `assets/screens.js`: tombol telepon + VC dikelompokkan di kanan, ikon telepon jadi SVG (seragam dengan VC).
+- Lewat update web (tanpa APK baru, data aman). Dites di browser dengan server tiruan; HP fisik BELUM.
+- YouTube: masih dimuat ulang kalau isi layar benar-benar berubah, kecuali pemutarnya sedang disentuh/fokus.
+- Berikutnya: peta patah-patah, bug panel peta.

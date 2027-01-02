@@ -6,6 +6,7 @@
 
   var appEl = document.getElementById("app");
   var modalRoot = document.getElementById("modal-root");
+  var shownHtml = "";
 
   /* ---------- routing ---------- */
   function parseHash() {
@@ -55,11 +56,29 @@
     else if (r.name === "tambah") html = Screens.tambah();
     else html = Screens.home();
 
+    /* Data masuk dari luar (pasangan, lokasi, baterai) tapi isi layar sama:
+       jangan bangun ulang, supaya video & layar tidak tersendat. */
+    if (opts && opts.fromOutside) {
+      if (html === shownHtml) { applyTheme(); return; }
+      /* YouTube tidak bisa dipindah tanpa dimuat ulang: tunggu selesai disentuh */
+      var frame = document.activeElement;
+      if (frame && frame.tagName === "IFRAME" && appEl.contains(frame)) {
+        window.addEventListener("focus", refreshWhenIdle, { once: true });
+        return;
+      }
+    }
+    shownHtml = html;
+
     var y = window.scrollY, note = document.getElementById("note-input");
     var typed = note ? note.value : "", typing = note && document.activeElement === note;
-    var times = {};
-    appEl.querySelectorAll("video").forEach(function (v) { times[v.getAttribute("src")] = v.currentTime; });
+    var videos = {};
+    if (keepScroll) appEl.querySelectorAll("video").forEach(function (v) { videos[v.getAttribute("src")] = v; });
     appEl.innerHTML = html;
+    /* pakai lagi elemen video yang lama: dipindah dalam satu giliran, jadi tetap jalan */
+    appEl.querySelectorAll("video").forEach(function (v) {
+      var src = v.getAttribute("src"), old = videos[src];
+      if (old) { delete videos[src]; v.replaceWith(old); }
+    });
     /* layar baru tidak boleh memakai sisa scroll layar sebelumnya — kadang
        WebView masih memaksa posisi lama sampai pengguna menyentuh layar. */
     if (!keepScroll) {
@@ -75,10 +94,6 @@
       window.scrollTo(0, y);
       var again = document.getElementById("note-input");
       if (again) { again.value = typed; if (typing) again.focus({ preventScroll: true }); }
-      appEl.querySelectorAll("video").forEach(function (v) {
-        var t = times[v.getAttribute("src")];
-        if (t) v.addEventListener("loadedmetadata", function () { v.currentTime = t; }, { once: true });
-      });
     }
     if (pairCode) openModal(Screens.syncModal(pairCode));
   }
@@ -1175,7 +1190,7 @@
   function refreshWhenIdle() {
     var a = document.activeElement;
     var typing = a && appEl.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
-    if (!typing) { render({ keepScroll: true }); return; }
+    if (!typing) { render({ keepScroll: true, fromOutside: true }); return; }
     var r = parseHash();
     if (a.id === "note-input" && r.name === "item") refreshNotes(r.param);
     if (_waiting === a) return;

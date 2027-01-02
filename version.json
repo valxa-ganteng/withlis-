@@ -1,12 +1,12 @@
 {
-  "web": 367,
+  "web": 368,
   "apk": 1010,
   "apkUrl": "https://github.com/valxa-ganteng/withlis-app-/releases/download/v10.1/withlis-v10.1.apk",
   "apkSha256": "42504b0a3551cc864c4f8a010c2a2eaf1bf866c689ee9f2e8db72a369b5405b2",
   "webSha256": {
     "index.html": "1500d7ae2e86be9b1e117c42c605364b76bfa7a8bc6fcdcae42d4265d9f55141",
     "README.md": "51c5f5ff3b4dc375fb08177722570840d72bcb3bb53059bf27b13c0e9d1e72c9",
-    "sw.js": "91c23c982ba48ef9f6ca765dbb7209b088cb92b999bda5cb9db002d36ca82dd2",
+    "sw.js": "a4dbbf6684189a046786d838676e9b7ded644664f99cbbeca1e2ccf797c2e497",
     "manifest.webmanifest": "5d2ab4c8b83d7fa10cb97aaf837337aa644f422ca770de3bda10d22f784c2129",
     "backend/extract-core.js": "05c214403a8d00831c0be336f5120531ecf10d93e2c2dcd577d2ac5fbe575a2c",
     "assets/call.js": "37b886691e00ad2db2262284ca3680d4beda7bffb03106b0e5001e6fef2c4433",
@@ -22,12 +22,12 @@
     "assets/auth.js": "52a08f12b11239f1001747f62445850c217db9678b968350a54da3ee867fd859",
     "assets/icon.svg": "b3b93c37d46b62aea9fc70df12cf60595a83baa95f5b262835579e34277d33b7",
     "assets/store.js": "945bbe22cc48b77c45baf64ef7cbfdc4db8012dfc12715e8e316f4816bc13216",
-    "assets/screens.js": "66a82e8ad6f33fd4a8b0ebfd428d813b44035bde34a046a36afb0bbe25fa7da0",
+    "assets/screens.js": "1a22f9a7931af6cb971d49dae7daec2a0251515833ac6c1821b3eeb95c783607",
     "assets/widget.js": "aadbede08da95a0d52e44b3175310b87d3ac7a32efc7964d060a423dbdded4ae",
     "assets/icon-512.png": "68b837301d9fc2d0f42d71a530442e0b8c2965bf007b0f2df6748bfe9e075eb4",
     "assets/icon-maskable-1024.png": "502ccfa9cfca0383fbd4e3d4534e2ec6ee66cdc41a2b1839783802d6f5bb40dc",
     "assets/media.js": "7a1a92aeea75d668a2f47fe0979bcf8248955f38a866b87fd9f52037089c8706",
-    "assets/app.js": "2c4569a3c5185bbd85af74605675b2c97842646039696fc8510277941a7c978f",
+    "assets/app.js": "fa7bca76ce185f66fac695c7a4d07d8806fb59b11881ce52a29e8e203bb0b929",
     "assets/icon-192.png": "1b2a8cb8dee495dcf6132782153d3fe5181f9d1ec02dbd0d82b1272c0a7c4228",
     "assets/icon-maskable.svg": "bdf6210bb8c01e1fd1f51a83836b5aea41a9fa6140d97a6c18be47618a316c22",
     "assets/icon-maskable-512.png": "9936dcb0300e0ee3673bd39144fdb56b639bbb785b7560d04d3bd8ecaae5331d",
@@ -39,5 +39,5 @@
     "assets/peta.js": "e1e0f64fe546fed344b3b2f391c7b6d758a02ffbecaf9fba4ffcba5e3c1c56e3",
     "assets/izin.js": "dc887727c4aa5160e4a2dd14d448299e344bf41bf8c4eb756c27d86d2879d926"
   },
-  "notes": "Panel peta diperbaiki dan update web di dalam aplikasi diperbaiki."
+  "notes": "Video wishlist tidak berhenti sendiri lagi. Tombol telepon dan video call dirapikan."
 }
