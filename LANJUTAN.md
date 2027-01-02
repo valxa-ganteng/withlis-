@@ -156,3 +156,7 @@ Aturan: catat dulu, baru kerjakan (takut kena limit).
 1. Video di wishlist baru diputar ±15 detik lalu berhenti / tersendat, "kayak 1 akun dipakai berdua".
 2. Panel peta masih ada bug (belum dirinci).
 - Syarat: perbaikan masuk lewat update di dalam app. Jangan sampai harus hapus lalu instal ulang (data wishlist sudah banyak).
+3. Saat pasangan menambah wishlist, layar di HP pemilik tersendat.
+4. Peta patah-patah.
+5. Ikon telepon & video call di pesan wishlist posisinya tidak pas.
+- Temuan (14:55): video berhenti karena `render()` membangun ulang seluruh layar tiap data sinkron berubah (lokasi pasangan pun memicu). Sudah direproduksi di browser; perbaikan sedang dikerjakan di `assets/app.js`.
